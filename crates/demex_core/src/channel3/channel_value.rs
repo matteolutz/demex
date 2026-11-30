@@ -125,8 +125,36 @@ impl FixtureChannelValue3 {
         })
     }
 
-    pub fn discrete_set(channel_set: String) -> Self {
-        Self::Discrete(FixtureChannelDiscreteValue::DiscreteSet { channel_set })
+    pub fn discrete_set(
+        channel_set: &String,
+        fixture: &Fixture,
+        attribute: &FixtureChannel3Attribute,
+    ) -> Self {
+        if let Some(cf) = fixture.channel_function(attribute) {
+            Self::Discrete(FixtureChannelDiscreteValue::discrete_set(channel_set, cf))
+        } else {
+            Self::home()
+        }
+    }
+
+    pub fn mix(self, other: Self, mix: f32) -> Self {
+        if self == other {
+            return self;
+        }
+
+        if mix <= 0.0 {
+            return self;
+        }
+
+        if mix >= 1.0 {
+            return other;
+        }
+
+        Self::Mix {
+            a: Box::new(self),
+            b: Box::new(other),
+            mix,
+        }
     }
 
     pub fn should_output(
@@ -140,6 +168,9 @@ impl FixtureChannelValue3 {
                     || preset_handler
                         .get_preset(*id)
                         .is_ok_and(|preset| preset.is_effect())
+            }
+            Self::Mix { a, b, .. } => {
+                a.should_output(state, preset_handler) || b.should_output(state, preset_handler)
             }
             _ => state.was_updated,
         }
@@ -168,17 +199,17 @@ impl FixtureChannelValue3 {
     }
 
     pub fn to_discrete(
-        self,
+        &self,
         fixture: &Fixture,
         attribute: &FixtureChannel3Attribute,
         preset_handler: &PresetHandler,
         timing_handler: &TimingHandler,
     ) -> FixtureChannelDiscreteValue {
         match self {
-            Self::Discrete(discrete) => discrete,
+            &Self::Discrete(discrete) => discrete,
             Self::Preset { id, state } => preset_handler
                 .get_preset_value_for_fixture(
-                    id,
+                    *id,
                     fixture,
                     attribute,
                     timing_handler,
@@ -187,29 +218,14 @@ impl FixtureChannelValue3 {
                 .unwrap_or_default()
                 .to_discrete(fixture, attribute, preset_handler, timing_handler),
             Self::Mix { a, b, mix } => {
+                let channel_function = fixture
+                    .channel_function(attribute)
+                    .expect("Fixture should have channel function for this attribute");
+
                 let a = a.to_discrete(fixture, attribute, preset_handler, timing_handler);
                 let b = b.to_discrete(fixture, attribute, preset_handler, timing_handler);
-                FixtureChannelDiscreteValue::Mix {
-                    a: Box::new(a),
-                    b: Box::new(b),
-                    mix,
-                }
+                a.mix(b, *mix, channel_function)
             }
-        }
-    }
-
-    pub fn flatten(self) -> Self {
-        match self {
-            Self::Mix { a, b, mix } => {
-                if mix == 0.0 {
-                    a.flatten()
-                } else if mix == 1.0 {
-                    b.flatten()
-                } else {
-                    Self::Mix { a, b, mix }
-                }
-            }
-            val => val,
         }
     }
 

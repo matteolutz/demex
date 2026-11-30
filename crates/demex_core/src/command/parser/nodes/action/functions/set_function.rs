@@ -164,12 +164,11 @@ impl FunctionDelegate for SetAttributeChannelSetArgs {
             })
         {
             if let Ok(fixture_state) = args.fixture_handler.fixture_mut(&fixture.path()) {
+                let value =
+                    FixtureChannelValue3::discrete_set(&self.channel_set, fixture, &self.attribute);
+
                 fixture_state
-                    .set_programmer_value(
-                        fixture,
-                        &self.attribute,
-                        FixtureChannelValue3::discrete_set(self.channel_set.clone()),
-                    )
+                    .set_programmer_value(fixture, &self.attribute, value)
                     .map_err(ActionRunError::FixtureError)?;
             }
         }

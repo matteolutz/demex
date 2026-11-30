@@ -19,6 +19,8 @@ pub fn init(cx: &mut App) -> gpui::Result<()> {
     panels::init(cx);
     window::init(cx);
 
+    components::init(cx);
+
     Ok(())
 }
 

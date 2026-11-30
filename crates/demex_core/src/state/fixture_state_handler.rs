@@ -20,7 +20,6 @@ use crate::{
     state::fixture_state::FixtureState,
     timing::TimingHandler,
     updatables::UpdatableHandler,
-    value_source::FixtureChannelValueSourceTrait,
 };
 
 impl Component for FixtureStateHandler {}
@@ -104,7 +103,7 @@ impl FixtureStateHandler {
             let fixture = patch.fixture(path)?;
 
             for (attribute, cf) in fixture.channel_functions() {
-                let mut new_output_value = state.sources().get_attribute_value(
+                let mut new_output_value = state.sources().compose_value(
                     &fixture.path,
                     state,
                     attribute,
@@ -178,7 +177,7 @@ impl FixtureStateHandler {
                 force_output_attributes.remove(attribute);
 
                 // get the discrete value for this attribute
-                let discrete_value = output_value.value().clone().to_discrete(
+                let discrete_value = output_value.value().to_discrete(
                     fixture,
                     &attribute,
                     preset_handler,

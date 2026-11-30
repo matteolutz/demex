@@ -11,7 +11,6 @@ use crate::{
     sequence::cue::CueIdx,
     state::fixture_state_handler::FixtureStateHandler,
     timing::TimingHandler,
-    value_source::FixtureChannelValuePriority,
 };
 
 use super::{
@@ -275,7 +274,6 @@ impl SequenceRuntime {
         &self,
         fixture_path: &FixturePath,
         attribute: &FixtureChannel3Attribute,
-        priority: FixtureChannelValuePriority,
         preset_handler: &PresetHandler,
     ) -> Option<FadeFixtureChannelValue> {
         let tracked_value = self
@@ -293,7 +291,7 @@ impl SequenceRuntime {
                     };
                 }
 
-                Some(FadeFixtureChannelValue::new(value, 1.0, priority))
+                Some(value)
             });
 
         tracked_value.and_then(|tracked_value| {
@@ -307,16 +305,11 @@ impl SequenceRuntime {
                 cue_out_fade = sequence.cue_out().fading_function.apply(cue_out_fade);
 
                 Some(FadeFixtureChannelValue::new(
-                    FixtureChannelValue3::Mix {
-                        a: Box::new(tracked_value.value().clone()),
-                        b: Box::new(FixtureChannelValue3::home()),
-                        mix: cue_out_fade,
-                    },
-                    1.0,
-                    priority,
+                    tracked_value.clone(),
+                    1.0 - cue_out_fade,
                 ))
             } else {
-                Some(tracked_value)
+                Some(FadeFixtureChannelValue::new(tracked_value, 1.0))
             }
         })
     }
@@ -334,7 +327,6 @@ impl SequenceRuntime {
         patch: &Patch,
         preset_handler: &PresetHandler,
         timing_handler: &TimingHandler,
-        priority: FixtureChannelValuePriority,
         is_mib: bool,
     ) {
         for fixture_path in fixtures {
@@ -382,11 +374,7 @@ impl SequenceRuntime {
                         } else {
                             *existing_values = vec![TrackedValue {
                                 from_cue_idx: cue_idx,
-                                value: FadeFixtureChannelValue::new(
-                                    value,
-                                    fixture_cue_fade,
-                                    priority,
-                                ),
+                                value: FadeFixtureChannelValue::new(value, fixture_cue_fade),
                                 is_mib,
                             }];
                             continue;
@@ -409,11 +397,7 @@ impl SequenceRuntime {
                         } else {
                             existing_values.push(TrackedValue {
                                 from_cue_idx: cue_idx,
-                                value: FadeFixtureChannelValue::new(
-                                    value,
-                                    fixture_cue_fade,
-                                    priority,
-                                ),
+                                value: FadeFixtureChannelValue::new(value, fixture_cue_fade),
                                 is_mib,
                             });
                         }
@@ -431,7 +415,7 @@ impl SequenceRuntime {
                         attribute,
                         vec![TrackedValue {
                             from_cue_idx: cue_idx,
-                            value: FadeFixtureChannelValue::new(value, fixture_cue_fade, priority),
+                            value: FadeFixtureChannelValue::new(value, fixture_cue_fade),
                             is_mib,
                         }],
                     );
@@ -453,7 +437,6 @@ impl SequenceRuntime {
         patch: &Patch,
         preset_handler: &PresetHandler,
         timing_handler: &TimingHandler,
-        priority: FixtureChannelValuePriority,
     ) {
         for (cue_idx, cue_activated_at) in active_cues.iter() {
             let cue = sequence.cue(*cue_idx);
@@ -478,7 +461,6 @@ impl SequenceRuntime {
                 patch,
                 preset_handler,
                 timing_handler,
-                priority,
                 false,
             );
 
@@ -503,7 +485,6 @@ impl SequenceRuntime {
                         patch,
                         preset_handler,
                         timing_handler,
-                        priority,
                         true,
                     );
                 }
@@ -518,7 +499,6 @@ impl SequenceRuntime {
         fixture_handler: &FixtureStateHandler,
         preset_handler: &PresetHandler,
         timing_handler: &TimingHandler,
-        priority: FixtureChannelValuePriority,
     ) -> (bool, Option<Vec<DemexExecutorUpdateEvent>>) {
         if let Some((active_cues, current_cue_idx, current_cue_activated_at)) =
             self.state.when_started_mut()
@@ -583,7 +563,6 @@ impl SequenceRuntime {
                 patch,
                 preset_handler,
                 timing_handler,
-                priority,
             );
 
             (active_cues.is_empty(), Some(events))

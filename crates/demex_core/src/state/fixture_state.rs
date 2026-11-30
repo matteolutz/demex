@@ -7,48 +7,21 @@ use crate::{
         channel_value_state::FixtureChannelOutputValue,
     },
     fixture::{Fixture, error::FixtureError},
-    value_source::FixtureChannelValueSource,
+    value_source::{
+        FixtureChannelValueSource, FixtureChannelValueSourceList, FixtureChannelValueSourceVariant,
+    },
 };
-
-/*
-#[derive(Debug, Serialize, Deserialize)]
-pub struct GdtfFixtureStateSync {
-    output_values: HashMap<String, FixtureChannelValue3>,
-}
-
-impl DemexSync for FixtureState {
-    type Sync = GdtfFixtureStateSync;
-
-    fn apply(&mut self, sync: Self::Sync) {
-        self.cached_output = sync
-            .output_values
-            .into_iter()
-            .map(|(channel, value)| (channel, FixtureChannelOutputValue::new_changed(value)))
-            .collect();
-    }
-
-    fn get_sync(&self) -> Self::Sync {
-        GdtfFixtureStateSync {
-            output_values: self
-                .cached_output
-                .iter()
-                .map(|(channel, value)| (channel.clone(), value.value.clone()))
-                .collect(),
-        }
-    }
-}
-*/
 
 #[derive(Debug, Clone)]
 pub struct FixtureState {
     programmer_values: HashMap<FixtureChannel3Attribute, FixtureChannelValue3>,
 
-    sources: Vec<FixtureChannelValueSource>,
+    sources: FixtureChannelValueSourceList,
     cached_output: HashMap<FixtureChannel3Attribute, FixtureChannelOutputValue>,
 }
 
 impl FixtureState {
-    pub fn sources(&self) -> &[FixtureChannelValueSource] {
+    pub fn sources(&self) -> &FixtureChannelValueSourceList {
         &self.sources
     }
 
@@ -72,7 +45,6 @@ impl FixtureState {
         if clear_sources {
             // remove every source except the programmer
             self.sources.clear();
-            self.sources.push(FixtureChannelValueSource::Programmer);
         }
 
         for value in self.programmer_values.values_mut() {
@@ -83,12 +55,11 @@ impl FixtureState {
     }
 
     pub fn push_value_source(&mut self, value_source: FixtureChannelValueSource) {
-        self.sources.retain(|source| !source.eq(&value_source));
         self.sources.push(value_source);
     }
 
-    pub fn remove_value_source(&mut self, value_source: FixtureChannelValueSource) {
-        self.sources.retain(|source| source != &value_source);
+    pub fn remove_value_source(&mut self, value_source: FixtureChannelValueSourceVariant) {
+        self.sources.remove(value_source);
     }
 
     pub fn get_programmer_value(
@@ -162,7 +133,7 @@ impl FixtureState {
         Self {
             programmer_values,
             cached_output,
-            sources: vec![FixtureChannelValueSource::Programmer],
+            sources: FixtureChannelValueSourceList::default(),
         }
     }
 }

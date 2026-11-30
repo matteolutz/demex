@@ -9,7 +9,8 @@ pub struct FixtureChannelOutputValue {
     pub was_updated: bool,
 
     /// When set to true, this will cause the output value
-    /// set to `was_updated` in the next iteration
+    /// to be `update()`d in the next iteration, even if the value is
+    /// the same as before.
     pub force_update: bool,
 }
 

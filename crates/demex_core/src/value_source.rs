@@ -8,7 +8,7 @@ use crate::{
     presets::PresetHandler,
     sequence::FadeFixtureChannelValue,
     state::fixture_state::FixtureState,
-    updatables::UpdatableHandler,
+    updatables::{UpdatableHandler, executor::DemexExecutor},
 };
 
 use super::{
@@ -50,6 +50,10 @@ impl FixtureChannelValuePriority {
     pub fn is_htp(&self) -> bool {
         matches!(self, Self::Htp)
     }
+
+    pub fn is_ltp(&self) -> bool {
+        matches!(self, Self::Ltp | Self::SuperLtp)
+    }
 }
 
 impl PartialOrd for FixtureChannelValuePriority {
@@ -64,22 +68,34 @@ impl Ord for FixtureChannelValuePriority {
     }
 }
 
-pub trait FixtureChannelValueSourceTrait {
-    fn get_attribute_value(
-        &self,
-        fixture_path: &FixturePath,
-        fixture_state: &FixtureState,
-        attribute: &FixtureChannel3Attribute,
-        updatable_handler: &UpdatableHandler,
-        preset_handler: &PresetHandler,
-        timing_handler: &TimingHandler,
-    ) -> Result<FixtureChannelValue3, FixtureError>;
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FixtureChannelValueSourceVariant {
+    Programmer,
+    Executor { executor_id: u32 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum FixtureChannelValueSource {
-    Programmer,
-    Executor { executor_id: u32 },
+pub struct FixtureChannelValueSource {
+    variant: FixtureChannelValueSourceVariant,
+    priority: FixtureChannelValuePriority,
+}
+
+impl FixtureChannelValueSource {
+    pub fn programmer() -> Self {
+        Self {
+            variant: FixtureChannelValueSourceVariant::Programmer,
+            priority: FixtureChannelValuePriority::programmer(),
+        }
+    }
+
+    pub fn executor(executor: &DemexExecutor) -> Self {
+        Self {
+            variant: FixtureChannelValueSourceVariant::Executor {
+                executor_id: executor.id(),
+            },
+            priority: executor.priority(),
+        }
+    }
 }
 
 impl FixtureChannelValueSource {
@@ -88,30 +104,111 @@ impl FixtureChannelValueSource {
         updatable_handler: &UpdatableHandler,
         stomp_source: &Option<StompSource>,
     ) -> Result<bool, FixtureError> {
-        match self {
-            Self::Programmer => {
+        match self.variant {
+            FixtureChannelValueSourceVariant::Programmer => {
                 // TODO: should the programmer be stomp protected?
                 // Maybe we should add a setting for this
                 let programmer_stomp_protected = true;
 
                 Ok(!programmer_stomp_protected)
             }
-            Self::Executor { executor_id } => {
+            FixtureChannelValueSourceVariant::Executor { executor_id } => {
                 let executor = updatable_handler
-                    .executor(*executor_id)
+                    .executor(executor_id)
                     .map_err(|err| FixtureError::UpdatableHandlerError(err.into()))?;
 
                 Ok(!executor.stomp_protected()
                     && stomp_source.as_ref().is_some_and(
-                        |s| !matches!(s, StompSource::Executor(id) if id == executor_id),
+                        |s| !matches!(s, StompSource::Executor(id) if id == &executor_id),
                     ))
+            }
+        }
+    }
+
+    fn get_value_for<'a>(
+        &'a self,
+        fixture_path: &FixturePath,
+        fixture_state: &'a FixtureState,
+        attribute: &FixtureChannel3Attribute,
+
+        updatable_handler: &UpdatableHandler,
+        preset_handler: &PresetHandler,
+        timing_handler: &TimingHandler,
+    ) -> Result<FadeFixtureChannelValue, FixtureError> {
+        match self.variant {
+            FixtureChannelValueSourceVariant::Programmer => {
+                let prog_value = fixture_state.get_programmer_value(attribute)?;
+                Ok(FadeFixtureChannelValue::new_programmer(prog_value.clone()))
+            }
+            FixtureChannelValueSourceVariant::Executor { executor_id } => {
+                let executor = updatable_handler
+                    .executor(executor_id)
+                    .map_err(|err| FixtureError::UpdatableHandlerError(err.into()))?;
+
+                executor.attribute_value(fixture_path, attribute, preset_handler, timing_handler)
             }
         }
     }
 }
 
-impl FixtureChannelValueSourceTrait for &[FixtureChannelValueSource] {
-    fn get_attribute_value(
+impl FixtureChannelValueSource {
+    pub fn to_short_string(&self) -> String {
+        match self.variant {
+            FixtureChannelValueSourceVariant::Programmer => "P".to_string(),
+            FixtureChannelValueSourceVariant::Executor { executor_id } => executor_id.to_string(),
+        }
+    }
+}
+
+impl fmt::Display for FixtureChannelValueSource {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.variant {
+            FixtureChannelValueSourceVariant::Programmer => write!(f, "Prg"),
+            FixtureChannelValueSourceVariant::Executor {
+                executor_id: runtime_id,
+            } => write!(f, "Exe({})", runtime_id),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct FixtureChannelValueSourceList(Vec<FixtureChannelValueSource>);
+
+impl Default for FixtureChannelValueSourceList {
+    fn default() -> Self {
+        Self(vec![FixtureChannelValueSource::programmer()])
+    }
+}
+
+impl FixtureChannelValueSourceList {
+    /// Clear the list of sources, leaving only the programmer source.
+    pub fn clear(&mut self) {
+        self.0.clear();
+        self.0.push(FixtureChannelValueSource::programmer());
+    }
+
+    /// Push a new value source to the list, removing any existing source that has the same variant.
+    /// The list is then reordered by priority.
+    pub fn push(&mut self, value_source: FixtureChannelValueSource) {
+        self.0
+            .retain(|source| !source.variant.eq(&value_source.variant));
+        self.0.push(value_source);
+        self.reorder();
+    }
+
+    /// Remove a value source from the list by its variant.
+    pub fn remove(&mut self, value_source_variant: FixtureChannelValueSourceVariant) {
+        self.0
+            .retain(|source| !source.variant.eq(&value_source_variant));
+    }
+
+    fn reorder(&mut self) {
+        self.0.sort_by_key(|source| source.priority);
+    }
+}
+
+impl FixtureChannelValueSourceList {
+    pub fn compose_value(
         &self,
         fixture_path: &FixturePath,
         fixture_state: &FixtureState,
@@ -122,107 +219,40 @@ impl FixtureChannelValueSourceTrait for &[FixtureChannelValueSource] {
     ) -> Result<FixtureChannelValue3, FixtureError> {
         let last_stomp_source = updatable_handler.last_stomp_source();
 
-        let mut values = self
-            .iter()
-            .flat_map(|source| {
-                if source.is_stomped_by(updatable_handler, &last_stomp_source)? {
-                    Ok(FadeFixtureChannelValue::home_ltp())
-                } else {
-                    match source {
-                        FixtureChannelValueSource::Programmer => {
-                            fixture_state.get_programmer_value(attribute).map(|v| {
-                                FadeFixtureChannelValue::new(
-                                    v.clone(),
-                                    1.0,
-                                    FixtureChannelValuePriority::programmer(),
-                                )
-                            })
-                        }
-                        FixtureChannelValueSource::Executor { executor_id } => {
-                            let executor = updatable_handler.executor(*executor_id);
-
-                            if let Ok(executor) = executor {
-                                executor.attribute_value(
-                                    fixture_path,
-                                    attribute,
-                                    preset_handler,
-                                    timing_handler,
-                                )
-                            } else {
-                                Err(FixtureError::GdtfAttributeValueNotFound(*attribute))
-                            }
-                        }
-                    }
-                }
-            })
-            .map(|val| val.flatten_value())
-            .collect::<Vec<_>>();
-
-        if values.is_empty() {
-            return Err(FixtureError::GdtfAttributeValueNotFound(*attribute));
-        }
-
-        values.sort_by_key(|v| v.priority());
-
         let mut value = FixtureChannelValue3::home();
 
-        for v in values {
-            if v.value().is_home() {
-                continue;
-            }
-
-            if !v.priority().is_htp() {
-                if v.alpha() == 0.0 {
-                    value = FixtureChannelValue3::home();
-                } else if v.alpha() == 1.0 {
-                    value = v.value().clone()
-                } else {
-                    value = FixtureChannelValue3::Mix {
-                        a: Box::new(FixtureChannelValue3::home()),
-                        b: Box::new(v.value().clone()),
-                        mix: v.alpha(),
-                    };
-                }
-
-                continue;
-            }
-
-            if v.alpha() == 0.0 {
-                continue;
-            }
-
-            if v.alpha() == 1.0 {
-                value = v.value().clone();
-                continue;
-            }
-
-            value = FixtureChannelValue3::Mix {
-                a: Box::new(value),
-                b: Box::new(v.value().clone()),
-                mix: v.alpha(),
+        for source in self.0.iter() {
+            let source_value = if source.is_stomped_by(updatable_handler, &last_stomp_source)? {
+                FadeFixtureChannelValue::home_ltp()
+            } else {
+                source.get_value_for(
+                    fixture_path,
+                    fixture_state,
+                    attribute,
+                    updatable_handler,
+                    preset_handler,
+                    timing_handler,
+                )?
             };
+
+            // ignore any home values
+            if source_value.value().is_home() {
+                continue;
+            }
+
+            // the value we want to mix from
+            // for HTP priorities, we always want to mix from the current value, even if it's home
+            // for LTP priorities, we want to mix from home
+            let base_value = if source.priority.is_htp() {
+                value
+            } else {
+                FixtureChannelValue3::home()
+            };
+
+            let (source_value, source_value_alpha) = source_value.into();
+            value = base_value.mix(source_value, source_value_alpha);
         }
 
         Ok(value)
-    }
-}
-
-impl FixtureChannelValueSource {
-    pub fn to_short_string(&self) -> String {
-        match self {
-            Self::Programmer => "P".to_string(),
-            Self::Executor { executor_id } => executor_id.to_string(),
-        }
-    }
-}
-
-impl fmt::Display for FixtureChannelValueSource {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Programmer => write!(f, "Prg"),
-            Self::Executor {
-                executor_id: runtime_id,
-            } => write!(f, "Exe({})", runtime_id),
-        }
     }
 }

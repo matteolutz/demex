@@ -558,7 +558,8 @@ impl<'a> FixtureBuilder<'a> {
                                 ))
                             }
                         })
-                        .collect();
+                        .collect::<HashMap<_, _>>();
+                    let set_index = sets.keys().cloned().collect::<Vec<_>>();
 
                     let wheel = channel_function.wheel(self.gdtf_fixture_type).map(|wheel| {
                         wheel
@@ -596,6 +597,7 @@ impl<'a> FixtureBuilder<'a> {
                             default,
                             highlight,
                             sets,
+                            set_index,
                             wheel,
                             activation_group,
                             master: logical_channel.master,

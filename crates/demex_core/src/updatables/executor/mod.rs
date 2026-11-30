@@ -16,7 +16,9 @@ use crate::{
     sequence::{FadeFixtureChannelValue, runtime::SequenceRuntime},
     state::fixture_state_handler::FixtureStateHandler,
     timing::TimingHandler,
-    value_source::{FixtureChannelValuePriority, FixtureChannelValueSource},
+    value_source::{
+        FixtureChannelValuePriority, FixtureChannelValueSource, FixtureChannelValueSourceVariant,
+    },
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -165,9 +167,7 @@ impl DemexExecutor {
 
         for fixture_path in self.fixtures(preset_handler) {
             if let Ok(fixture_state) = fixture_handler.fixture_mut(&fixture_path) {
-                fixture_state.push_value_source(FixtureChannelValueSource::Executor {
-                    executor_id: self.id,
-                });
+                fixture_state.push_value_source(FixtureChannelValueSource::executor(self));
             }
         }
 
@@ -192,7 +192,7 @@ impl DemexExecutor {
 
         for fixture_path in self.fixtures(preset_handler) {
             if let Ok(fixture_state) = fixture_handler.fixture_mut(&fixture_path) {
-                fixture_state.remove_value_source(FixtureChannelValueSource::Executor {
+                fixture_state.remove_value_source(FixtureChannelValueSourceVariant::Executor {
                     executor_id: self.id,
                 });
             }
@@ -227,7 +227,7 @@ impl DemexExecutor {
         };
 
         self.runtime
-            .attribute_value(fixture_path, attribute, self.priority, preset_handler)
+            .attribute_value(fixture_path, attribute, preset_handler)
             .map(|value| match &self.fader_function {
                 DemexExecutorFaderFunction::FadeAll => value.multiply(self.value),
                 DemexExecutorFaderFunction::Intensity => {
@@ -270,7 +270,6 @@ impl DemexExecutor {
             fixture_handler,
             preset_handler,
             timing_handler,
-            self.priority,
         );
 
         event_list.push_all_optional(

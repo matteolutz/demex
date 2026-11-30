@@ -28,6 +28,7 @@ use crate::ui2::{
         performance::PerformancePanel,
         sequence_editor::SequenceEditorPanel,
         speedmaster::SpeedmasterPanel,
+        testing::TestingPanel,
     },
     utils::profiler::DemexUiProfilerGlobalBorrowAppExt,
     wm::WindowManager,
@@ -45,6 +46,7 @@ pub mod performance;
 pub mod pool;
 pub mod sequence_editor;
 pub mod speedmaster;
+pub mod testing;
 
 mod actions {
     gpui::actions!(panels, [AddFixtureSelection, AddFixtureList, AddLayoutView]);
@@ -66,6 +68,8 @@ pub enum DockWindowPanelType {
 
     CommandPanel,
     PerformancePanel,
+
+    TestingPanel,
 }
 
 impl DockWindowPanelType {
@@ -83,6 +87,8 @@ impl DockWindowPanelType {
 
             DockWindowPanelType::CommandPanel => "demex-command",
             DockWindowPanelType::PerformancePanel => "demex-performance",
+
+            DockWindowPanelType::TestingPanel => "demex-testing",
         }
     }
 
@@ -101,6 +107,8 @@ impl DockWindowPanelType {
             Self::PerformancePanel => true,
 
             Self::CommandPanel => false,
+
+            Self::TestingPanel => cfg!(debug_assertions),
         }
     }
 
@@ -140,6 +148,9 @@ impl DockWindowPanelType {
             }
             DockWindowPanelType::PerformancePanel => {
                 Arc::new(cx.new_panel(|cx| PerformancePanel::new(window, cx)))
+            }
+            DockWindowPanelType::TestingPanel => {
+                Arc::new(cx.new_panel(|cx| TestingPanel::new(window, cx)))
             }
         }
     }

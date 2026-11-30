@@ -5,70 +5,44 @@ use serde::{Deserialize, Serialize};
 
 use crate::{fixture::FixturePath, implement_set_property, pool::PoolItem, sequence::cue::CueOut};
 
-use super::{
-    channel3::channel_value::FixtureChannelValue3, presets::PresetHandler,
-    value_source::FixtureChannelValuePriority,
-};
+use super::{channel3::channel_value::FixtureChannelValue3, presets::PresetHandler};
 
 pub mod cue;
 pub mod runtime;
 
 pub mod frontend;
 
+impl From<FadeFixtureChannelValue> for (FixtureChannelValue3, f32) {
+    fn from(value: FadeFixtureChannelValue) -> Self {
+        (value.value, value.alpha)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct FadeFixtureChannelValue {
     value: FixtureChannelValue3,
     alpha: f32,
-    priority: FixtureChannelValuePriority,
 }
 
 impl FadeFixtureChannelValue {
-    pub fn new(
-        value: FixtureChannelValue3,
-        alpha: f32,
-        priority: FixtureChannelValuePriority,
-    ) -> Self {
-        Self {
-            value,
-            alpha,
-            priority,
-        }
+    pub fn new(value: FixtureChannelValue3, alpha: f32) -> Self {
+        Self { value, alpha }
     }
 
-    pub fn home_ltp() -> FadeFixtureChannelValue {
-        FadeFixtureChannelValue::new(
-            FixtureChannelValue3::home(),
-            1.0,
-            FixtureChannelValuePriority::Ltp,
-        )
+    pub fn new_programmer(value: FixtureChannelValue3) -> Self {
+        Self::new(value, 1.0)
     }
 
-    pub fn home(priority: FixtureChannelValuePriority) -> FadeFixtureChannelValue {
-        FadeFixtureChannelValue::new(FixtureChannelValue3::home(), 1.0, priority)
+    pub fn home_ltp() -> Self {
+        FadeFixtureChannelValue::new(FixtureChannelValue3::home(), 1.0)
     }
 
     pub fn value(&self) -> &FixtureChannelValue3 {
         &self.value
     }
 
-    pub fn into_value(self) -> FixtureChannelValue3 {
-        self.value
-    }
-
-    pub fn flatten_value(self) -> Self {
-        Self {
-            value: self.value.flatten(),
-            alpha: self.alpha,
-            priority: self.priority,
-        }
-    }
-
     pub fn alpha(&self) -> f32 {
         self.alpha
-    }
-
-    pub fn priority(&self) -> FixtureChannelValuePriority {
-        self.priority
     }
 
     pub fn set_alpha(&mut self, alpha: f32) {

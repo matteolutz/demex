@@ -176,6 +176,8 @@ pub struct FixtureChannelFunction {
     pub(crate) highlight: Option<ClampedValue>,
 
     pub(crate) sets: HashMap<String, FixtureChannelFunctionSet>,
+    pub(crate) set_index: Vec<String>,
+
     pub(crate) wheel: Option<Vec<FixtureChannelFunctionWheelSlot>>,
 
     pub(crate) activation_group: Option<String>,
@@ -274,6 +276,16 @@ impl FixtureChannelFunction {
     /// Unproject the value from the range of this channel function to (0.0..=1.0).
     pub fn unproject(&self, value: ClampedValue) -> ClampedValue {
         Self::unproject_cf_value(value, self.min, self.max)
+    }
+
+    pub fn get_set_idx(&self, set_name: &str) -> Option<usize> {
+        self.set_index.iter().position(|name| name == set_name)
+    }
+
+    /// Get a channel set by index for this channel function.
+    pub fn set_by_idx(&self, idx: usize) -> Option<ClampedValue> {
+        let set_name = self.set_index.get(idx)?;
+        self.set(set_name)
     }
 
     /// Get a channel set by name for this channel function.
