@@ -11,7 +11,7 @@ use gpui_component::notification::Notification;
 use std::{sync::mpsc, time::Duration};
 
 use demex_core::{
-    command::parser::nodes::action::result::ActionRunResult, engine::comm::DemexEngineCommEvent,
+    syntax::parser::nodes::action::result::ActionRunResult, engine::comm::DemexEngineCommEvent,
     event::DemexEvent,
 };
 
@@ -66,11 +66,19 @@ impl DemexEventHandler {
                     });
                 });
             }
+            DemexEngineCommEvent::Info(info) => {
+                let _ = cx.update_wm(|wm, cx| wm.push_notifcation(Notification::info(info), cx));
+            }
+            DemexEngineCommEvent::Warn(warn) => {
+                let _ = cx.update_wm(|wm, cx| wm.push_notifcation(Notification::warning(warn), cx));
+            }
             DemexEngineCommEvent::Error(err) => {
                 let _ = cx.update_wm(|wm, cx| wm.push_notifcation(Notification::error(err), cx));
             }
-            DemexEngineCommEvent::ActionRunResult(result) => {
-                Self::handle_action_run_result(result, cx)
+            DemexEngineCommEvent::PatchUpdate(patch) => {
+                let _ = cx.update_global(|ui_state: &mut DemexUiState, cx| {
+                    ui_state.update_patch(patch, cx);
+                });
             }
             DemexEngineCommEvent::TickStateUpdate(tick_state) => {
                 cx.update_global(|ui_state: &mut DemexUiState, cx| {
@@ -91,39 +99,5 @@ impl DemexEventHandler {
         });
 
         cx.update_entity(&event_handler, |_, cx| cx.emit(event));
-    }
-
-    fn handle_action_run_result(result: ActionRunResult, cx: &mut AsyncApp) {
-        match result {
-            ActionRunResult::Info(info) => {
-                let _ = cx.update_wm(|wm, cx| wm.push_notifcation(Notification::info(info), cx));
-            }
-            ActionRunResult::Warn(warn) => {
-                let _ = cx.update_wm(|wm, cx| wm.push_notifcation(Notification::warning(warn), cx));
-            }
-            ActionRunResult::Save => {
-                let _ = cx.update(|cx| DemexShowFileManager::save(None, cx, |_, _| {}));
-            }
-            ActionRunResult::UpdatePatch(patch) => {
-                let _ = cx.update_global(|ui_state: &mut DemexUiState, cx| {
-                    ui_state.update_patch(patch, cx);
-                });
-                /*let _ = cx.update_wm(|wm, cx| {
-                    wm.push_notifcation(
-                        Notification::info("Patch updated").action(|_, _, _| {
-                            Button::new("reload").label("Reload").on_click(|_, _, cx| {
-                                let _ = WindowManager::inspect_error(
-                                    DemexShowFileManager::reload(cx),
-                                    "Failed to reload: ",
-                                    cx,
-                                );
-                            })
-                        }),
-                        cx,
-                    )
-                });*/
-            }
-            _ => {}
-        }
     }
 }

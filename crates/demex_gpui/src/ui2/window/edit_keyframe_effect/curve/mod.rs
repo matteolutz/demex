@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use demex_core::keyframe_effect::effect_keyframe_curve::KeyframeEffectKeyframeCurve;
+use demex_core::effect::curve::KeyframeEffectKeyframeCurve;
 use gpui::{
     App, AppContext, Context, Entity, ParentElement, Render, Styled, Subscription, Window,
     WindowBounds, size,

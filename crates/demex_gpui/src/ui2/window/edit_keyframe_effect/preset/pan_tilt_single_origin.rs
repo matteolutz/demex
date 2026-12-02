@@ -1,16 +1,16 @@
 use demex_core::{
-    channel3::clamped_value::ClampedValue,
-    command::parser::nodes::action::{
+    syntax::parser::nodes::action::{
         Action, functions::effect_function::KeyframeEffectApplyPresetArgs,
     },
-    engine::comm::KeyframeEffectRequest,
-    keyframe_effect::{
+    effect::{
         effect_preset::{
             KeyframeEffectPreset, PanTiltSingleOriginEffectPreset,
             PanTiltSingleOriginEffectPresetType,
         },
-        effect_runtime::KeyframeEffectRuntime,
+        runtime::KeyframeEffectRuntime,
     },
+    engine::comm::KeyframeEffectRequest,
+    gdtf::clamped_value::ClampedValue,
     presets::preset::FixturePresetId,
 };
 use gpui::{

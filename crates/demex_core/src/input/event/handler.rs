@@ -1,4 +1,4 @@
-use crate::{engine::component::Component, event::DemexEvent};
+use crate::{Component, event::DemexEvent};
 
 impl Component for DemexInputDeviceEventHandler {}
 

@@ -1,8 +1,7 @@
 use std::collections::HashMap;
 
 use demex_core::{
-    channel3::{attribute::FixtureChannel3Attribute, clamped_value::ClampedValue},
-    command::parser::nodes::{
+    syntax::parser::nodes::{
         action::{
             Action,
             functions::set_function::{SetAttributeChannelSetArgs, SetAttributeValueArgs},
@@ -10,6 +9,7 @@ use demex_core::{
         fixture_selector::FixtureSelector,
     },
     fixture::FixturePath,
+    gdtf::{attribute::FixtureChannel3Attribute, clamped_value::ClampedValue},
 };
 use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,

@@ -4,14 +4,18 @@ use itertools::Either;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    channel3::attribute::FixtureChannel3Attribute,
-    command::parser::nodes::fixture_selector::{FixtureSelector, FixtureSelectorContext},
-    fixture::{FixturePath, FixturePathMatchLevel},
+    fixture::{FixturePath, FixturePathMatchLevel, Patch},
+    gdtf::Attribute,
     implement_set_property,
-    patch::Patch,
 };
 
-use super::presets::PresetHandler;
+use super::PresetPool;
+
+mod selector;
+pub use selector::*;
+
+mod with_group;
+pub use with_group::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FixtureSelection {
@@ -42,7 +46,7 @@ impl Default for FixtureSelection {
 }
 
 impl FixtureSelection {
-    pub fn get_attributes(&self, patch: &Patch) -> HashSet<FixtureChannel3Attribute> {
+    pub fn get_attributes(&self, patch: &Patch) -> HashSet<Attribute> {
         self.fixtures
             .iter()
             .filter_map(|fixture_path| patch.fixture(fixture_path).ok())
@@ -112,10 +116,10 @@ impl FixtureSelection {
     pub fn equals_selector(
         &self,
         selector: &FixtureSelector,
-        preset_handler: &PresetHandler,
+        preset_pool: &PresetPool,
         context: FixtureSelectorContext,
     ) -> bool {
-        let selection = selector.get_selection(preset_handler, context);
+        let selection = selector.get_selection(preset_pool, context);
         selection.is_ok_and(|selection| &selection == self)
     }
 
@@ -234,6 +238,16 @@ impl From<Vec<FixturePath>> for FixtureSelection {
             fixtures,
             ..Default::default()
         }
+    }
+}
+
+impl IntoIterator for FixtureSelection {
+    type Item = FixturePath;
+
+    type IntoIter = std::vec::IntoIter<Self::Item>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.fixtures.into_iter()
     }
 }
 

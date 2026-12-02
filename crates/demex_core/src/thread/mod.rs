@@ -4,7 +4,7 @@ use std::{
     time,
 };
 
-use crate::{engine::component::ComponentHandle, utils::thread::DemexThreadStatsHandler};
+use crate::{ComponentHandle, utils::thread::DemexThreadStatsHandler};
 pub mod debug;
 pub mod output;
 pub mod update;

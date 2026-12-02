@@ -18,16 +18,16 @@ use demex_dmx::address::DmxAddress;
 use gdtf::{dmx_mode::RelationType, geometry::AnyGeometry};
 
 use crate::{
-    channel3::{attribute::FixtureChannel3Attribute, clamped_value::ClampedValue},
+    ClampedValue,
     fixture::{
         Fixture, FixtureChannelFunction, FixtureChannelFunctionInitial, FixtureChannelFunctionKind,
         FixtureChannelFunctionSet, FixtureChannelFunctionWheelSlot, FixtureId, FixturePath,
-        GdtfFixturePatch, Relation, RelationKind, error::FixtureError,
+        FixtureTypeList, GdtfFixturePatch, Relation, RelationKind, error::FixtureError,
     },
-    patch::FixtureTypeList,
+    gdtf::Attribute,
 };
 
-pub type DmxMap = HashMap<DmxAddress, FixtureChannel3Attribute>;
+pub type DmxMap = HashMap<DmxAddress, Attribute>;
 
 /// Helper for building the fixture tree from a GDTF fixture type + DMX mode.
 ///
@@ -57,7 +57,7 @@ pub struct FixtureBuilder<'a> {
     // Virtual channel functions are registered on the first pass, but their relations
     // depend on being able to find followers across the whole fixture set, so we store
     // them to resolve after the initial construction.
-    unresolved_virtual_channels: Vec<(ChannelFunctionId, FixtureChannel3Attribute)>,
+    unresolved_virtual_channels: Vec<(ChannelFunctionId, Attribute)>,
 
     /// Map of DMX addresses to fixture channel attributes.
     dmx_map: DmxMap,
@@ -434,7 +434,7 @@ impl<'a> FixtureBuilder<'a> {
     fn attribute_from_cf(
         &self,
         cf: &gdtf::dmx_mode::ChannelFunction,
-    ) -> Option<(Option<String>, FixtureChannel3Attribute)> {
+    ) -> Option<(Option<String>, Attribute)> {
         let Some(gdtf_attribute) = cf.attribute(&self.gdtf_fixture_type) else {
             return None;
         };
@@ -443,7 +443,7 @@ impl<'a> FixtureBuilder<'a> {
             .name
             .as_ref()
             // Unwrapping here is safe, as from_str for Attribute cannot fail.
-            .map(|attribute| FixtureChannel3Attribute::from_str(&*attribute).unwrap());
+            .map(|attribute| Attribute::from_str(&*attribute).unwrap());
 
         attribute.map(|attribute| {
             (
@@ -462,7 +462,7 @@ impl<'a> FixtureBuilder<'a> {
         geometry: &gdtf::values::Name,
         referenced_geometry: &gdtf::values::Name,
         geometry_address_offset: i32,
-    ) -> HashMap<FixtureChannel3Attribute, FixtureChannelFunction> {
+    ) -> HashMap<Attribute, FixtureChannelFunction> {
         // Find DMX channels that belong to the referenced geometry.
         let dmx_channels_with_geometry = self
             .gdtf_dmx_mode
@@ -632,7 +632,7 @@ impl<'a> FixtureBuilder<'a> {
     fn make_channel_function_kind(
         &mut self,
         dmx_channel: &gdtf::dmx_mode::DmxChannel,
-        attribute: &FixtureChannel3Attribute,
+        attribute: &Attribute,
         cf_id: ChannelFunctionId,
         geometry_address_offset: i32,
     ) -> FixtureChannelFunctionKind {
@@ -661,11 +661,7 @@ impl<'a> FixtureBuilder<'a> {
         }
     }
 
-    fn register_virtual_channel(
-        &mut self,
-        attribute: FixtureChannel3Attribute,
-        cf_id: ChannelFunctionId,
-    ) {
+    fn register_virtual_channel(&mut self, attribute: Attribute, cf_id: ChannelFunctionId) {
         self.unresolved_virtual_channels.push((cf_id, attribute));
     }
 

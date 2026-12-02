@@ -1,5 +1,5 @@
 use demex_core::{
-    command::{
+    syntax::{
         lexer::token::Token,
         parser::{
             expected::ExpectedParseSlice,

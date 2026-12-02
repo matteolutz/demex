@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use demex_core::{
-    command::parser::nodes::action::{Action, functions::set_function::CueSetTriggerArgs},
+    syntax::parser::nodes::action::{Action, functions::set_function::CueSetTriggerArgs},
     engine::comm::SequenceCueRequest,
     sequence::cue::{CueIdx, CueTrigger},
 };

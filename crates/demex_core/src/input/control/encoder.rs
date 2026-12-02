@@ -1,16 +1,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    channel3::attribute::FixtureChannel3Attribute,
-    command::parser::nodes::{
-        action::{
-            Action, ActionIssuer,
-            functions::set_function::{SetAttributeValue, SetAttributeValueArgs},
-            queue::ActionQueue,
-        },
-        fixture_selector::FixtureSelector,
-    },
+    Action, ActionIssuer, ActionQueue, FixtureSelector,
     event::DemexEvent,
+    functions::set_function::{SetAttributeValue, SetAttributeValueArgs},
+    gdtf::Attribute,
     input::{
         DemexInputDeviceUpdateArgs, control::DemexInputDeviceControlDelegate,
         error::DemexInputDeviceError, event::DemexInputDeviceEncoderUpdate, message::EncoderValue,
@@ -33,7 +27,7 @@ impl DemexInputEncoder {
         &self,
         value: EncoderValue,
         action_queue: &mut ActionQueue,
-        encoder_attributes: &[FixtureChannel3Attribute],
+        encoder_attributes: &[Attribute],
     ) -> Result<(), DemexInputDeviceError> {
         match self {
             Self::GlobalEncoder { encoder_idx } => {

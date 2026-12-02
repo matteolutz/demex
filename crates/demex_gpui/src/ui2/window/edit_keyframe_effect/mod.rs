@@ -1,16 +1,16 @@
 use std::rc::Rc;
 
 use demex_core::{
-    command::parser::nodes::action::{
+    syntax::parser::nodes::action::{
         Action, functions::effect_function::KeyframeEffectUpdateArgs,
     },
     effect::speed::EffectSpeed,
+    effect::{
+        curve::KeyframeEffectKeyframeCurve, effect_preset::KeyframeEffectPreset,
+        runtime::KeyframeEffectRuntime,
+    },
     engine::comm::KeyframeEffectRequest,
     event::DemexEvent,
-    keyframe_effect::{
-        effect_keyframe_curve::KeyframeEffectKeyframeCurve, effect_preset::KeyframeEffectPreset,
-        effect_runtime::KeyframeEffectRuntime,
-    },
     presets::preset::FixturePresetId,
     updatables::runtime::RuntimePhase,
 };

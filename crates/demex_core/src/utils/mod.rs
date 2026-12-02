@@ -1,4 +1,3 @@
-pub mod color;
 pub mod deadlock;
 pub mod ease;
 pub mod hash;
@@ -8,3 +7,6 @@ pub mod range;
 pub mod serde;
 pub mod thread;
 pub mod version;
+
+mod color;
+pub use color::*;

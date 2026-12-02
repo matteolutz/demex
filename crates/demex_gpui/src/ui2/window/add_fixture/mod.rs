@@ -1,7 +1,7 @@
 use std::{collections::HashMap, error::Error};
 
 use demex_core::{
-    command::parser::nodes::action::{Action, functions::patch_function::PatchFixturesArgs},
+    syntax::parser::nodes::action::{Action, functions::patch_function::PatchFixturesArgs},
     fixture::{FixtureId, FixturePath, GdtfFixturePatch, builder::FixtureBuilder},
     uuid::Uuid,
 };

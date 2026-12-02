@@ -1,17 +1,12 @@
 use std::time;
 
 use crate::{
-    command::parser::nodes::object::Object, fixture::FixturePath, pool::PoolType,
-    presets::preset::FixturePresetId,
+    FixtureSelectionWithGroup, Object, fixture::FixturePath, pool::PoolType,
+    preset::FixturePresetId,
 };
-
-mod selection;
-pub use selection::*;
 
 mod executor;
 pub use executor::*;
-
-pub mod list;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum DemexEvent {
@@ -64,4 +59,43 @@ pub enum DemexEvent {
     ObjectPropertyChanged(Object, String),
 
     KeyframeEffectUpdate(FixturePresetId),
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct DemexEventList {
+    events: Vec<DemexEvent>,
+}
+
+impl DemexEventList {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn events(&self) -> &[DemexEvent] {
+        &self.events
+    }
+
+    pub fn drain(&mut self) -> impl Iterator<Item = DemexEvent> + '_ {
+        self.events.drain(..)
+    }
+
+    pub fn push(&mut self, event: impl Into<DemexEvent>) {
+        self.events.push(event.into());
+    }
+
+    pub fn push_optional(&mut self, event: Option<impl Into<DemexEvent>>) {
+        if let Some(event) = event {
+            self.push(event);
+        }
+    }
+
+    pub fn push_all(&mut self, events: impl IntoIterator<Item = DemexEvent>) {
+        self.events.extend(events);
+    }
+
+    pub fn push_all_optional(&mut self, events: Option<impl IntoIterator<Item = DemexEvent>>) {
+        if let Some(events) = events {
+            self.push_all(events);
+        }
+    }
 }

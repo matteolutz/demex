@@ -2,7 +2,7 @@ use std::time;
 
 use serde::{Deserialize, Serialize};
 
-use crate::effect::speed::EffectSpeedScale;
+use crate::SpeedScale;
 
 use super::tap::TapChain;
 
@@ -64,7 +64,7 @@ impl SpeedMasterValue {
         self.current_beat
     }
 
-    pub fn current_phase(&self, scale: EffectSpeedScale) -> f32 {
+    pub fn current_phase(&self, scale: SpeedScale) -> f32 {
         // return a phase from 0.0 to 2pi based on the scale.
         // so if scale.scale_value() is 1.0, then a single beat should
         // correspond to a phase of 2pi (one full cycle)

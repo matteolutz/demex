@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::channel3::channel_value::FixtureChannelValue3;
+use crate::AttributeValue;
 
 #[derive(Debug, Clone, Default)]
 pub enum TimecodeState {
@@ -8,7 +8,7 @@ pub enum TimecodeState {
     Stopped,
 
     Running {
-        timecode_values: HashMap<u32, HashMap<String, FixtureChannelValue3>>,
+        timecode_values: HashMap<u32, HashMap<String, AttributeValue>>,
     },
 }
 

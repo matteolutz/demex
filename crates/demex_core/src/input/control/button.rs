@@ -1,22 +1,16 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    command::parser::nodes::{
-        action::{
-            Action, ActionIssuer, ActionRunArgs,
-            functions::{
-                go_function::{ExecutorGoArgs, ExecutorGoOutArgs},
-                set_function::{SelectionOrSelector, SetFixturePresetArgs},
-                speedmaster_functions::SpeedMasterTapArgs,
-                start_function::ExecutorStartArgs,
-                stomp_function::ExecutorStompArgs,
-                stop_function::ExecutorStopArgs,
-            },
-            queue::ActionQueue,
-        },
-        fixture_selector::FixtureSelector,
-    },
+    Action, ActionIssuer, ActionQueue, ActionRunArgs, FixtureSelector,
     event::DemexEvent,
+    functions::{
+        go_function::{ExecutorGoArgs, ExecutorGoOutArgs},
+        set_function::{SelectionOrSelector, SetFixturePresetArgs},
+        speedmaster_functions::SpeedMasterTapArgs,
+        start_function::ExecutorStartArgs,
+        stomp_function::ExecutorStompArgs,
+        stop_function::ExecutorStopArgs,
+    },
     input::{
         DemexInputDeviceUpdateArgs,
         control::{
@@ -26,7 +20,7 @@ use crate::{
         error::DemexInputDeviceError,
         event::DemexInputDeviceButtonUpdate,
     },
-    presets::preset::FixturePresetId,
+    preset::FixturePresetId,
     selection::FixtureSelection,
 };
 
@@ -321,9 +315,9 @@ impl DemexInputDeviceControlAssignmentDelegate for DemexInputButtonAssignment {
         let assignment = match control {
             DemexInputButton::ExecutorGo(executor_id) => {
                 let is_running = args
-                    .updatable_handler
+                    .executor_pool
                     .executor(executor_id)
-                    .map_err(DemexInputDeviceError::UpdatableHandlerError)?
+                    .map_err(DemexInputDeviceError::ExecutorPoolError)?
                     .is_active();
 
                 DemexInputButtonAssignment::ExecutorGo {
@@ -333,9 +327,9 @@ impl DemexInputDeviceControlAssignmentDelegate for DemexInputButtonAssignment {
             }
             DemexInputButton::ExecutorStop(executor_id) => {
                 let is_running = args
-                    .updatable_handler
+                    .executor_pool
                     .executor(executor_id)
-                    .map_err(DemexInputDeviceError::UpdatableHandlerError)?
+                    .map_err(DemexInputDeviceError::ExecutorPoolError)?
                     .is_active();
 
                 DemexInputButtonAssignment::ExecutorStop {
@@ -345,9 +339,9 @@ impl DemexInputDeviceControlAssignmentDelegate for DemexInputButtonAssignment {
             }
             DemexInputButton::ExecutorFlash { id, stomp } => {
                 let is_running = args
-                    .updatable_handler
+                    .executor_pool
                     .executor(id)
-                    .map_err(DemexInputDeviceError::UpdatableHandlerError)?
+                    .map_err(DemexInputDeviceError::ExecutorPoolError)?
                     .is_active();
 
                 DemexInputButtonAssignment::ExecutorFlash {

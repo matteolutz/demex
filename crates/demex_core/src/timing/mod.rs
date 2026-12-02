@@ -7,14 +7,9 @@ use speed_master::SpeedMasterValue;
 use timecode::Timecode;
 
 use crate::{
-    engine::component::Component,
-    event::{DemexEvent, list::DemexEventList},
-    input::midi::MidiQuarterTimecodePiece,
-    state::fixture_state_handler::FixtureStateHandler,
-    timing::timecode::synchronizer::TimecodeSynchronizer,
+    Component, ExecutorPool, PresetPool, UpdateCtx, event::DemexEvent,
+    input::midi::MidiQuarterTimecodePiece, timing::timecode::synchronizer::TimecodeSynchronizer,
 };
-
-use super::{presets::PresetHandler, updatables::UpdatableHandler};
 
 pub mod error;
 pub mod speed_master;
@@ -77,20 +72,20 @@ impl TimingHandler {
 
     pub fn tap_speed_master_value(
         &mut self,
+        ctx: &mut UpdateCtx,
         id: u32,
         interval: time::Instant,
-        event_list: &mut DemexEventList,
     ) -> Result<(), TimingHandlerError> {
         let speed_master_value = self.get_speed_master_value_mut(id)?;
 
         if let Some(new_bpm) = speed_master_value.tap(interval) {
-            event_list.push(DemexEvent::SpeedmasterFaderValueChanged {
+            ctx.emit(DemexEvent::SpeedmasterFaderValueChanged {
                 speed_master_id: id,
                 bpm: new_bpm,
             });
         }
 
-        event_list.push(DemexEvent::SpeedmasterTapped {
+        ctx.emit(DemexEvent::SpeedmasterTapped {
             speed_master_id: id,
             instant: interval,
         });
@@ -120,10 +115,9 @@ impl TimingHandler {
 
     pub fn update_running_timecodes(
         &mut self,
-        fixture_handler: &mut FixtureStateHandler,
-        preset_handler: &PresetHandler,
-        updatable_handler: &mut UpdatableHandler,
-        event_list: &mut DemexEventList,
+        ctx: &mut UpdateCtx,
+        preset_pool: &PresetPool,
+        executor_pool: &mut ExecutorPool,
     ) {
         for (_, ts) in self.timecode_slots.iter_mut() {
             ts.update_estimated();
@@ -131,14 +125,13 @@ impl TimingHandler {
 
         self.timecodes.values_mut().for_each(|timecode| {
             timecode.update(
+                ctx,
                 self.timecode_slots
                     .entry(timecode.timecode_slot())
                     .or_default()
                     .estimated_millis(),
-                fixture_handler,
-                preset_handler,
-                updatable_handler,
-                event_list,
+                preset_pool,
+                executor_pool,
             )
         });
     }

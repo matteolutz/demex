@@ -7,8 +7,8 @@ use arc_swap::ArcSwap;
 use demex_dmx::{DemexDmxInputEvent, DemexDmxOutput};
 
 use crate::{
-    channel3::channel_value_queue::ChannelValueQueueEntry, dmx::dmx_resolver::DmxResolver,
-    patch::Patch, thread::DemexThreadDelegate,
+    dmx::dmx_resolver::DmxResolver, fixture::Patch, pipeline::PipelineQueueEntry,
+    thread::DemexThreadDelegate,
 };
 
 /// The maximum output frames per second.
@@ -19,7 +19,7 @@ pub const MIN_OUTPUT_FRAME_TIME: f64 = 1.0 / MAX_OUTPUT_FPS;
 
 pub struct OutputThread {
     patch: Arc<ArcSwap<Patch>>,
-    value_queue: mpsc::Receiver<ChannelValueQueueEntry>,
+    pipeline_queue: mpsc::Receiver<PipelineQueueEntry>,
 
     dmx_resolver: DmxResolver,
     outputs: Vec<DemexDmxOutput>,
@@ -29,7 +29,7 @@ impl OutputThread {
     pub fn new(
         patch: Arc<ArcSwap<Patch>>,
         output_event_tx: mpsc::Sender<DemexDmxInputEvent>,
-        value_pipeline: mpsc::Receiver<ChannelValueQueueEntry>,
+        pipeline_queue: mpsc::Receiver<PipelineQueueEntry>,
     ) -> Self {
         let dmx_resolver = DmxResolver::default();
 
@@ -48,7 +48,7 @@ impl OutputThread {
 
         Self {
             patch,
-            value_queue: value_pipeline,
+            pipeline_queue,
             dmx_resolver,
             outputs,
         }
@@ -73,7 +73,7 @@ impl DemexThreadDelegate for OutputThread {
         }
 
         let patch = self.patch.load();
-        let values = self.value_queue.try_iter().collect::<Vec<_>>();
+        let values = self.pipeline_queue.try_iter().collect::<Vec<_>>();
 
         self.dmx_resolver.resovle(values, &patch);
 

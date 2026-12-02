@@ -1,9 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    event::list::DemexEventList, presets::PresetHandler,
-    state::fixture_state_handler::FixtureStateHandler, updatables::UpdatableHandler,
-};
+use crate::{ExecutorPool, PresetPool, UpdateCtx};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum TimecodeTriggerType {
@@ -32,26 +29,25 @@ impl Ord for TimecodeTrigger {
 impl TimecodeTrigger {
     pub fn trigger(
         &self,
+        ctx: &mut UpdateCtx,
         trigger_millis: u64,
-        fixture_handler: &mut FixtureStateHandler,
-        preset_handler: &PresetHandler,
-        updatable_handler: &mut UpdatableHandler,
-        event_list: &mut DemexEventList,
+        _preset_pool: &PresetPool,
+        executor_pool: &mut ExecutorPool,
     ) {
         let seconds_offset = (trigger_millis - self.millis) as f32 / 1000.0;
 
         match self.trigger_type {
             TimecodeTriggerType::ExecutorGo(executor_id) => {
-                let _ = updatable_handler.executor_go(
+                let _ = executor_pool.executor_go(
+                    ctx,
                     executor_id,
-                    fixture_handler,
-                    preset_handler,
+                    todo!("&mut Pipeline would be needed here"),
+                    _preset_pool,
                     seconds_offset,
-                    event_list,
                 );
             }
             TimecodeTriggerType::ExecutorCueOut(executor_id) => {
-                let _ = updatable_handler.executor_cue_out(executor_id, seconds_offset);
+                let _ = executor_pool.executor_cue_out(executor_id, seconds_offset);
             }
         }
     }

@@ -3,12 +3,10 @@ use std::collections::HashMap;
 use demex_dmx::{DemexDmxOutput, DemexDmxOutputTrait};
 
 use crate::{
-    channel3::{
-        attribute::FixtureChannel3Attribute, channel_value_discrete::FixtureChannelDiscreteValue,
-        channel_value_queue::ChannelValueQueueEntry,
-    },
-    fixture::{FixtureChannelFunctionKind, FixturePath},
-    patch::Patch,
+    DiscreteAttributeValue,
+    fixture::{FixtureChannelFunctionKind, FixturePath, Patch},
+    gdtf::Attribute,
+    pipeline::PipelineQueueEntry,
 };
 
 fn compare_universe_data(a: &[u8; 512], b: &[u8; 512]) -> bool {
@@ -20,8 +18,7 @@ pub struct DmxResolver {
     old_universe_data: HashMap<u16, [u8; 512]>,
     pub universe_data: HashMap<u16, [u8; 512]>,
 
-    output_values:
-        HashMap<FixturePath, HashMap<FixtureChannel3Attribute, FixtureChannelDiscreteValue>>,
+    output_values: HashMap<FixturePath, HashMap<Attribute, DiscreteAttributeValue>>,
 }
 
 impl DmxResolver {
@@ -93,7 +90,7 @@ impl DmxResolver {
             .or_insert_with(|| [0; 512])
     }
 
-    pub fn resovle(&mut self, values: Vec<ChannelValueQueueEntry>, patch: &Patch) {
+    pub fn resovle(&mut self, values: Vec<PipelineQueueEntry>, patch: &Patch) {
         // update output values
         for entry in &values {
             let fixture_output_values = self.output_values.entry(entry.fixture_path).or_default();

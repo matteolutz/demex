@@ -3,13 +3,10 @@ use error::DemexInputDeviceError;
 use message::DemexInputDeviceMessage;
 
 use crate::{
-    channel3::attribute::FixtureChannel3Attribute,
-    command::parser::{
-        error::ParseError,
-        expected::ExpectedParseSlice,
-        nodes::{action::queue::ActionQueue, fixture_selector::FixtureSelectorContext},
-    },
-    event::list::DemexEventList,
+    ActionQueue, FixtureSelectorContext, UpdateCtx,
+    syntax::{ExpectedParseSlice, ParseError},
+    fixture::Patch,
+    gdtf::Attribute,
     input::{
         control::{
             DemexInputDeviceControlAssignment, DemexInputDeviceControlUnassignment,
@@ -17,7 +14,6 @@ use crate::{
         },
         event::{DemexInputDeviceConfigExt, DemexInputDeviceControlUpdate},
     },
-    patch::Patch,
 };
 
 pub mod control;
@@ -35,7 +31,7 @@ pub struct DemexInputDeviceUpdateArgs<'a> {
 
     pub fixture_selector_context: FixtureSelectorContext<'a>,
     pub patch: &'a Patch,
-    pub encoder_attributes: &'a [FixtureChannel3Attribute],
+    pub encoder_attributes: &'a [Attribute],
 }
 
 pub trait DemexInputDeviceDescriptor: 'static + Send + std::fmt::Debug {}
@@ -151,6 +147,7 @@ impl DemexInputDeviceHandler {
 
     pub fn update(
         &mut self,
+        ctx: &mut UpdateCtx,
         patch: &Patch,
         fixture_selector_context: FixtureSelectorContext,
         action_queue: &mut ActionQueue,
@@ -158,8 +155,7 @@ impl DemexInputDeviceHandler {
         append_to_command: impl Fn(String),
         parse_command_input: impl Fn() -> Option<ParseError>,
 
-        encoder_attributes: &[FixtureChannel3Attribute],
-        event_list: &mut DemexEventList,
+        encoder_attributes: &[Attribute],
     ) -> Result<(), DemexInputDeviceError> {
         // first poll all events
         for (device_idx, device) in self
@@ -282,7 +278,7 @@ impl DemexInputDeviceHandler {
                 encoder_attributes,
             };
 
-            let events = device.config.map_events(args.clone(), event_list.events());
+            let events = device.config.map_events(args.clone(), ctx.events());
 
             if let Err(err) = device.profile.handle_events(&events) {
                 log::error!(

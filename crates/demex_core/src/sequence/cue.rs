@@ -6,19 +6,13 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    channel3::{
-        attribute::FixtureChannel3Attribute,
-        channel_value::{FixtureChannelValue2PresetState, FixtureChannelValue3},
-    },
-    command::parser::nodes::action::functions::{
-        record_function::RecordChannelTypeSelector, update_function::UpdateMode,
-    },
+    AttributeValue, AttributeValuePresetState, FixtureAttributeValues, PresetPool, PresetPoolError,
+    UpdateMode,
     fixture::{Fixture, FixturePath},
+    gdtf::Attribute,
     implement_set_property,
-    patch::Patch,
-    presets::{PresetHandler, error::PresetHandlerError, preset::FixturePresetId},
+    preset::FixturePresetId,
     selection::FixtureSelection,
-    state::fixture_state_handler::FixtureStateHandler,
     timing::TimingHandler,
     utils::ease::{ease_in_out_quad, ease_in_quad, ease_out_quad},
 };
@@ -93,50 +87,6 @@ impl CueTrigger {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CueFixtureChannelValue {
-    value: FixtureChannelValue3,
-    attribute: FixtureChannel3Attribute,
-    snap: bool,
-}
-
-impl CueFixtureChannelValue {
-    pub fn new(
-        value: FixtureChannelValue3,
-        attribute: FixtureChannel3Attribute,
-        snap: bool,
-    ) -> Self {
-        Self {
-            value,
-            attribute,
-            snap,
-        }
-    }
-
-    pub fn with_started(mut self, started: Option<time::Instant>) -> Self {
-        self.value = self.value.with_started(started);
-        self
-    }
-
-    pub fn value(&self) -> &FixtureChannelValue3 {
-        &self.value
-    }
-
-    pub fn attribute(&self) -> &FixtureChannel3Attribute {
-        &self.attribute
-    }
-
-    pub fn snap(&self) -> bool {
-        self.snap
-    }
-}
-
-impl From<CueFixtureChannelValue> for (FixtureChannel3Attribute, FixtureChannelValue3) {
-    fn from(value: CueFixtureChannelValue) -> Self {
-        (value.attribute, value.value)
-    }
-}
-
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, Default)]
 pub enum CueTimingOriginDirection {
     #[default]
@@ -192,8 +142,9 @@ pub struct CueBuilderEntry {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum CueDataMode {
-    /// Default mode, where the data is stored as a map of fixture_id -> Vec<channel_values>
-    Default(HashMap<FixturePath, Vec<CueFixtureChannelValue>>),
+    /// Default mode, where the data is stored as a map of fixture paths to maps of
+    /// attribute names to values
+    Default(FixtureAttributeValues),
 
     /// Builder mode (like MA 3 recipes), where the data is stored as a list of entries
     /// that are used to build the data. Each entry has a group_id or a preset_id.
@@ -291,35 +242,6 @@ pub struct Cue {
 }
 
 impl Cue {
-    pub fn generate_cue_data(
-        patch: &Patch,
-        fixture_handler: &FixtureStateHandler,
-        fixture_selection: &FixtureSelection,
-        channel_type_selector: &RecordChannelTypeSelector,
-    ) -> Result<HashMap<FixturePath, Vec<CueFixtureChannelValue>>, PresetHandlerError> {
-        let mut cue_data = HashMap::new();
-
-        for fixture_path in fixture_selection.fixtures() {
-            let Ok(fixture) = patch.fixture(fixture_path) else {
-                continue;
-            };
-
-            let channel_values = channel_type_selector
-                .get_channel_values(fixture, fixture_handler)
-                .map_err(PresetHandlerError::FixtureError)?;
-
-            if channel_values.is_empty() {
-                continue;
-            }
-
-            cue_data.insert(*fixture_path, channel_values);
-        }
-
-        Ok(cue_data)
-    }
-}
-
-impl Cue {
     pub fn new_default_builder(cue_idx: CueIdx) -> Self {
         Self {
             cue_idx,
@@ -342,7 +264,7 @@ impl Cue {
 
     pub fn new(
         cue_idx: CueIdx,
-        data: HashMap<FixturePath, Vec<CueFixtureChannelValue>>,
+        data: FixtureAttributeValues,
         selection: FixtureSelection,
         in_fade: f32,
         in_delay: f32,
@@ -452,98 +374,94 @@ impl Cue {
         &mut self.move_in_black
     }
 
-    pub fn total_offset(&self, preset_handler: &PresetHandler) -> f32 {
+    pub fn total_offset(&self, preset_pool: &PresetPool) -> f32 {
         self.timing
-            .total_offset(self.selection(preset_handler).num_offsets())
+            .total_offset(self.selection(preset_pool).num_offsets())
     }
 
-    pub fn offset_for_fixture(
-        &self,
-        fixture_path: &FixturePath,
-        preset_handler: &PresetHandler,
-    ) -> f32 {
+    pub fn offset_for_fixture(&self, fixture_path: &FixturePath, preset_pool: &PresetPool) -> f32 {
         self.timing.offset_for_fixture(
             // TOOD: is .unwrap_or(0) the right thing to do?
-            self.selection(preset_handler)
+            self.selection(preset_pool)
                 .offset_idx(fixture_path)
                 .unwrap_or(0),
-            self.selection(preset_handler).num_offsets(),
+            self.selection(preset_pool).num_offsets(),
         )
+    }
+
+    pub fn values(&self) -> &FixtureAttributeValues {
+        match &self.data {
+            CueDataMode::Default(data) => data,
+            CueDataMode::Builder(_) => todo!(),
+        }
     }
 
     pub fn values_for_fixture(
         &self,
         fixture: &Fixture,
-        preset_handler: &PresetHandler,
-        timing_handler: &TimingHandler,
+        _preset_pool: &PresetPool,
+        _timing_handler: &TimingHandler,
         cue_started: Option<time::Instant>,
-    ) -> Vec<CueFixtureChannelValue> {
+    ) -> Option<impl Iterator<Item = (Attribute, AttributeValue)>> {
         match &self.data {
-            CueDataMode::Default(data) => data
-                .get(&fixture.path)
-                .unwrap_or(&vec![])
-                .iter()
-                .map(|value| value.clone().with_started(cue_started))
-                .collect(),
-            CueDataMode::Builder(entries) => {
-                for entry in entries {
-                    // if it's an empty entry, skip it
-                    if entry.group_id.is_none() || entry.preset_id.is_none() {
-                        continue;
-                    }
-
-                    let group = preset_handler.get_group(entry.group_id.unwrap());
-                    if let Ok(group) = group {
-                        // if the group doesn't have the fixture, skip it
-                        if !group.fixture_selection().has_fixture(&fixture.path) {
-                            continue;
-                        }
-
-                        let preset_state = cue_started.map(|cue_started| {
-                            FixtureChannelValue2PresetState::new(
-                                cue_started,
-                                group.fixture_selection().clone(),
-                            )
-                        });
-
-                        let preset = preset_handler.get_preset(entry.preset_id.unwrap());
-                        if let Ok(preset) = preset {
-                            return preset
-                                .values(
-                                    fixture,
-                                    preset_handler,
-                                    timing_handler,
-                                    preset_state.as_ref(),
-                                )
-                                .into_iter()
-                                .map(|(channel_name, value)| {
-                                    CueFixtureChannelValue::new(value, channel_name, false)
-                                })
-                                .collect::<Vec<_>>();
-                        }
-                    }
-                }
-
-                vec![]
+            CueDataMode::Default(data) => data.get(&fixture.path).map(move |values| {
+                values.iter().map(move |(&attribute, value)| {
+                    (attribute, value.clone().with_started(cue_started))
+                })
+            }),
+            CueDataMode::Builder(_entries) => {
+                todo!()
+                //                 for entry in entries {
+                //                     // if it's an empty entry, skip it
+                //                     if entry.group_id.is_none() || entry.preset_id.is_none() {
+                //                         continue;
+                //                     }
+                //
+                //                     let group = preset_pool.get_group(entry.group_id.unwrap());
+                //                     if let Ok(group) = group {
+                //                         // if the group doesn't have the fixture, skip it
+                //                         if !group.fixture_selection().has_fixture(&fixture.path) {
+                //                             continue;
+                //                         }
+                //
+                //                         let preset_state = cue_started.map(|cue_started| {
+                //                             AttributeValuePresetState::new(
+                //                                 cue_started,
+                //                                 group.fixture_selection().clone(),
+                //                             )
+                //                         });
+                //
+                //                         let preset = preset_pool.get_preset(entry.preset_id.unwrap());
+                //                         if let Ok(preset) = preset {
+                //                             return preset
+                //                                 .values(fixture, preset_pool, timing_handler, preset_state.as_ref())
+                //                                 .into_iter()
+                //                                 .map(|(channel_name, value)| {
+                //                                     CueFixtureChannelValue::new(value, channel_name, false)
+                //                                 })
+                //                                 .collect::<Vec<_>>();
+                //                         }
+                //                     }
+                //                 }
+                //
+                //                 vec![]
             }
         }
     }
 
-    pub fn channel_value_for_fixture(
+    pub fn attribute_value_for_fixture(
         &self,
         fixture: &Fixture,
-        attribute: &FixtureChannel3Attribute,
-        preset_handler: &PresetHandler,
+        attribute: &Attribute,
+        preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
         cue_started: Option<time::Instant>,
-    ) -> Option<FixtureChannelValue3> {
+    ) -> Option<AttributeValue> {
         match &self.data {
-            CueDataMode::Default(data) => data.get(&fixture.path).and_then(|values| {
-                values
-                    .iter()
-                    .find(|v| v.attribute() == attribute)
-                    .map(|v| v.value().clone().with_started(cue_started))
-            }),
+            CueDataMode::Default(data) => data
+                .get(&fixture.path)
+                .and_then(|values| values.get(attribute))
+                .map(|v| v.clone().with_started(cue_started)),
             CueDataMode::Builder(entries) => {
                 for entry in entries {
                     // if it's an empty entry, skip it
@@ -551,7 +469,7 @@ impl Cue {
                         continue;
                     }
 
-                    let group = preset_handler.get_group(entry.group_id.unwrap());
+                    let group = preset_pool.get_group(entry.group_id.unwrap());
                     if let Ok(group) = group {
                         // if the group doesn't have the fixture, skip it
                         if !group.fixture_selection().has_fixture(&fixture.path) {
@@ -559,18 +477,17 @@ impl Cue {
                         }
 
                         let preset_state = cue_started.map(|cue_started| {
-                            FixtureChannelValue2PresetState::new(
+                            AttributeValuePresetState::new(
                                 cue_started,
                                 group.fixture_selection().clone(),
                             )
                         });
 
-                        let preset = preset_handler.get_preset(entry.preset_id.unwrap());
+                        let preset = preset_pool.get_preset(entry.preset_id.unwrap());
                         if let Ok(preset) = preset {
                             return preset.value(
                                 fixture,
                                 attribute,
-                                preset_handler,
                                 timing_handler,
                                 preset_state.as_ref(),
                             );
@@ -586,10 +503,10 @@ impl Cue {
     pub fn update(
         &mut self,
         sequence_id: u32,
-        new_data: HashMap<FixturePath, Vec<CueFixtureChannelValue>>,
+        new_data: FixtureAttributeValues,
         new_selection: &FixtureSelection,
         update_mode: UpdateMode,
-    ) -> Result<usize, PresetHandlerError> {
+    ) -> Result<usize, PresetPoolError> {
         match &mut self.data {
             CueDataMode::Default(data) => {
                 self.selection.extend_from(new_selection);
@@ -610,37 +527,18 @@ impl Cue {
 
                 Ok(updated)
             }
-            _ => Err(PresetHandlerError::CantUpdateNonDefaultCue(
+            _ => Err(PresetPoolError::CantUpdateNonDefaultCue(
                 sequence_id,
                 self.cue_idx,
             )),
         }
     }
 
-    pub fn should_snap_channel_value_for_fixture(
-        &self,
-        fixture_path: &FixturePath,
-        attribute: &FixtureChannel3Attribute,
-    ) -> bool {
-        match &self.data {
-            CueDataMode::Default(data) => data
-                .get(&fixture_path)
-                .and_then(|values| {
-                    values
-                        .iter()
-                        .find(|v| v.attribute() == attribute)
-                        .map(|v| v.snap())
-                })
-                .unwrap_or(false),
-            CueDataMode::Builder(_) => false,
-        }
+    pub fn in_time(&self, preset_pool: &PresetPool) -> f32 {
+        self.in_delay + self.in_fade + self.total_offset(preset_pool)
     }
 
-    pub fn in_time(&self, preset_handler: &PresetHandler) -> f32 {
-        self.in_delay + self.in_fade + self.total_offset(preset_handler)
-    }
-
-    pub fn selection(&self, preset_handler: &PresetHandler) -> FixtureSelection {
+    pub fn selection(&self, preset_pool: &PresetPool) -> FixtureSelection {
         match self.data {
             CueDataMode::Default(_) => self.selection.clone(),
             CueDataMode::Builder(ref entries) => {
@@ -648,7 +546,7 @@ impl Cue {
 
                 for entry in entries {
                     if let Some(group_id) = entry.group_id {
-                        if let Ok(group) = preset_handler.get_group(group_id) {
+                        if let Ok(group) = preset_pool.get_group(group_id) {
                             selection.extend_from(group.fixture_selection());
                         }
                     }
@@ -659,47 +557,12 @@ impl Cue {
         }
     }
 
-    pub fn affected_fixtures(&self, preset_handler: &PresetHandler) -> HashSet<FixturePath> {
-        self.selection(preset_handler)
+    pub fn affected_fixtures(&self, preset_pool: &PresetPool) -> HashSet<FixturePath> {
+        self.selection(preset_pool)
             .fixtures()
             .iter()
             .copied()
             .collect()
-    }
-
-    pub fn is_fixture_affected(
-        &self,
-        fixture_path: &FixturePath,
-        _preset_handler: &PresetHandler,
-    ) -> bool {
-        match self.data {
-            CueDataMode::Default(_) => self.selection.has_fixture(fixture_path),
-            _ => todo!(),
-        }
-    }
-
-    pub fn recall(&self, patch: &Patch, fixture_handler: &mut FixtureStateHandler) {
-        match self.data {
-            CueDataMode::Default(ref data) => {
-                for (fixture_path, data) in data {
-                    if let Ok(fixture_state) = fixture_handler.fixture_mut(fixture_path) {
-                        for value in data {
-                            fixture_state
-                                .set_programmer_value(
-                                    patch.fixture(fixture_path).unwrap(),
-                                    value.attribute(),
-                                    value
-                                        .value()
-                                        .clone()
-                                        .with_started(Some(time::Instant::now())),
-                                )
-                                .unwrap();
-                        }
-                    }
-                }
-            }
-            CueDataMode::Builder { .. } => {}
-        }
     }
 }
 

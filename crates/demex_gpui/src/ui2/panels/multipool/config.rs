@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use demex_core::{channel3::feature::feature_group::FixtureChannel3FeatureGroup, pool::PoolType};
+use demex_core::{gdtf::feature::feature_group::FixtureChannel3FeatureGroup, pool::PoolType};
 use serde::{Deserialize, Serialize};
 
 fn default_element_size() -> f32 {

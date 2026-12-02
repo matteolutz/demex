@@ -1,7 +1,6 @@
 use crate::{
-    command::parser::nodes::fixture_selector::FixtureSelectorError, fixture::error::FixtureError,
-    presets::error::PresetHandlerError, timing::error::TimingHandlerError,
-    updatables::error::UpdatableHandlerError,
+    ExecutorPoolError, FixtureSelectorError, PresetPoolError, fixture::FixtureError,
+    timing::error::TimingHandlerError,
 };
 
 #[derive(Debug)]
@@ -18,8 +17,8 @@ pub enum DemexInputDeviceError {
     OperationNotSupported,
 
     FixtureError(FixtureError),
-    PresetHandlerError(PresetHandlerError),
-    UpdatableHandlerError(UpdatableHandlerError),
+    PresetPoolError(PresetPoolError),
+    ExecutorPoolError(ExecutorPoolError),
     FixtureSelectorError(FixtureSelectorError),
     TimingHandlerError(TimingHandlerError),
 
@@ -60,8 +59,8 @@ impl std::fmt::Display for DemexInputDeviceError {
             Self::OperationNotSupported => write!(f, "Operation not supported"),
 
             Self::FixtureError(err) => write!(f, "Fixture handler error: {}", err),
-            Self::PresetHandlerError(err) => write!(f, "Preset handler error: {}", err),
-            Self::UpdatableHandlerError(err) => write!(f, "Updatable handler error: {}", err),
+            Self::PresetPoolError(err) => write!(f, "Preset handler error: {}", err),
+            Self::ExecutorPoolError(err) => write!(f, "Updatable handler error: {}", err),
             Self::FixtureSelectorError(err) => write!(f, "Fixture selector error: {}", err),
             Self::TimingHandlerError(err) => write!(f, "Timing handler error: {}", err),
 

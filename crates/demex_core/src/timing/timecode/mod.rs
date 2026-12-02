@@ -3,9 +3,7 @@ use state::TimecodeState;
 use trigger::TimecodeTrigger;
 
 use crate::{
-    event::list::DemexEventList, presets::PresetHandler,
-    state::fixture_state_handler::FixtureStateHandler,
-    timing::timecode::scheduler::TimecodeTriggerScheduler, updatables::UpdatableHandler,
+    ExecutorPool, PresetPool, UpdateCtx, timing::timecode::scheduler::TimecodeTriggerScheduler,
 };
 
 pub mod scheduler;
@@ -100,24 +98,17 @@ impl Timecode {
 
     pub fn update(
         &mut self,
+        ctx: &mut UpdateCtx,
         new_millis: u64,
-        fixture_handler: &mut FixtureStateHandler,
-        preset_handler: &PresetHandler,
-        updatable_handler: &mut UpdatableHandler,
-        event_list: &mut DemexEventList,
+        preset_pool: &PresetPool,
+        executor_pool: &mut ExecutorPool,
     ) {
         if !self.state.is_running() {
             return;
         }
 
         for trigger in self.scheduler.update(new_millis) {
-            trigger.trigger(
-                new_millis,
-                fixture_handler,
-                preset_handler,
-                updatable_handler,
-                event_list,
-            );
+            trigger.trigger(ctx, new_millis, preset_pool, executor_pool);
         }
     }
 }

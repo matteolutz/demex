@@ -7,7 +7,7 @@ use std::{
 
 use parking_lot::RwLock;
 
-use crate::engine::component::{Component, ComponentHandle};
+use crate::{Component, ComponentHandle};
 
 pub fn demex_simple_thread<F: Fn(Arc<RwLock<DemexThreadStatsHandler>>, &str) + Send + 'static>(
     name: String,

@@ -3,57 +3,15 @@ use std::collections::HashSet;
 use cue::{Cue, CueIdx};
 use serde::{Deserialize, Serialize};
 
-use crate::{fixture::FixturePath, implement_set_property, pool::PoolItem, sequence::cue::CueOut};
-
-use super::{channel3::channel_value::FixtureChannelValue3, presets::PresetHandler};
+use crate::{
+    PresetPool, PresetPoolError, fixture::FixturePath, implement_set_property, pool::PoolItem,
+    sequence::cue::CueOut,
+};
 
 pub mod cue;
 pub mod runtime;
 
 pub mod frontend;
-
-impl From<FadeFixtureChannelValue> for (FixtureChannelValue3, f32) {
-    fn from(value: FadeFixtureChannelValue) -> Self {
-        (value.value, value.alpha)
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct FadeFixtureChannelValue {
-    value: FixtureChannelValue3,
-    alpha: f32,
-}
-
-impl FadeFixtureChannelValue {
-    pub fn new(value: FixtureChannelValue3, alpha: f32) -> Self {
-        Self { value, alpha }
-    }
-
-    pub fn new_programmer(value: FixtureChannelValue3) -> Self {
-        Self::new(value, 1.0)
-    }
-
-    pub fn home_ltp() -> Self {
-        FadeFixtureChannelValue::new(FixtureChannelValue3::home(), 1.0)
-    }
-
-    pub fn value(&self) -> &FixtureChannelValue3 {
-        &self.value
-    }
-
-    pub fn alpha(&self) -> f32 {
-        self.alpha
-    }
-
-    pub fn set_alpha(&mut self, alpha: f32) {
-        self.alpha = alpha;
-    }
-
-    pub fn multiply(mut self, fade: f32) -> Self {
-        self.alpha *= fade;
-        self
-    }
-}
 
 #[derive(
     Debug,
@@ -154,29 +112,25 @@ impl Sequence {
         &self.cues[idx]
     }
 
-    pub fn find_cue(&self, cue_idx: CueIdx) -> Option<&Cue> {
-        self.cues.iter().find(|cue| cue.cue_idx() == cue_idx)
-    }
-
-    pub fn find_cue_mut(&mut self, cue_idx: CueIdx) -> Option<&mut Cue> {
-        self.cues.iter_mut().find(|cue| cue.cue_idx() == cue_idx)
-    }
-
-    pub fn affected_fixtures(&self, preset_handler: &PresetHandler) -> HashSet<FixturePath> {
+    pub fn find_cue(&self, cue_idx: CueIdx) -> Result<&Cue, PresetPoolError> {
         self.cues
             .iter()
-            .flat_map(|c| c.affected_fixtures(preset_handler))
+            .find(|cue| cue.cue_idx() == cue_idx)
+            .ok_or(PresetPoolError::CueNotFound(self.id, cue_idx))
+    }
+
+    pub fn find_cue_mut(&mut self, cue_idx: CueIdx) -> Result<&mut Cue, PresetPoolError> {
+        self.cues
+            .iter_mut()
+            .find(|cue| cue.cue_idx() == cue_idx)
+            .ok_or(PresetPoolError::CueNotFound(self.id, cue_idx))
+    }
+
+    pub fn affected_fixtures(&self, preset_pool: &PresetPool) -> HashSet<FixturePath> {
+        self.cues
+            .iter()
+            .flat_map(|c| c.affected_fixtures(preset_pool))
             .collect()
-    }
-
-    pub fn is_fixture_affected(
-        &self,
-        fixture_path: &FixturePath,
-        preset_handler: &PresetHandler,
-    ) -> bool {
-        self.cues
-            .iter()
-            .any(|c| c.is_fixture_affected(fixture_path, preset_handler))
     }
 }
 

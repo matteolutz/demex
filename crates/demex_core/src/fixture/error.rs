@@ -1,9 +1,6 @@
 use std::num::ParseIntError;
 
-use crate::{
-    channel3::attribute::FixtureChannel3Attribute, fixture::FixturePath,
-    presets::error::PresetHandlerError, updatables::error::UpdatableHandlerError,
-};
+use crate::{ExecutorPoolError, fixture::FixturePath, gdtf::Attribute, pool::PresetPoolError};
 
 #[derive(Debug)]
 pub enum FixtureError {
@@ -27,9 +24,9 @@ pub enum FixtureError {
     GdtfFixtureDmxModeNotFound(String),
     GdtfChannelValueNotConvertible(String),
     GdtfMaxDmxOffsetNotFound,
-    GdtfAttributeNotFound(FixtureChannel3Attribute),
+    GdtfAttributeNotFound(Attribute),
     GdtfChannelNotFound(String),
-    GdtfAttributeValueNotFound(FixtureChannel3Attribute),
+    GdtfAttributeValueNotFound(Attribute),
     GdtfChannelValueNotFound(String),
     GdtfNoChannelForAttributeFound(String),
     GdtfChannelHasNoAttribute(String),
@@ -42,8 +39,8 @@ pub enum FixtureError {
     GdtfFixtureDmxModeGeometryNotFound(u32),
 
     NoDisplayColor(u32),
-    PresetHandlerError(Box<PresetHandlerError>),
-    UpdatableHandlerError(Box<UpdatableHandlerError>),
+    PresetPoolError(Box<PresetPoolError>),
+    ExecutorPoolError(Box<ExecutorPoolError>),
 }
 
 impl std::fmt::Display for FixtureError {
@@ -66,8 +63,8 @@ impl std::fmt::Display for FixtureError {
             Self::NoDisplayColor(fixture_id) => {
                 write!(f, "Fixture {} has no color feature", fixture_id)
             }
-            Self::PresetHandlerError(err) => write!(f, "Preset handler error: {}", err),
-            Self::UpdatableHandlerError(err) => write!(f, "Updatable handler error: {}", err),
+            Self::PresetPoolError(err) => write!(f, "Preset handler error: {}", err),
+            Self::ExecutorPoolError(err) => write!(f, "Updatable handler error: {}", err),
 
             Self::FixturePathHasTooManyParts => {
                 write!(f, "Fixture path has too many parts")

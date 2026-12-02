@@ -1,91 +1,76 @@
 use std::{
     collections::HashMap,
     sync::{Arc, mpsc},
-    time::{self, Instant},
+    time,
 };
 
 use arc_swap::ArcSwap;
 use demex_dmx::DemexDmxInputEvent;
 
 use crate::{
-    channel3::channel_value_queue::ChannelValueQueueEntry,
-    command::{
-        lexer::Lexer,
-        parser::{
-            Parser2,
-            nodes::{
-                action::{
-                    ActionIssuer, ActionRunArgs, DeferredActionRunArgs, queue::ActionQueue,
-                    result::ActionRunResult,
-                },
-                fixture_selector::FixtureSelectorContext,
-            },
-        },
-    },
-    engine::{
-        comm::{
-            DemexEngineCommEvent, DemexEngineCommRequestHandler,
-            DemexEngineCommRequestHandlerPayload,
-        },
-        component::ComponentHandle,
-        state::DemexEngineState,
-    },
-    event::{DemexEvent, list::DemexEventList},
-    fixture::FixturePath,
+    ActionIssuer, ActionQueue, ActionRunResult, ComponentHandle, DeferredActionRunArgs,
+    ExecutorPool, FixtureSelectorContext, FrontendEvent, FrontendHandle,
+    FrontendQueryHandlerPayload, PresetPool, UpdateCtx,
+    engine::state::DemexEngineState,
+    event::DemexEvent,
+    fixture::{FixturePath, Patch},
     input::{DemexInputDeviceHandler, device::DemexInputDeviceConfig},
     master::MasterHandler,
-    patch::Patch,
+    pipeline::{FixtureState, Pipeline, PipelineQueueEntry},
     pool::{PoolItem, PoolType},
-    presets::PresetHandler,
     show::DemexShowRef,
-    state::{fixture_state::FixtureState, fixture_state_handler::FixtureStateHandler},
+    syntax::{Lexer, Parser},
     thread::{
         DemexThreadDelegate,
         output::{MAX_OUTPUT_FPS, MIN_OUTPUT_FRAME_TIME},
     },
     timing::TimingHandler,
-    updatables::UpdatableHandler,
     utils::profiling::Profiler,
 };
 
 const UPDATE_THREAD_ITS: f64 = MAX_OUTPUT_FPS * 2.0;
 
 pub struct UpdateThread {
-    event_bus_tx: mpsc::Sender<DemexEngineCommEvent>,
-    request_handler: DemexEngineCommRequestHandler,
+    frontend_handle: FrontendHandle,
+
     action_queue: ComponentHandle<ActionQueue>,
-    preset_handler: PresetHandler,
-    updatable_handler: UpdatableHandler,
+
+    // Pools
+    preset_pool: PresetPool,
+    updatable_handler: ExecutorPool,
     timing_handler: TimingHandler,
+
     master_handler: MasterHandler,
     patch: Arc<ArcSwap<Patch>>,
 
-    value_queue_tx: mpsc::Sender<ChannelValueQueueEntry>,
+    value_queue_tx: mpsc::Sender<PipelineQueueEntry>,
     output_event_rx: mpsc::Receiver<DemexDmxInputEvent>,
 
     command_input: Arc<ArcSwap<String>>,
 
-    event_list: DemexEventList,
+    update_ctx: UpdateCtx,
 
     input_device_handler: DemexInputDeviceHandler,
 
     last_output_send: Option<time::Instant>,
 
-    fixture_state_handler: FixtureStateHandler,
+    pipeline: Pipeline,
     state: DemexEngineState,
 }
 
 impl UpdateThread {
     pub fn new(
-        event_bus_tx: mpsc::Sender<DemexEngineCommEvent>,
-        request_handler: DemexEngineCommRequestHandler,
+        frontend_handle: FrontendHandle,
+
         action_queue: ComponentHandle<ActionQueue>,
-        value_queue_tx: mpsc::Sender<ChannelValueQueueEntry>,
+        value_queue_tx: mpsc::Sender<PipelineQueueEntry>,
         output_event_rx: mpsc::Receiver<DemexDmxInputEvent>,
         command_input: Arc<ArcSwap<String>>,
-        mut preset_handler: PresetHandler,
-        mut updatable_handler: UpdatableHandler,
+
+        mut preset_pool: PresetPool,
+        mut updatable_handler: ExecutorPool,
         mut timing_handler: TimingHandler,
+
         input_device_configs: Vec<DemexInputDeviceConfig>,
         patch: Arc<ArcSwap<Patch>>,
     ) -> (
@@ -93,23 +78,26 @@ impl UpdateThread {
         HashMap<FixturePath, FixtureState>,
         HashMap<PoolType, Vec<PoolItem>>,
     ) {
-        let mut fixture_state_handler = FixtureStateHandler::new(patch.load().fixtures()).unwrap();
-        let fixture_states = fixture_state_handler.fixtures().clone();
+        let mut pipeline = Pipeline::new(patch.load().fixtures());
+        let fixture_states = pipeline.fixtures().clone();
 
-        let mut master_handler = MasterHandler::new(&preset_handler);
+        let mut master_handler = MasterHandler::new(&preset_pool);
+
+        let mut update_ctx = UpdateCtx::new();
+        let loaded_patch = patch.load();
 
         // TODO: input device init state
-        let args = ActionRunArgs {
-            issued_at: Instant::now(),
-            patch: &patch.load(),
-            fixture_handler: &mut fixture_state_handler,
-            preset_handler: &mut preset_handler,
-            updatable_handler: &mut updatable_handler,
+        let args = DeferredActionRunArgs {
+            patch: &loaded_patch,
+            pipeline: &mut pipeline,
+            preset_pool: &mut preset_pool,
+            executor_pool: &mut updatable_handler,
             timing_handler: &mut timing_handler,
             master_handler: &mut master_handler,
             fixture_selector_context: FixtureSelectorContext::new(&None),
-            event_list: &mut DemexEventList::new(),
-        };
+            ctx: &mut update_ctx,
+        }
+        .into_action(time::Instant::now());
 
         let input_devices = input_device_configs
             .into_iter()
@@ -123,8 +111,8 @@ impl UpdateThread {
         let input_device_handler = DemexInputDeviceHandler::new(input_devices);
 
         let show = DemexShowRef {
-            preset_handler: &preset_handler,
-            updatable_handler: &updatable_handler,
+            preset_pool: &preset_pool,
+            executor_pool: &updatable_handler,
             timing_handler: &timing_handler,
             input_device_handler: &input_device_handler,
             master_handler: &master_handler,
@@ -143,10 +131,9 @@ impl UpdateThread {
         let state = DemexEngineState::default();
 
         let s = Self {
-            event_bus_tx,
-            request_handler,
+            frontend_handle,
             action_queue,
-            preset_handler,
+            preset_pool,
             updatable_handler,
             timing_handler,
             master_handler,
@@ -157,13 +144,13 @@ impl UpdateThread {
 
             command_input,
 
-            event_list: DemexEventList::default(),
+            update_ctx,
 
             input_device_handler,
 
             last_output_send: None,
 
-            fixture_state_handler,
+            pipeline,
             state,
         };
 
@@ -197,16 +184,16 @@ impl DemexThreadDelegate for UpdateThread {
         // TODO: maybe limit amount of actions per frame
         for action in self.action_queue.lock_write().inner_mut().drain(..) {
             let args = DeferredActionRunArgs {
-                fixture_handler: &mut self.fixture_state_handler,
-                preset_handler: &mut self.preset_handler,
+                pipeline: &mut self.pipeline,
+                preset_pool: &mut self.preset_pool,
                 fixture_selector_context: FixtureSelectorContext::new(
                     &self.state.fixture_selection,
                 ),
-                updatable_handler: &mut self.updatable_handler,
+                executor_pool: &mut self.updatable_handler,
                 timing_handler: &mut self.timing_handler,
                 master_handler: &mut self.master_handler,
                 patch: &patch,
-                event_list: &mut self.event_list,
+                ctx: &mut self.update_ctx,
             };
 
             match action.run(args) {
@@ -215,69 +202,81 @@ impl DemexThreadDelegate for UpdateThread {
                         log::debug!("Action run result: {:?}", result);
                     }
 
-                    let _ = self
-                        .event_bus_tx
-                        .send(DemexEngineCommEvent::ActionRunResult(result.clone()));
-
                     match result {
                         ActionRunResult::UpdateFixtureSelection(selection) => {
                             self.state.fixture_selection =
                                 selection.clone().map(|sel| sel.selection);
-                            let _ = self.event_bus_tx.send(DemexEngineCommEvent::DemexEvent(
+                            let _ = self.frontend_handle.send(FrontendEvent::DemexEvent(
                                 DemexEvent::FixtureSelectionChanged(selection),
                             ));
                         }
                         ActionRunResult::UpdateHighlight(highlight) => {
-                            self.state.highlight = highlight.clone().map(|sel| sel.selection);
-                            let _ = self.event_bus_tx.send(DemexEngineCommEvent::DemexEvent(
+                            let _ = self.frontend_handle.send(FrontendEvent::DemexEvent(
                                 DemexEvent::HighlightChanged(highlight),
                             ));
                         }
                         ActionRunResult::UpdatePatch(new_patch) => {
-                            self.patch.store(Arc::new(new_patch));
+                            self.patch.store(Arc::new(new_patch.clone()));
                             patch = self.patch.load();
 
                             // make the fixture state handler generate default states for the new fixtures
-                            self.fixture_state_handler.insert_new_fixtures(&patch);
+                            self.pipeline.insert_new_fixtures(&patch);
+
+                            let _ = self
+                                .frontend_handle
+                                .send(FrontendEvent::PatchUpdate(new_patch));
                         }
                         ActionRunResult::Assign(assignment) => {
                             if let Err(err) = self.input_device_handler.assign(assignment) {
                                 let _ = self
-                                    .event_bus_tx
-                                    .send(DemexEngineCommEvent::Error(err.to_string()));
+                                    .frontend_handle
+                                    .send(FrontendEvent::Error(err.to_string()));
                             }
                         }
                         ActionRunResult::AssignMultiple(assignments) => {
                             for assignment in assignments {
                                 if let Err(err) = self.input_device_handler.assign(assignment) {
                                     let _ = self
-                                        .event_bus_tx
-                                        .send(DemexEngineCommEvent::Error(err.to_string()));
+                                        .frontend_handle
+                                        .send(FrontendEvent::Error(err.to_string()));
                                 }
                             }
                         }
                         ActionRunResult::Unassign(unassignment) => {
                             if let Err(err) = self.input_device_handler.unassign(unassignment) {
                                 let _ = self
-                                    .event_bus_tx
-                                    .send(DemexEngineCommEvent::Error(err.to_string()));
+                                    .frontend_handle
+                                    .send(FrontendEvent::Error(err.to_string()));
                             }
                         }
                         ActionRunResult::GroupFixturesChanges(_)
                         | ActionRunResult::GroupAdded(_)
                         | ActionRunResult::GroupsRemoved(_) => {
-                            self.master_handler.invalidate_cache(&self.preset_handler);
+                            self.master_handler.invalidate_cache(&self.preset_pool);
                         }
-                        ActionRunResult::UpdateVisibleEncoderAttributes(encoder_attributes) => {
+                        ActionRunResult::VisibleEncoderAttributesChanged(encoder_attributes) => {
                             self.state.visible_encoder_attributes = encoder_attributes;
                         }
-                        _ => {}
+                        ActionRunResult::Info(info) => {
+                            let _ = self.frontend_handle.send(FrontendEvent::Info(info));
+                        }
+                        ActionRunResult::Warn(warn) => {
+                            let _ = self.frontend_handle.send(FrontendEvent::Warn(warn));
+                        }
+                        ActionRunResult::Lock => {
+                            let _ = self.frontend_handle.send(FrontendEvent::Lock);
+                        }
+                        ActionRunResult::Save => {
+                            let _ = self.frontend_handle.send(FrontendEvent::Save);
+                        }
+
+                        ActionRunResult::Default => {}
                     }
                 }
                 Err(err) => {
                     let _ = self
-                        .event_bus_tx
-                        .send(DemexEngineCommEvent::Error(err.to_string()));
+                        .frontend_handle
+                        .send(FrontendEvent::Error(err.to_string()));
                     log::warn!("Failed to run action: {}", err);
                 }
             }
@@ -298,10 +297,9 @@ impl DemexThreadDelegate for UpdateThread {
 
         profiler.start("timecode update");
         self.timing_handler.update_running_timecodes(
-            &mut self.fixture_state_handler,
-            &self.preset_handler,
+            &mut self.update_ctx,
+            &self.preset_pool,
             &mut self.updatable_handler,
-            &mut self.event_list,
         );
 
         profiler.start("speed master update");
@@ -310,13 +308,12 @@ impl DemexThreadDelegate for UpdateThread {
         profiler.start("output values update");
         let mut updated_output_values = HashMap::new();
         let _ = self
-            .fixture_state_handler
+            .pipeline
             .update_output_values(
                 &patch,
-                &self.preset_handler,
+                &self.preset_pool,
                 &self.updatable_handler,
                 &self.timing_handler,
-                self.state.highlight.as_ref(),
                 &mut updated_output_values,
             )
             .inspect_err(|err| log::error!("Failed to update fixture handler: {}", err));
@@ -330,11 +327,11 @@ impl DemexThreadDelegate for UpdateThread {
             self.last_output_send = Some(time::Instant::now());
 
             let _ = self
-                .fixture_state_handler
+                .pipeline
                 .submit_output_values(
                     &self.value_queue_tx,
                     &patch,
-                    &self.preset_handler,
+                    &self.preset_pool,
                     &self.timing_handler,
                     &mut self.master_handler,
                 )
@@ -343,17 +340,18 @@ impl DemexThreadDelegate for UpdateThread {
 
         profiler.start("executors update");
         self.updatable_handler.update_executors(
+            &mut self.update_ctx,
             &patch,
-            &mut self.fixture_state_handler,
-            &self.preset_handler,
+            &mut self.pipeline,
+            &self.preset_pool,
             &self.timing_handler,
-            &mut self.event_list,
         );
 
         profiler.start("input device handler update");
         let _ = self
             .input_device_handler
             .update(
+                &mut self.update_ctx,
                 &patch,
                 FixtureSelectorContext::new(&mut self.state.fixture_selection),
                 &mut self.action_queue.lock_write(),
@@ -364,36 +362,35 @@ impl DemexThreadDelegate for UpdateThread {
                     self.command_input.swap(Arc::new(str_to_append.clone()));
 
                     let _ = self
-                        .event_bus_tx
-                        .send(DemexEngineCommEvent::AppendToCommandInput(str_to_append));
+                        .frontend_handle
+                        .send(FrontendEvent::AppendToCommandInput(str_to_append));
                 },
                 || {
                     let command_input = self.command_input.load();
                     let tokens = Lexer::new(&command_input).tokenize().ok()?;
-                    Parser2::new(&tokens).parse().err()
+                    Parser::new(&tokens).parse().err()
                 },
                 &self.state.visible_encoder_attributes,
-                &mut self.event_list,
             )
             .inspect_err(|err| log::warn!("Failed to update input device handler: {}", err));
 
         profiler.start("ui update");
-        let _ = self.event_list.send(&self.event_bus_tx);
+        self.frontend_handle
+            .send_many(self.update_ctx.drain_events());
+
         if !updated_output_values.is_empty() {
             let _ = self
-                .event_bus_tx
-                .send(DemexEngineCommEvent::FixtureValuesUpdate(
-                    updated_output_values,
-                ));
+                .frontend_handle
+                .send(FrontendEvent::FixtureValuesUpdate(updated_output_values));
         }
 
         // handle ui requests
-        let handler_payload = DemexEngineCommRequestHandlerPayload {
+        let handler_payload = FrontendQueryHandlerPayload {
             patch: &patch,
             stats: thread.stats(),
             show: DemexShowRef {
-                preset_handler: &self.preset_handler,
-                updatable_handler: &self.updatable_handler,
+                preset_pool: &self.preset_pool,
+                executor_pool: &self.updatable_handler,
                 timing_handler: &self.timing_handler,
                 input_device_handler: &self.input_device_handler,
                 master_handler: &self.master_handler,
@@ -401,11 +398,11 @@ impl DemexThreadDelegate for UpdateThread {
             },
             state: &self.state,
         };
-        self.request_handler.handle_all(handler_payload);
+        self.frontend_handle.handle_all_queries(handler_payload);
 
         // send tick state
         // let tick_state = DemexEngineTickState {};
-        // let _ = event_bus_tx.send(DemexEngineCommEvent::TickStateUpdate(tick_state));
+        // let _ = event_bus_tx.send(FrontendEvent::TickStateUpdate(tick_state));
 
         /*
         let result = profiler.end();

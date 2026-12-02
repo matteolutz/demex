@@ -1,4 +1,4 @@
-use demex_core::channel3::clamped_value::ClampedValue;
+use demex_core::gdtf::clamped_value::ClampedValue;
 use gpui::{
     App, Bounds, Context, Entity, EventEmitter, Pixels, Point, Size, Subscription, Window, point,
     px, size,

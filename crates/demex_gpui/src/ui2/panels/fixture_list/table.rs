@@ -1,6 +1,6 @@
 use demex_core::{
-    channel3::attribute::FixtureChannel3Attribute,
     fixture::{Fixture, FixturePath, FixturePathMatchLevel},
+    gdtf::attribute::FixtureChannel3Attribute,
     patch::Patch,
 };
 use demex_dmx::address::DmxAddress;

@@ -1,4 +1,4 @@
-use demex_core::channel3::attribute::FixtureChannel3Attribute;
+use demex_core::gdtf::attribute::FixtureChannel3Attribute;
 use gpui::Rgba;
 
 pub fn additive_attribute_to_rgba(

@@ -6,7 +6,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    command::parser::nodes::action::ActionRunArgs,
+    ActionRunArgs,
     input::{
         control::{
             DemexInputDeviceControlAssignmentDelegate,

@@ -5,7 +5,7 @@ use std::{
 
 use demex_core::{
     color::color_space::{RgbColorSpace, RgbValue},
-    command::parser::nodes::{
+    syntax::parser::nodes::{
         action::{
             Action,
             functions::set_function::{SetFeatureValue, SetFeatureValueArgs},

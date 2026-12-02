@@ -1,6 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::{channel3::clamped_value::ClampedValue, fixture::FixturePath, presets::PresetHandler};
+use crate::{ClampedValue, PresetPool, fixture::FixturePath};
+
+mod group;
+pub use group::*;
 
 #[derive(Debug, Copy, Clone)]
 pub enum SubmasterType {
@@ -46,7 +49,7 @@ pub struct MasterHandler {
 }
 
 impl MasterHandler {
-    pub fn new(preset_handler: &PresetHandler) -> Self {
+    pub fn new(preset_pool: &PresetPool) -> Self {
         let mut this = Self {
             grand_master: (1.0).into(),
             group_master_value: HashMap::new(),
@@ -54,17 +57,17 @@ impl MasterHandler {
             force_output: ForceOutputType::default(),
         };
 
-        this.invalidate_cache(preset_handler);
+        this.invalidate_cache(preset_pool);
 
         this
     }
 
-    pub fn invalidate_cache(&mut self, preset_handler: &PresetHandler) {
+    pub fn invalidate_cache(&mut self, preset_pool: &PresetPool) {
         self.cached_fixture_submasters.clear();
 
         // Group masters
         for group_id in self.group_master_value.keys().copied() {
-            let Ok(group) = preset_handler.get_group(group_id) else {
+            let Ok(group) = preset_pool.get_group(group_id) else {
                 continue;
             };
 
@@ -102,7 +105,7 @@ impl MasterHandler {
         &mut self,
         group_id: u32,
         value: impl Into<ClampedValue>,
-        preset_handler: &PresetHandler,
+        preset_pool: &PresetPool,
     ) {
         if self
             .group_master_value
@@ -111,10 +114,10 @@ impl MasterHandler {
         {
             // this means, the value was not present before
             // so we should invalidate the cache
-            self.invalidate_cache(preset_handler);
+            self.invalidate_cache(preset_pool);
         }
 
-        if let Ok(group) = preset_handler.get_group(group_id) {
+        if let Ok(group) = preset_pool.get_group(group_id) {
             self.force_output
                 .add_fixtures(group.fixture_selection().fixtures().iter().copied());
         }

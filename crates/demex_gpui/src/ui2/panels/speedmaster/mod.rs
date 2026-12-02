@@ -1,6 +1,6 @@
 use std::{collections::HashMap, time};
 
-use demex_core::command::parser::nodes::action::{
+use demex_core::syntax::parser::nodes::action::{
     Action, functions::speedmaster_functions::SpeedMasterTapArgs,
 };
 use gpui::{

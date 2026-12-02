@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    command::parser::nodes::action::{Action, ActionIssuer, ActionRunArgs, queue::ActionQueue},
+    Action, ActionIssuer, ActionQueue, ActionRunArgs,
     event::DemexEvent,
+    executor::Executor,
     input::{
         DemexInputDeviceUpdateArgs,
         control::{
@@ -13,7 +14,6 @@ use crate::{
         event::DemexInputDeviceFaderUpdate,
     },
     timing::speed_master::SpeedMasterValue,
-    updatables::executor::DemexExecutor,
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -148,7 +148,7 @@ pub struct DemexInputFaderAssignment {
 }
 
 impl DemexInputFaderAssignment {
-    pub fn executor(executor: &DemexExecutor) -> Self {
+    pub fn executor(executor: &Executor) -> Self {
         Self {
             mode: DemexInputFader::Fader {
                 executor_id: executor.id(),
@@ -220,9 +220,9 @@ impl DemexInputDeviceControlAssignmentDelegate for DemexInputFaderAssignment {
             DemexInputFader::Fader { executor_id } => {
                 // Verify, taht the executor exists
                 let executor = args
-                    .updatable_handler
+                    .executor_pool
                     .executor(executor_id)
-                    .map_err(DemexInputDeviceError::UpdatableHandlerError)?;
+                    .map_err(DemexInputDeviceError::ExecutorPoolError)?;
                 Self::executor(executor)
             }
             DemexInputFader::Grandmaster => {

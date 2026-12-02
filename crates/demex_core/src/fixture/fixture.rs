@@ -25,10 +25,10 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::channel3::attribute::FixtureChannel3Attribute;
-use crate::channel3::clamped_value::ClampedValue;
 use crate::fixture::error::FixtureError;
-use crate::patch::Patch;
+
+use crate::gdtf::Attribute;
+use crate::{ClampedValue, fixture::Patch};
 
 /// A configured fixture instance.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -39,7 +39,7 @@ pub struct Fixture {
 
     pub(crate) gdtf_fixture_type_id: Uuid,
     pub(crate) gdtf_dmx_mode: String,
-    pub(crate) channel_functions: HashMap<FixtureChannel3Attribute, FixtureChannelFunction>,
+    pub(crate) channel_functions: HashMap<Attribute, FixtureChannelFunction>,
 
     pub(crate) sub_fixture_paths: Vec<FixturePath>,
 }
@@ -81,27 +81,21 @@ impl Fixture {
     /// Get the channel function associated with the given attribute.
     ///
     /// Returns `None` if the attribute is not present on this fixture.
-    pub fn channel_function(
-        &self,
-        attribute: &FixtureChannel3Attribute,
-    ) -> Option<&FixtureChannelFunction> {
+    pub fn channel_function(&self, attribute: &Attribute) -> Option<&FixtureChannelFunction> {
         self.channel_functions.get(attribute)
     }
 
     /// Get all channel functions for this fixture.
-    pub fn channel_functions(
-        &self,
-    ) -> impl Iterator<Item = (&FixtureChannel3Attribute, &FixtureChannelFunction)> {
+    pub fn channel_functions(&self) -> impl Iterator<Item = (&Attribute, &FixtureChannelFunction)> {
         self.channel_functions.iter()
     }
 
-    pub fn has_attribute(&self, attribute: &FixtureChannel3Attribute) -> bool {
+    pub fn has_attribute(&self, attribute: &Attribute) -> bool {
         self.channel_functions().any(|(attr, _)| attr == attribute)
     }
 
-    pub fn get_attributes_recursive(&self, patch: &Patch) -> HashSet<FixtureChannel3Attribute> {
-        let mut attrs: HashSet<FixtureChannel3Attribute> =
-            self.channel_functions.keys().copied().collect();
+    pub fn get_attributes_recursive(&self, patch: &Patch) -> HashSet<Attribute> {
+        let mut attrs: HashSet<Attribute> = self.channel_functions.keys().copied().collect();
 
         for child_path in self.sub_fixtures() {
             let Ok(child) = patch.fixture(child_path) else {
@@ -156,7 +150,7 @@ pub struct FixtureChannelFunctionWheelSlot {
 #[derive(Debug, Default, Copy, Clone, serde::Serialize, serde::Deserialize)]
 pub enum FixtureChannelFunctionInitial {
     This,
-    Other(FixtureChannel3Attribute),
+    Other(Attribute),
 
     #[default]
     None,
@@ -318,16 +312,12 @@ pub enum FixtureChannelFunctionKind {
 pub struct Relation {
     pub(crate) kind: RelationKind,
     pub(crate) fixture_path: FixturePath,
-    pub(crate) attribute: FixtureChannel3Attribute,
+    pub(crate) attribute: Attribute,
 }
 
 impl Relation {
     /// Creates a new `Relation`.
-    pub fn new(
-        kind: RelationKind,
-        fixture_path: FixturePath,
-        attribute: FixtureChannel3Attribute,
-    ) -> Self {
+    pub fn new(kind: RelationKind, fixture_path: FixturePath, attribute: Attribute) -> Self {
         Self {
             kind,
             fixture_path,
@@ -346,7 +336,7 @@ impl Relation {
     }
 
     /// Returns the attribute on the referenced fixture used by this relation.
-    pub fn attribute(&self) -> FixtureChannel3Attribute {
+    pub fn attribute(&self) -> Attribute {
         self.attribute
     }
 }

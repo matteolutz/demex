@@ -3,18 +3,16 @@ use std::{collections::HashMap, time};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    channel3::{attribute::FixtureChannel3Attribute, channel_value::FixtureChannelValue3},
+    AttributeValue, FadedAttributeValue, PresetPool,
     event::DemexExecutorUpdateEvent,
-    fixture::FixturePath,
-    patch::Patch,
-    presets::PresetHandler,
+    fixture::{FixturePath, Patch},
+    gdtf::Attribute,
     sequence::cue::CueIdx,
-    state::fixture_state_handler::FixtureStateHandler,
     timing::TimingHandler,
 };
 
 use super::{
-    FadeFixtureChannelValue, Sequence, SequenceStopBehavior,
+    Sequence, SequenceStopBehavior,
     cue::{Cue, CueTrigger},
 };
 
@@ -201,7 +199,7 @@ impl SequenceRuntimeState {
 #[derive(Debug, Clone)]
 pub struct TrackedValue {
     from_cue_idx: usize,
-    value: FadeFixtureChannelValue,
+    value: FadedAttributeValue,
     is_mib: bool,
 }
 
@@ -212,8 +210,8 @@ impl TrackedValue {
     }
 }
 
-impl From<(usize, FadeFixtureChannelValue)> for TrackedValue {
-    fn from((from_cue_idx, value): (usize, FadeFixtureChannelValue)) -> Self {
+impl From<(usize, FadedAttributeValue)> for TrackedValue {
+    fn from((from_cue_idx, value): (usize, FadedAttributeValue)) -> Self {
         Self {
             from_cue_idx,
             value,
@@ -230,7 +228,7 @@ pub struct SequenceRuntime {
     state: SequenceRuntimeState,
 
     #[serde(default, skip_serializing, skip_deserializing)]
-    tracked_values: HashMap<FixturePath, HashMap<FixtureChannel3Attribute, Vec<TrackedValue>>>,
+    tracked_values: HashMap<FixturePath, HashMap<Attribute, Vec<TrackedValue>>>,
 }
 
 impl SequenceRuntime {
@@ -262,8 +260,8 @@ impl SequenceRuntime {
             .collect()
     }
 
-    pub fn num_cues(&self, preset_handler: &PresetHandler) -> usize {
-        preset_handler
+    pub fn num_cues(&self, preset_pool: &PresetPool) -> usize {
+        preset_pool
             .get_sequence(self.sequence_id)
             .unwrap()
             .cues()
@@ -273,22 +271,18 @@ impl SequenceRuntime {
     pub fn attribute_value(
         &self,
         fixture_path: &FixturePath,
-        attribute: &FixtureChannel3Attribute,
-        preset_handler: &PresetHandler,
-    ) -> Option<FadeFixtureChannelValue> {
+        attribute: &Attribute,
+        preset_pool: &PresetPool,
+    ) -> Option<FadedAttributeValue> {
         let tracked_value = self
             .tracked_values
             .get(fixture_path)
             .and_then(|values| values.get(attribute))
             .and_then(|values| {
-                let mut value = FixtureChannelValue3::home();
+                let mut value = AttributeValue::home();
 
                 for v in values.iter() {
-                    value = FixtureChannelValue3::Mix {
-                        a: Box::new(value),
-                        b: Box::new(v.value.value().clone()),
-                        mix: v.value.alpha,
-                    };
+                    value = value.mix(v.value.value().clone(), v.value.alpha);
                 }
 
                 Some(value)
@@ -296,7 +290,7 @@ impl SequenceRuntime {
 
         tracked_value.and_then(|tracked_value| {
             if let Some(cue_out_started) = self.state.when_cue_out() {
-                let sequence = preset_handler.get_sequence(self.sequence_id).ok()?; // return None, when sequence is not found
+                let sequence = preset_pool.get_sequence(self.sequence_id).ok()?; // return None, when sequence is not found
                 let cue_out_delta = time::Instant::now()
                     .duration_since(cue_out_started)
                     .as_secs_f32();
@@ -304,41 +298,40 @@ impl SequenceRuntime {
                 let mut cue_out_fade = (cue_out_delta / sequence.cue_out().fade).min(1.0);
                 cue_out_fade = sequence.cue_out().fading_function.apply(cue_out_fade);
 
-                Some(FadeFixtureChannelValue::new(
+                Some(FadedAttributeValue::new(
                     tracked_value.clone(),
                     1.0 - cue_out_fade,
                 ))
             } else {
-                Some(FadeFixtureChannelValue::new(tracked_value, 1.0))
+                Some(FadedAttributeValue::new(tracked_value, 1.0))
             }
         })
     }
 
     pub fn update_cue_values<'a>(
-        tracked_values: &mut HashMap<
-            FixturePath,
-            HashMap<FixtureChannel3Attribute, Vec<TrackedValue>>,
-        >,
+        tracked_values: &mut HashMap<FixturePath, HashMap<Attribute, Vec<TrackedValue>>>,
         fixtures: impl Iterator<Item = &'a FixturePath>,
         cue_idx: usize,
         cue: &Cue,
         cue_delta: f32,
         cue_activated_at: &time::Instant,
         patch: &Patch,
-        preset_handler: &PresetHandler,
+        preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
         is_mib: bool,
     ) {
         for fixture_path in fixtures {
             let fixture_cue_delta =
-                (cue_delta - cue.offset_for_fixture(fixture_path, preset_handler)).max(0.0);
+                (cue_delta - cue.offset_for_fixture(fixture_path, preset_pool)).max(0.0);
 
-            let cue_values = cue.values_for_fixture(
+            let Some(cue_values) = cue.values_for_fixture(
                 patch.fixture(fixture_path).unwrap(),
-                preset_handler,
+                preset_pool,
                 timing_handler,
                 Some(*cue_activated_at),
-            );
+            ) else {
+                continue;
+            };
 
             let mut fixture_cue_fade = if fixture_cue_delta < cue.in_delay() {
                 0.0
@@ -352,13 +345,12 @@ impl SequenceRuntime {
                 continue;
             }
 
-            for value in cue_values {
-                if is_mib && value.attribute() == &FixtureChannel3Attribute::Dimmer {
+            for (attribute, value) in cue_values {
+                if is_mib && attribute == Attribute::Dimmer {
                     continue;
                 }
 
                 let fixture_values = tracked_values.entry(*fixture_path).or_default();
-                let (attribute, value) = value.into();
 
                 if let Some(existing_values) = fixture_values.get_mut(&attribute) {
                     if fixture_cue_fade == 0.0 {
@@ -374,7 +366,7 @@ impl SequenceRuntime {
                         } else {
                             *existing_values = vec![TrackedValue {
                                 from_cue_idx: cue_idx,
-                                value: FadeFixtureChannelValue::new(value, fixture_cue_fade),
+                                value: FadedAttributeValue::new(value, fixture_cue_fade),
                                 is_mib,
                             }];
                             continue;
@@ -397,7 +389,7 @@ impl SequenceRuntime {
                         } else {
                             existing_values.push(TrackedValue {
                                 from_cue_idx: cue_idx,
-                                value: FadeFixtureChannelValue::new(value, fixture_cue_fade),
+                                value: FadedAttributeValue::new(value, fixture_cue_fade),
                                 is_mib,
                             });
                         }
@@ -415,7 +407,7 @@ impl SequenceRuntime {
                         attribute,
                         vec![TrackedValue {
                             from_cue_idx: cue_idx,
-                            value: FadeFixtureChannelValue::new(value, fixture_cue_fade),
+                            value: FadedAttributeValue::new(value, fixture_cue_fade),
                             is_mib,
                         }],
                     );
@@ -425,17 +417,13 @@ impl SequenceRuntime {
     }
 
     pub fn update_values(
-        tracked_values: &mut HashMap<
-            FixturePath,
-            HashMap<FixtureChannel3Attribute, Vec<TrackedValue>>,
-        >,
+        tracked_values: &mut HashMap<FixturePath, HashMap<Attribute, Vec<TrackedValue>>>,
         sequence: &Sequence,
         active_cues: &[(usize, time::Instant)],
         current_cue_idx: usize,
         next_cue_idx: Option<usize>,
-        _fixture_handler: &FixtureStateHandler,
         patch: &Patch,
-        preset_handler: &PresetHandler,
+        preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
     ) {
         for (cue_idx, cue_activated_at) in active_cues.iter() {
@@ -449,7 +437,7 @@ impl SequenceRuntime {
                 .duration_since(*cue_activated_at)
                 .as_secs_f32();
 
-            let cue_affected_fixtures = cue.affected_fixtures(preset_handler);
+            let cue_affected_fixtures = cue.affected_fixtures(preset_pool);
 
             Self::update_cue_values(
                 tracked_values,
@@ -459,7 +447,7 @@ impl SequenceRuntime {
                 cue_delta,
                 cue_activated_at,
                 patch,
-                preset_handler,
+                preset_pool,
                 timing_handler,
                 false,
             );
@@ -472,7 +460,7 @@ impl SequenceRuntime {
                 if next_cue.move_in_black() {
                     // we should move the fixtures from the next cue to their position
 
-                    let mut next_cue_affected_fixtures = next_cue.affected_fixtures(preset_handler);
+                    let mut next_cue_affected_fixtures = next_cue.affected_fixtures(preset_pool);
                     next_cue_affected_fixtures.retain(|f| !cue_affected_fixtures.contains(f));
 
                     Self::update_cue_values(
@@ -483,7 +471,7 @@ impl SequenceRuntime {
                         cue_delta,
                         cue_activated_at,
                         patch,
-                        preset_handler,
+                        preset_pool,
                         timing_handler,
                         true,
                     );
@@ -496,14 +484,13 @@ impl SequenceRuntime {
         &mut self,
         _speed_multiplier: f32,
         patch: &Patch,
-        fixture_handler: &FixtureStateHandler,
-        preset_handler: &PresetHandler,
+        preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
     ) -> (bool, Option<Vec<DemexExecutorUpdateEvent>>) {
         if let Some((active_cues, current_cue_idx, current_cue_activated_at)) =
             self.state.when_started_mut()
         {
-            let sequence = preset_handler.get_sequence(self.sequence_id).unwrap();
+            let sequence = preset_pool.get_sequence(self.sequence_id).unwrap();
 
             if sequence.cues().is_empty() {
                 return (true, None);
@@ -514,7 +501,7 @@ impl SequenceRuntime {
 
             active_cues.retain(|(cue_idx, cue_activated_at)| {
                 let cue = sequence.cue(*cue_idx);
-                let cue_in_time = cue.in_time(preset_handler);
+                let cue_in_time = cue.in_time(preset_pool);
 
                 let cue_delta = time::Instant::now()
                     .duration_since(*cue_activated_at)
@@ -538,7 +525,7 @@ impl SequenceRuntime {
                     }
                     CueTrigger::Follow => {
                         current_cue_activated_at.elapsed().as_secs_f32()
-                            >= current_cue.in_time(preset_handler)
+                            >= current_cue.in_time(preset_pool)
                     }
                     CueTrigger::Manual => false,
                 };
@@ -559,9 +546,8 @@ impl SequenceRuntime {
                 active_cues,
                 *current_cue_idx,
                 Self::next_cue_idx(sequence, *current_cue_idx),
-                fixture_handler,
                 patch,
-                preset_handler,
+                preset_pool,
                 timing_handler,
             );
 
@@ -569,7 +555,7 @@ impl SequenceRuntime {
         } else {
             (
                 self.state
-                    .is_cue_out_done(preset_handler.get_sequence(self.sequence_id).unwrap()),
+                    .is_cue_out_done(preset_pool.get_sequence(self.sequence_id).unwrap()),
                 None,
             )
         }
@@ -578,9 +564,9 @@ impl SequenceRuntime {
     pub fn start(
         &mut self,
         time_offset: f32,
-        preset_handler: &PresetHandler,
+        preset_pool: &PresetPool,
     ) -> Option<DemexExecutorUpdateEvent> {
-        let Some(first_cue) = preset_handler
+        let Some(first_cue) = preset_pool
             .get_sequence(self.sequence_id)
             .ok()
             .and_then(|s| s.cues.first())
@@ -612,8 +598,8 @@ impl SequenceRuntime {
         self.tracked_values.clear();
     }
 
-    pub fn should_auto_restart(&self, preset_handler: &PresetHandler) -> bool {
-        preset_handler
+    pub fn should_auto_restart(&self, preset_pool: &PresetPool) -> bool {
+        preset_pool
             .get_sequence(self.sequence_id)
             .unwrap()
             .cues()
@@ -624,10 +610,10 @@ impl SequenceRuntime {
 
     pub fn next_cue(
         &mut self,
-        preset_handler: &PresetHandler,
+        preset_pool: &PresetPool,
         time_offset: f32,
     ) -> (bool, Option<Vec<DemexExecutorUpdateEvent>>) {
-        let sequence = preset_handler.get_sequence(self.sequence_id).unwrap();
+        let sequence = preset_pool.get_sequence(self.sequence_id).unwrap();
 
         if sequence.cues().is_empty() {
             return (true, None);
@@ -670,16 +656,16 @@ impl SequenceRuntime {
     }
 
     /*
-    pub fn previous_cue_idx(&self, preset_handler: &PresetHandler) -> Option<usize> {
+    pub fn previous_cue_idx(&self, preset_pool: &PresetPool) -> Option<usize> {
         if let Some((_, _, cue_idx, is_first_cue)) = self.state.when_started() {
-            let sequence = preset_handler.get_sequence(self.sequence_id).unwrap();
+            let sequence = preset_pool.get_sequence(self.sequence_id).unwrap();
 
             if cue_idx == 0 {
                 // if this is the first cue, we shouldn't return any
                 // previous cue. This would distort the fade in time
                 // of the first cue
                 if !is_first_cue
-                    && (self.should_auto_restart(preset_handler)
+                    && (self.should_auto_restart(preset_pool)
                         || sequence.stop_behavior() == SequenceStopBehavior::Restart)
                 {
                     Some(sequence.cues().len() - 1)
@@ -694,12 +680,12 @@ impl SequenceRuntime {
         }
     }
 
-    pub fn next_cue_idx(&self, preset_handler: &PresetHandler) -> Option<usize> {
+    pub fn next_cue_idx(&self, preset_pool: &PresetPool) -> Option<usize> {
         if let Some((_, _, cue_idx, _)) = self.state.when_started() {
-            let sequence = preset_handler.get_sequence(self.sequence_id).unwrap();
+            let sequence = preset_pool.get_sequence(self.sequence_id).unwrap();
 
             if cue_idx == sequence.cues().len() - 1 {
-                if self.should_auto_restart(preset_handler) {
+                if self.should_auto_restart(preset_pool) {
                     Some(0)
                 } else {
                     None
