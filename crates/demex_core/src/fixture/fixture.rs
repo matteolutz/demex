@@ -39,6 +39,7 @@ pub struct Fixture {
 
     pub(crate) gdtf_fixture_type_id: Uuid,
     pub(crate) gdtf_dmx_mode: String,
+
     pub(crate) channel_functions: HashMap<Attribute, FixtureChannelFunction>,
 
     pub(crate) sub_fixture_paths: Vec<FixturePath>,
@@ -297,6 +298,8 @@ pub enum FixtureChannelFunctionKind {
     Physical {
         /// DMX addresses.
         addresses: Vec<DmxAddress>,
+        /// The index of the DMX channel in the GDTF DMX mode
+        dmx_channel_ix: usize,
     },
 
     /// A virtual mapping derived from relationships to other fixture attributes.

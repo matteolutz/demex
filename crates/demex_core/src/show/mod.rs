@@ -14,7 +14,8 @@ pub struct DemexShow {
     #[serde(rename = "preset_handler")]
     pub preset_pool: PresetPool,
 
-    pub updatable_handler: ExecutorPool,
+    #[serde(rename = "updatable_handler")]
+    pub executor_pool: ExecutorPool,
     pub timing_handler: TimingHandler,
     pub input_device_configs: Vec<DemexInputDeviceConfig>,
 
@@ -35,7 +36,7 @@ impl<'a> DemexShowRef<'a> {
     pub fn clone_into_show(self) -> DemexShow {
         DemexShow {
             preset_pool: self.preset_pool.clone(),
-            updatable_handler: self.executor_pool.clone(),
+            executor_pool: self.executor_pool.clone(),
             timing_handler: self.timing_handler.clone(),
             input_device_configs: self
                 .input_device_handler

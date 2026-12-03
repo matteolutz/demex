@@ -126,7 +126,7 @@ impl DmxResolver {
                 }*/
 
                 match &channel_function.kind {
-                    FixtureChannelFunctionKind::Physical { addresses } => {
+                    FixtureChannelFunctionKind::Physical { addresses, .. } => {
                         // project the value (0.0..=1.0) into the CF range
 
                         let value_mult = if channel_function.should_react_to_master() {

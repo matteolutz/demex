@@ -100,7 +100,7 @@ impl DemexEngine {
             output_event_rx,
             self.command_input.clone(),
             show.preset_pool,
-            show.updatable_handler,
+            show.executor_pool,
             show.timing_handler,
             show.input_device_configs,
             self.patch.clone(),
@@ -152,10 +152,17 @@ impl DemexEngine {
                         cf.initial,
                         cf.highlight,
                         match cf.kind() {
-                            FixtureChannelFunctionKind::Physical { addresses } => addresses
-                                .iter()
-                                .map(|addr| format!("{}.{}", addr.universe, addr.channel))
-                                .join(", "),
+                            FixtureChannelFunctionKind::Physical {
+                                addresses,
+                                dmx_channel_ix,
+                            } => format!(
+                                "{} ({})",
+                                addresses
+                                    .iter()
+                                    .map(|addr| format!("{}.{}", addr.universe, addr.channel))
+                                    .join(", "),
+                                dmx_channel_ix
+                            ),
                             FixtureChannelFunctionKind::Virtual { .. } => "Virtual".to_string(),
                         }
                     );

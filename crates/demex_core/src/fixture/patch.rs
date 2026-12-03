@@ -66,7 +66,7 @@ pub struct SerializablePatch {
 
 impl SerializablePatch {
     pub fn into_patch(self, fixture_types: Vec<gdtf::fixture_type::FixtureType>) -> Patch {
-        let mut dmx_map: HashMap<DmxAddress, (FixtureId, Attribute)> = HashMap::new();
+        let mut dmx_map: HashMap<DmxAddress, (FixtureId, Vec<Attribute>)> = HashMap::new();
 
         let fixtures = self
             .fixtures
@@ -80,8 +80,9 @@ impl SerializablePatch {
                 let (fixtures, mut root_fixture_dmx_map) = builder.build_fixture_tree().unwrap();
 
                 if let Some(root_fixture) = fixtures.first() {
-                    for (address, attribute) in root_fixture_dmx_map.drain() {
-                        let prev = dmx_map.insert(address, (root_fixture.path.root(), attribute));
+                    for (address, attributes) in root_fixture_dmx_map.drain() {
+                        let prev =
+                            dmx_map.insert(address, (root_fixture.path.root(), attributes.clone()));
 
                         if let Some(prev) = prev {
                             // TODO: don't panic here
@@ -90,7 +91,7 @@ impl SerializablePatch {
                                 "DMX Address range overlap. Conflict on address {}: {:?} vs {:?}",
                                 address,
                                 prev,
-                                (root_fixture.path.root(), attribute)
+                                (root_fixture.path.root(), attributes)
                             )
                         }
                     }
@@ -116,7 +117,7 @@ impl Component for Patch {}
 pub struct Patch {
     fixtures: HashMap<FixturePath, Fixture>,
     fixture_types: Vec<gdtf::fixture_type::FixtureType>,
-    pub(crate) dmx_map: HashMap<DmxAddress, (FixtureId, Attribute)>,
+    pub(crate) dmx_map: HashMap<DmxAddress, (FixtureId, Vec<Attribute>)>,
     pub(crate) patch: SerializablePatch,
 }
 
@@ -155,7 +156,7 @@ impl Patch {
         &mut self.patch.outputs
     }
 
-    pub fn dmx_map(&self) -> &HashMap<DmxAddress, (FixtureId, Attribute)> {
+    pub fn dmx_map(&self) -> &HashMap<DmxAddress, (FixtureId, Vec<Attribute>)> {
         &self.dmx_map
     }
 

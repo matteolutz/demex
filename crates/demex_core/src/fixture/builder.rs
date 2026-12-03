@@ -27,7 +27,7 @@ use crate::{
     gdtf::Attribute,
 };
 
-pub type DmxMap = HashMap<DmxAddress, Attribute>;
+pub type DmxMap = HashMap<DmxAddress, Vec<Attribute>>;
 
 /// Helper for building the fixture tree from a GDTF fixture type + DMX mode.
 ///
@@ -648,10 +648,14 @@ impl<'a> FixtureBuilder<'a> {
                     })
                     .collect::<Vec<_>>();
 
-                self.dmx_map
-                    .extend(addresses.iter().map(|address| (*address, *attribute)));
+                for &a in &addresses {
+                    self.dmx_map.entry(a).or_default().push(*attribute);
+                }
 
-                FixtureChannelFunctionKind::Physical { addresses }
+                FixtureChannelFunctionKind::Physical {
+                    addresses,
+                    dmx_channel_ix: cf_id.channel_ix,
+                }
             }
             None => {
                 // Virtual channel: register for resolution later and return an empty relation set.
