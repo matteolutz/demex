@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use demex_core::{event::DemexEvent, pool::PoolType};
+use demex_core::{PoolType, event::DemexEvent};
 use gpui::{
     App, AppContext, BorderStyle, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable,
     Hsla, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,

@@ -1,4 +1,4 @@
-use demex_core::command::parser::nodes::action::Action;
+use demex_core::Action;
 use demex_dmx::{DemexDmxOutputConfig, DemexDmxOutputConfigData, debug::DebugOutputVerbosity};
 use demex_headless::id::DemexProtoDeviceId;
 use gpui::{

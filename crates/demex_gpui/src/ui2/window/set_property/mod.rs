@@ -1,9 +1,5 @@
 use demex_core::{
-    command::parser::nodes::{
-        action::{Action, functions::set_function::ObjectSetPropertyArgs},
-        object::Object,
-    },
-    engine::comm::ObjectPropertyRequest,
+    Action, Object, ObjectPropertyQuery, functions::set_function::ObjectSetPropertyArgs,
 };
 use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
@@ -80,7 +76,7 @@ impl SetPropertyWindow {
         DemexEngineHandler::send_with(
             value.clone(),
             cx,
-            ObjectPropertyRequest {
+            ObjectPropertyQuery {
                 object: object.clone(),
                 property: property.clone(),
             },

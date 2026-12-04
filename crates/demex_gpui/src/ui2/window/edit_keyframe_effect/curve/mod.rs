@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use demex_core::effect::curve::KeyframeEffectKeyframeCurve;
+use demex_core::effect::KeyframeCurve;
 use gpui::{
     App, AppContext, Context, Entity, ParentElement, Render, Styled, Subscription, Window,
     WindowBounds, size,
@@ -15,16 +15,16 @@ use strum::IntoEnumIterator;
 use crate::ui2::wm::edit_window::EditWindowDelegate;
 
 #[derive(Debug, Copy, Clone)]
-struct KeyframeEffectCurveSelectItem(KeyframeEffectKeyframeCurve);
+struct KeyframeEffectCurveSelectItem(KeyframeCurve);
 
-impl From<KeyframeEffectKeyframeCurve> for KeyframeEffectCurveSelectItem {
-    fn from(value: KeyframeEffectKeyframeCurve) -> Self {
+impl From<KeyframeCurve> for KeyframeEffectCurveSelectItem {
+    fn from(value: KeyframeCurve) -> Self {
         Self(value)
     }
 }
 
 impl SelectItem for KeyframeEffectCurveSelectItem {
-    type Value = KeyframeEffectKeyframeCurve;
+    type Value = KeyframeCurve;
 
     fn title(&self) -> gpui::SharedString {
         format!("{:?}", self.0).into()
@@ -38,24 +38,19 @@ impl SelectItem for KeyframeEffectCurveSelectItem {
 pub struct EditKeyframeEffectCurveWindow {
     select_state: Entity<SelectState<Vec<KeyframeEffectCurveSelectItem>>>,
 
-    on_change: Rc<dyn Fn(&KeyframeEffectKeyframeCurve, &mut Window, &mut App)>,
+    on_change: Rc<dyn Fn(&KeyframeCurve, &mut Window, &mut App)>,
 
     _subscriptions: Vec<Subscription>,
 }
 
 impl EditKeyframeEffectCurveWindow {
     pub fn new(
-        on_change: impl Fn(&KeyframeEffectKeyframeCurve, &mut Window, &mut App) + 'static,
+        on_change: impl Fn(&KeyframeCurve, &mut Window, &mut App) + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let select_state = cx.new(|cx| {
-            SelectState::new(
-                KeyframeEffectKeyframeCurve::iter().map_into().collect(),
-                None,
-                window,
-                cx,
-            )
+            SelectState::new(KeyframeCurve::iter().map_into().collect(), None, window, cx)
         });
 
         let _subscriptions = vec![cx.subscribe_in(

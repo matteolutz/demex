@@ -1,4 +1,4 @@
-use demex_core::pool::PoolItemName;
+use demex_core::PoolItemName;
 use gpui::App;
 
 use crate::{

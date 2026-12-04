@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 
-use demex_core::command::parser::nodes::action::Action;
+use demex_core::Action;
 use gpui::{
     AppContext, BorderStyle, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,

@@ -1,8 +1,8 @@
 use std::str::FromStr;
 
 use demex_core::{
-    syntax::parser::nodes::action::{Action, functions::set_function::CueSetTriggerArgs},
-    engine::comm::SequenceCueRequest,
+    Action, SequenceCueQuery,
+    functions::set_function::CueSetTriggerArgs,
     sequence::cue::{CueIdx, CueTrigger},
 };
 use gpui::{
@@ -110,7 +110,7 @@ impl EditCueTriggerWindow {
         DemexEngineHandler::send_in_visual(
             window,
             cx,
-            SequenceCueRequest {
+            SequenceCueQuery {
                 sequence_id,
                 cue_idx,
             },

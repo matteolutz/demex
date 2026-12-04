@@ -1,12 +1,6 @@
 use demex_core::{
-    channel3::{
-        attribute::FixtureChannel3Attribute, channel_value_discrete::FixtureChannelDiscreteValue,
-        clamped_value::ClampedValue,
-    },
-    command::parser::nodes::{
-        action::{Action, functions::set_function::SetAttributeValueArgs},
-        fixture_selector::FixtureSelector,
-    },
+    Action, ClampedValue, DiscreteAttributeValue, FixtureSelector,
+    functions::set_function::SetAttributeValueArgs, gdtf::Attribute,
 };
 use gpui::{App, AppContext, Context, Entity, Subscription, Window};
 use gpui_component::slider::{SliderEvent, SliderState};
@@ -18,17 +12,14 @@ use crate::{
 
 #[derive(Debug)]
 pub struct AttributeEditorAttributeState {
-    pub(crate) attribute: FixtureChannel3Attribute,
+    pub(crate) attribute: Attribute,
     pub(crate) slider_state: Entity<SliderState>,
-    pub(crate) value: Entity<Option<FixtureChannelDiscreteValue>>,
+    pub(crate) value: Entity<Option<DiscreteAttributeValue>>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl AttributeEditorAttributeState {
-    fn get_discrete_value(
-        attribute: &FixtureChannel3Attribute,
-        cx: &App,
-    ) -> Option<FixtureChannelDiscreteValue> {
+    fn get_discrete_value(attribute: &Attribute, cx: &App) -> Option<DiscreteAttributeValue> {
         let master_fixture = DemexUiState::fixture_selection(cx)
             .read(cx)
             .as_ref()
@@ -44,8 +35,8 @@ impl AttributeEditorAttributeState {
     }
 
     fn get_clamped_value(
-        value: Option<&FixtureChannelDiscreteValue>,
-        attribute: &FixtureChannel3Attribute,
+        value: Option<&DiscreteAttributeValue>,
+        attribute: &Attribute,
         cx: &App,
     ) -> Option<ClampedValue> {
         let master_fixture = DemexUiState::fixture_selection(cx)
@@ -66,7 +57,7 @@ impl AttributeEditorAttributeState {
 }
 
 impl AttributeEditorAttributeState {
-    pub fn set_value(attribute: FixtureChannel3Attribute, value: Option<f32>, cx: &App) {
+    pub fn set_value(attribute: Attribute, value: Option<f32>, cx: &App) {
         DemexEngineHandler::engine(cx).exec_ui(Action::SetAttributeValue(SetAttributeValueArgs {
             fixture_selector: FixtureSelector::current_fixtures_selected(),
             attribute,
@@ -75,7 +66,7 @@ impl AttributeEditorAttributeState {
     }
 
     pub fn new(
-        attribute: FixtureChannel3Attribute,
+        attribute: Attribute,
         window: &mut Window,
         cx: &mut Context<AttributeEditorPanel>,
     ) -> Self {

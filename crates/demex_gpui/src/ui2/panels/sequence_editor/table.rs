@@ -5,11 +5,8 @@ use std::{
 };
 
 use demex_core::{
-    command::parser::nodes::{
-        action::{Action, functions::set_function::ObjectSetPropertyArgs},
-        object::Object,
-    },
-    pool::PoolType,
+    Action, Object, PoolType,
+    functions::set_function::ObjectSetPropertyArgs,
     sequence::{
         cue::{CueFadingFunction, CueIdx, CueOut, CueProperty},
         frontend::FrontendCue,

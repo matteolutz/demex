@@ -1,9 +1,6 @@
 use std::collections::HashMap;
 
-use demex_core::{
-    event::DemexEvent,
-    pool::{PoolItem, PoolType},
-};
+use demex_core::{PoolItem, PoolType, event::DemexEvent};
 use gpui::{
     App, AppContext, Bounds, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled,
     Subscription, Window, div, prelude::FluentBuilder, px,

@@ -1,4 +1,4 @@
-use demex_core::command::parser::nodes::action::Action;
+use demex_core::Action;
 use demex_dmx::{
     DemexDmxOutputConfig, DemexDmxOutputConfigData,
     serial::{UsbPortInfo, UsbSerialOutputConfig, available_usb_ports, find_usb_port_by_id},

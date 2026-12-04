@@ -1,8 +1,6 @@
 use std::{collections::HashMap, time};
 
-use demex_core::syntax::parser::nodes::action::{
-    Action, functions::speedmaster_functions::SpeedMasterTapArgs,
-};
+use demex_core::{Action, functions::speedmaster_functions::SpeedMasterTapArgs};
 use gpui::{
     AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, ParentElement, Render,
     Styled, Subscription, Window,

@@ -1,8 +1,8 @@
 use demex_core::{
+    FixtureSelection,
     fixture::{FixtureId, FixturePath},
     fpath,
     layout::{FixtureLayoutEntry, FixtureLayoutEntryType},
-    selection::FixtureSelection,
 };
 use gpui::{
     App, BorderStyle, Bounds, Entity, Font, PaintQuad, Pixels, Point, Size, TextRun, Window, point,

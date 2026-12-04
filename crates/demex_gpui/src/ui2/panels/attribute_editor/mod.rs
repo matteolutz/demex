@@ -1,9 +1,6 @@
 use std::{cmp::Ordering, collections::HashMap};
 
-use demex_core::{
-    channel3::feature::feature_group::FixtureChannel3FeatureGroup,
-    command::parser::nodes::action::Action,
-};
+use demex_core::{Action, gdtf::FeatureGroup};
 use gpui::{
     App, AppContext, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable,
     IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window, div,
@@ -44,8 +41,7 @@ const ATTRIBUTE_PAGE_SIZE: usize = 5;
 pub struct AttributeEditorPanel {
     focus_handle: FocusHandle,
 
-    attributes:
-        Entity<HashMap<Option<FixtureChannel3FeatureGroup>, Vec<AttributeEditorAttributeState>>>,
+    attributes: Entity<HashMap<Option<FeatureGroup>, Vec<AttributeEditorAttributeState>>>,
 
     selected_tab: Entity<usize>,
     selected_tab_page: Entity<usize>,
@@ -111,7 +107,7 @@ impl AttributeEditorPanel {
             .collect();
 
         DemexEngineHandler::engine(cx)
-            .exec_ui(Action::VisibleEncoderAttributesChanged(visible_attributes));
+            .exec_ui(Action::UpdateVisibleEncoderAttributes(visible_attributes));
     }
 
     pub fn get_attributes(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -186,8 +182,8 @@ impl DemexPanel for AttributeEditorPanel {
 }
 
 impl AttributeEditorPanel {
-    fn get_selected_feature_group(&self, cx: &App) -> Option<FixtureChannel3FeatureGroup> {
-        FixtureChannel3FeatureGroup::iter_without_all()
+    fn get_selected_feature_group(&self, cx: &App) -> Option<FeatureGroup> {
+        FeatureGroup::iter_without_all()
             .skip(*self.selected_tab.read(cx))
             .next()
     }
@@ -199,7 +195,7 @@ impl AttributeEditorPanel {
 
     fn get_num_pages_for_feature_group(
         &self,
-        feature_group: &Option<FixtureChannel3FeatureGroup>,
+        feature_group: &Option<FeatureGroup>,
         cx: &App,
     ) -> usize {
         let Some(attributes) = self.attributes.read(cx).get(feature_group) else {
@@ -365,16 +361,12 @@ impl Render for AttributeEditorPanel {
                         });
                         cx.notify();
                     }))
-                    .children(
-                        FixtureChannel3FeatureGroup::iter_without_all().map(|group| {
-                            Tab::new()
-                                .flex_grow()
-                                .disabled(
-                                    self.get_num_pages_for_feature_group(&Some(group), cx) == 0,
-                                )
-                                .label(group.name().to_string())
-                        }),
-                    )
+                    .children(FeatureGroup::iter_without_all().map(|group| {
+                        Tab::new()
+                            .flex_grow()
+                            .disabled(self.get_num_pages_for_feature_group(&Some(group), cx) == 0)
+                            .label(group.name().to_string())
+                    }))
                     .child(
                         Tab::new()
                             .flex_grow()

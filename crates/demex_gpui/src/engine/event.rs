@@ -10,15 +10,9 @@ use gpui::{AsyncApp, Entity, EventEmitter, Task, prelude::*};
 use gpui_component::notification::Notification;
 use std::{sync::mpsc, time::Duration};
 
-use demex_core::{
-    syntax::parser::nodes::action::result::ActionRunResult, engine::comm::DemexEngineCommEvent,
-    event::DemexEvent,
-};
+use demex_core::{FrontendEvent, event::DemexEvent};
 
-use crate::{
-    engine::{showfile::DemexShowFileManager, state::DemexUiState},
-    ui2::wm::app::WindowManagerAsyncAppExt,
-};
+use crate::{engine::state::DemexUiState, ui2::wm::app::WindowManagerAsyncAppExt};
 
 pub struct DemexEventHandler {
     _tasks: Vec<Task<()>>,
@@ -27,10 +21,7 @@ pub struct DemexEventHandler {
 impl EventEmitter<DemexEvent> for DemexEventHandler {}
 
 impl DemexEventHandler {
-    pub fn new(
-        event_rx: mpsc::Receiver<DemexEngineCommEvent>,
-        cx: &mut gpui::Context<Self>,
-    ) -> Self {
+    pub fn new(event_rx: mpsc::Receiver<FrontendEvent>, cx: &mut gpui::Context<Self>) -> Self {
         let _tasks = vec![cx.spawn(async move |event_handler, cx| {
             loop {
                 cx.background_executor()
@@ -52,44 +43,41 @@ impl DemexEventHandler {
 }
 
 impl DemexEventHandler {
-    fn handle_comm_event(
-        event_handler: &Entity<Self>,
-        event: DemexEngineCommEvent,
-        cx: &mut AsyncApp,
-    ) {
+    fn handle_comm_event(event_handler: &Entity<Self>, event: FrontendEvent, cx: &mut AsyncApp) {
         match event {
-            DemexEngineCommEvent::DemexEvent(event) => Self::handle_event(event_handler, event, cx),
-            DemexEngineCommEvent::AppendToCommandInput(str_to_append) => {
+            FrontendEvent::DemexEvent(event) => Self::handle_event(event_handler, event, cx),
+            FrontendEvent::AppendToCommandInput(str_to_append) => {
                 cx.update(|cx| {
                     DemexUiState::update_command_input_state(cx, |input_state, cx| {
                         input_state.append(str_to_append, cx)
                     });
                 });
             }
-            DemexEngineCommEvent::Info(info) => {
+            FrontendEvent::Info(info) => {
                 let _ = cx.update_wm(|wm, cx| wm.push_notifcation(Notification::info(info), cx));
             }
-            DemexEngineCommEvent::Warn(warn) => {
+            FrontendEvent::Warn(warn) => {
                 let _ = cx.update_wm(|wm, cx| wm.push_notifcation(Notification::warning(warn), cx));
             }
-            DemexEngineCommEvent::Error(err) => {
+            FrontendEvent::Error(err) => {
                 let _ = cx.update_wm(|wm, cx| wm.push_notifcation(Notification::error(err), cx));
             }
-            DemexEngineCommEvent::PatchUpdate(patch) => {
+            FrontendEvent::PatchUpdate(patch) => {
                 let _ = cx.update_global(|ui_state: &mut DemexUiState, cx| {
                     ui_state.update_patch(patch, cx);
                 });
             }
-            DemexEngineCommEvent::TickStateUpdate(tick_state) => {
+            FrontendEvent::Tick(tick_state) => {
                 cx.update_global(|ui_state: &mut DemexUiState, cx| {
                     ui_state.update_from_tick(tick_state, cx);
                 });
             }
-            DemexEngineCommEvent::FixtureValuesUpdate(fixture_values) => {
+            FrontendEvent::FixtureValuesUpdate(fixture_values) => {
                 cx.update_global(|ui_state: &mut DemexUiState, cx| {
                     ui_state.update_fixture_values(fixture_values, cx);
                 });
             }
+            _ => todo!("Lock and Save"),
         }
     }
 

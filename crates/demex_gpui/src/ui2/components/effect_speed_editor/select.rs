@@ -1,15 +1,15 @@
-use demex_core::effect::speed::{EffectSpeed, EffectSpeedScale, EffectSpeedSyncMode};
+use demex_core::{Speed, SpeedScale, SpeedSyncMode};
 use gpui_component::{IndexPath, select::SelectItem};
 use itertools::Itertools;
 use strum::IntoEnumIterator;
 
 #[derive(Debug, Copy, Clone)]
-pub struct EffectSpeedSelectItem(EffectSpeed);
+pub struct SpeedSelectItem(Speed);
 
-impl EffectSpeedSelectItem {
-    pub fn index_of(effect_speed: &EffectSpeed) -> IndexPath {
+impl SpeedSelectItem {
+    pub fn index_of(effect_speed: &Speed) -> IndexPath {
         IndexPath::new(
-            EffectSpeed::iter()
+            Speed::iter()
                 .find_position(|es| {
                     std::mem::discriminant(es) == std::mem::discriminant(effect_speed)
                 })
@@ -19,19 +19,19 @@ impl EffectSpeedSelectItem {
     }
 }
 
-impl From<EffectSpeed> for EffectSpeedSelectItem {
-    fn from(speed: EffectSpeed) -> Self {
-        EffectSpeedSelectItem(speed)
+impl From<Speed> for SpeedSelectItem {
+    fn from(speed: Speed) -> Self {
+        SpeedSelectItem(speed)
     }
 }
 
-impl SelectItem for EffectSpeedSelectItem {
-    type Value = EffectSpeed;
+impl SelectItem for SpeedSelectItem {
+    type Value = Speed;
 
     fn title(&self) -> gpui::SharedString {
         match &self.0 {
-            EffectSpeed::Bpm(_) => "BPM".into(),
-            EffectSpeed::SpeedMaster { .. } => "Speedmaster".into(),
+            Speed::Bpm(_) => "BPM".into(),
+            Speed::SpeedMaster { .. } => "Speedmaster".into(),
         }
     }
 
@@ -41,12 +41,12 @@ impl SelectItem for EffectSpeedSelectItem {
 }
 
 #[derive(Debug, Copy, Clone)]
-pub struct EffectSpeedSyncModeSelectItem(EffectSpeedSyncMode);
+pub struct SpeedSyncModeSelectItem(SpeedSyncMode);
 
-impl EffectSpeedSyncModeSelectItem {
-    pub fn index_of(sync_mode: &EffectSpeedSyncMode) -> IndexPath {
+impl SpeedSyncModeSelectItem {
+    pub fn index_of(sync_mode: &SpeedSyncMode) -> IndexPath {
         IndexPath::new(
-            EffectSpeedSyncMode::iter()
+            SpeedSyncMode::iter()
                 .find_position(|sm| sm == sync_mode)
                 .unwrap()
                 .0,
@@ -54,14 +54,14 @@ impl EffectSpeedSyncModeSelectItem {
     }
 }
 
-impl From<EffectSpeedSyncMode> for EffectSpeedSyncModeSelectItem {
-    fn from(value: EffectSpeedSyncMode) -> Self {
+impl From<SpeedSyncMode> for SpeedSyncModeSelectItem {
+    fn from(value: SpeedSyncMode) -> Self {
         Self(value)
     }
 }
 
-impl SelectItem for EffectSpeedSyncModeSelectItem {
-    type Value = EffectSpeedSyncMode;
+impl SelectItem for SpeedSyncModeSelectItem {
+    type Value = SpeedSyncMode;
 
     fn title(&self) -> gpui::SharedString {
         format!("{:?}", self.0).into()
@@ -73,12 +73,12 @@ impl SelectItem for EffectSpeedSyncModeSelectItem {
 }
 
 #[derive(Debug, Copy, Clone)]
-pub struct EffectSpeedScaleSelectItem(EffectSpeedScale);
+pub struct SpeedScaleSelectItem(SpeedScale);
 
-impl EffectSpeedScaleSelectItem {
-    pub fn index_of(speed_scale: &EffectSpeedScale) -> IndexPath {
+impl SpeedScaleSelectItem {
+    pub fn index_of(speed_scale: &SpeedScale) -> IndexPath {
         IndexPath::new(
-            EffectSpeedScale::iter()
+            SpeedScale::iter()
                 .find_position(|speed_s| speed_s == speed_scale)
                 .unwrap()
                 .0,
@@ -86,34 +86,34 @@ impl EffectSpeedScaleSelectItem {
     }
 }
 
-impl From<EffectSpeedScale> for EffectSpeedScaleSelectItem {
-    fn from(value: EffectSpeedScale) -> Self {
+impl From<SpeedScale> for SpeedScaleSelectItem {
+    fn from(value: SpeedScale) -> Self {
         Self(value)
     }
 }
 
-impl SelectItem for EffectSpeedScaleSelectItem {
-    type Value = EffectSpeedScale;
+impl SelectItem for SpeedScaleSelectItem {
+    type Value = SpeedScale;
 
     fn title(&self) -> gpui::SharedString {
         match self.0 {
-            EffectSpeedScale::Div128 => "/128",
-            EffectSpeedScale::Div64 => "/64",
-            EffectSpeedScale::Div32 => "/32",
-            EffectSpeedScale::Div16 => "/16",
-            EffectSpeedScale::Div8 => "/8",
-            EffectSpeedScale::Div4 => "/4",
-            EffectSpeedScale::Div2 => "/2",
+            SpeedScale::Div128 => "/128",
+            SpeedScale::Div64 => "/64",
+            SpeedScale::Div32 => "/32",
+            SpeedScale::Div16 => "/16",
+            SpeedScale::Div8 => "/8",
+            SpeedScale::Div4 => "/4",
+            SpeedScale::Div2 => "/2",
 
-            EffectSpeedScale::One => "One",
+            SpeedScale::One => "One",
 
-            EffectSpeedScale::Mul2 => "*2",
-            EffectSpeedScale::Mul4 => "*4",
-            EffectSpeedScale::Mul8 => "*8",
-            EffectSpeedScale::Mul16 => "*16",
-            EffectSpeedScale::Mul32 => "*32",
-            EffectSpeedScale::Mul64 => "*64",
-            EffectSpeedScale::Mul128 => "*128",
+            SpeedScale::Mul2 => "*2",
+            SpeedScale::Mul4 => "*4",
+            SpeedScale::Mul8 => "*8",
+            SpeedScale::Mul16 => "*16",
+            SpeedScale::Mul32 => "*32",
+            SpeedScale::Mul64 => "*64",
+            SpeedScale::Mul128 => "*128",
         }
         .into()
     }

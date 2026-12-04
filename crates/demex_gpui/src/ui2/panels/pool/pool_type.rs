@@ -1,4 +1,4 @@
-use demex_core::pool::PoolType;
+use demex_core::PoolType;
 use gpui::{App, Hsla};
 use gpui_component::ActiveTheme;
 

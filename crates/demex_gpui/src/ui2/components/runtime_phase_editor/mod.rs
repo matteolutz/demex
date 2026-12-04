@@ -1,4 +1,4 @@
-use demex_core::updatables::runtime::RuntimePhase;
+use demex_core::Phase;
 use gpui::{
     AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window,
     prelude::FluentBuilder,
@@ -13,21 +13,21 @@ use itertools::Itertools;
 use strum::IntoEnumIterator;
 
 #[derive(Debug, Copy, Clone)]
-struct RuntimePhaseItem(RuntimePhase);
+struct PhaseItem(Phase);
 
-impl From<RuntimePhase> for RuntimePhaseItem {
-    fn from(phase: RuntimePhase) -> Self {
-        RuntimePhaseItem(phase)
+impl From<Phase> for PhaseItem {
+    fn from(phase: Phase) -> Self {
+        PhaseItem(phase)
     }
 }
 
-impl SelectItem for RuntimePhaseItem {
-    type Value = RuntimePhase;
+impl SelectItem for PhaseItem {
+    type Value = Phase;
 
     fn title(&self) -> gpui::SharedString {
         match &self.0 {
-            RuntimePhase::Single(_) => "Single".into(),
-            RuntimePhase::Range { .. } => "Range".into(),
+            Phase::Single(_) => "Single".into(),
+            Phase::Range { .. } => "Range".into(),
         }
     }
 
@@ -36,21 +36,20 @@ impl SelectItem for RuntimePhaseItem {
     }
 }
 
-pub struct RuntimePhaseEditor {
-    runtime_phase: RuntimePhase,
+pub struct PhaseEditor {
+    runtime_phase: Phase,
 
-    select_state: Entity<SelectState<Vec<RuntimePhaseItem>>>,
+    select_state: Entity<SelectState<Vec<PhaseItem>>>,
     start_input_state: Entity<InputState>,
     end_input_state: Entity<InputState>,
 
     _subscriptions: Vec<Subscription>,
 }
 
-impl RuntimePhaseEditor {
-    pub fn new(runtime_phase: RuntimePhase, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let select_state = cx.new(|cx| {
-            SelectState::new(RuntimePhase::iter().map_into().collect(), None, window, cx)
-        });
+impl PhaseEditor {
+    pub fn new(runtime_phase: Phase, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let select_state =
+            cx.new(|cx| SelectState::new(Phase::iter().map_into().collect(), None, window, cx));
 
         let start_input_state = cx.new(|cx| InputState::new(window, cx));
         let end_input_state = cx.new(|cx| InputState::new(window, cx));
@@ -59,7 +58,7 @@ impl RuntimePhaseEditor {
             cx.subscribe_in(
                 &select_state,
                 window,
-                |this, _, evt: &SelectEvent<Vec<RuntimePhaseItem>>, window, cx| match evt {
+                |this, _, evt: &SelectEvent<Vec<PhaseItem>>, window, cx| match evt {
                     SelectEvent::Confirm(runtime_phase) => {
                         if let Some(runtime_phase) = runtime_phase {
                             this.runtime_phase = *runtime_phase;
@@ -74,7 +73,7 @@ impl RuntimePhaseEditor {
                 &start_input_state,
                 |this, input, evt: &InputEvent, cx| match evt {
                     InputEvent::Change => match &mut this.runtime_phase {
-                        RuntimePhase::Single(value) | RuntimePhase::Range { start: value, .. } => {
+                        Phase::Single(value) | Phase::Range { start: value, .. } => {
                             if let Ok(input_value) = input.read(cx).value().parse() {
                                 *value = input_value;
                                 cx.notify();
@@ -88,7 +87,7 @@ impl RuntimePhaseEditor {
                 &end_input_state,
                 |this, input, evt: &InputEvent, cx| match evt {
                     InputEvent::Change => match &mut this.runtime_phase {
-                        RuntimePhase::Range { end: value, .. } => {
+                        Phase::Range { end: value, .. } => {
                             if let Ok(input_value) = input.read(cx).value().parse() {
                                 *value = input_value;
                                 cx.notify();
@@ -116,17 +115,12 @@ impl RuntimePhaseEditor {
         s
     }
 
-    fn update_inputs(
-        &self,
-        runtime_phase: RuntimePhase,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn update_inputs(&self, runtime_phase: Phase, window: &mut Window, cx: &mut Context<Self>) {
         match runtime_phase {
-            RuntimePhase::Single(value) => self.start_input_state.update(cx, |input, cx| {
+            Phase::Single(value) => self.start_input_state.update(cx, |input, cx| {
                 input.set_value(value.to_string(), window, cx)
             }),
-            RuntimePhase::Range { start, end } => {
+            Phase::Range { start, end } => {
                 self.start_input_state.update(cx, |input, cx| {
                     input.set_value(start.to_string(), window, cx)
                 });
@@ -136,13 +130,13 @@ impl RuntimePhaseEditor {
         }
     }
 
-    pub fn runtime_phase(&self) -> RuntimePhase {
+    pub fn runtime_phase(&self) -> Phase {
         self.runtime_phase
     }
 
     pub fn set_runtime_phase(
         &mut self,
-        runtime_phase: impl Into<RuntimePhase>,
+        runtime_phase: impl Into<Phase>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -151,7 +145,7 @@ impl RuntimePhaseEditor {
         self.runtime_phase = runtime_phase;
         self.select_state.update(cx, |state, cx| {
             state.set_selected_index(
-                RuntimePhase::iter()
+                Phase::iter()
                     .find_position(|phase| {
                         std::mem::discriminant(phase) == std::mem::discriminant(&runtime_phase)
                     })
@@ -165,7 +159,7 @@ impl RuntimePhaseEditor {
     }
 }
 
-impl Render for RuntimePhaseEditor {
+impl Render for PhaseEditor {
     fn render(
         &mut self,
         _window: &mut gpui::Window,
@@ -184,17 +178,14 @@ impl Render for RuntimePhaseEditor {
                             .w_full()
                             .min_w_40(),
                     )
-                    .when(
-                        matches!(self.runtime_phase, RuntimePhase::Range { .. }),
-                        |this| {
-                            this.child("thru").child(
-                                NumberInput::new(&self.end_input_state)
-                                    .suffix("°")
-                                    .w_full()
-                                    .min_w_40(),
-                            )
-                        },
-                    ),
+                    .when(matches!(self.runtime_phase, Phase::Range { .. }), |this| {
+                        this.child("thru").child(
+                            NumberInput::new(&self.end_input_state)
+                                .suffix("°")
+                                .w_full()
+                                .min_w_40(),
+                        )
+                    }),
             )
     }
 }

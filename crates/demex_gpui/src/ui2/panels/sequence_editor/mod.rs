@@ -1,8 +1,6 @@
 use demex_core::{
-    command::parser::nodes::object::Object,
-    engine::comm::{SequenceRequest, SequenceResponse},
+    Object, PoolType, SequenceQuery, SequenceQueryResponse,
     event::{DemexEvent, DemexExecutorUpdateEvent},
-    pool::PoolType,
     sequence::SequenceProperty,
 };
 use gpui::{
@@ -37,7 +35,7 @@ mod table;
 pub struct SequenceEditorPanel {
     focus_handle: FocusHandle,
 
-    sequence: Entity<Option<SequenceResponse>>,
+    sequence: Entity<Option<SequenceQueryResponse>>,
     table_state: Entity<TableState<SequenceEditorTable>>,
 
     _subscriptions: Vec<Subscription>,
@@ -49,7 +47,7 @@ impl SequenceEditorPanel {
             TableState::new(SequenceEditorTable::new(None), window, cx).col_movable(false)
         });
 
-        let sequence: Entity<Option<SequenceResponse>> = cx.new(|_| None);
+        let sequence: Entity<Option<SequenceQueryResponse>> = cx.new(|_| None);
 
         let _subscriptions = vec![
             cx.observe(&DemexUiState::selected_sequence(cx), |this, _, cx| {
@@ -171,7 +169,7 @@ impl SequenceEditorPanel {
         DemexEngineHandler::send_with(
             self.sequence.clone(),
             cx,
-            SequenceRequest { sequence_id },
+            SequenceQuery { sequence_id },
             |engine_seq, seq, cx| {
                 *seq = engine_seq;
                 cx.notify();

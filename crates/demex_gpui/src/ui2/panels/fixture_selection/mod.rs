@@ -1,10 +1,6 @@
 use demex_core::{
-    command::parser::nodes::{
-        action::{Action, functions::set_function::ObjectSetPropertyArgs},
-        object::{HomeableObject, Object},
-    },
-    event::FixtureSelectionWithGroup,
-    selection::FixtureSelectionProperty,
+    Action, FixtureSelectionProperty, FixtureSelectionWithGroup, HomeableObject, Object,
+    functions::set_function::ObjectSetPropertyArgs,
 };
 use gpui::{
     App, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement, IntoElement,

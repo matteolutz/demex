@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use demex_core::syntax::parser::nodes::action::Action;
+use demex_core::Action;
 use demex_dmx::DemexDmxOutputConfig;
 use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, ParentElement, Render, SharedString,

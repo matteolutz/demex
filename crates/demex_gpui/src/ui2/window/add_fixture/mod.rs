@@ -1,8 +1,9 @@
 use std::{collections::HashMap, error::Error};
 
 use demex_core::{
-    syntax::parser::nodes::action::{Action, functions::patch_function::PatchFixturesArgs},
-    fixture::{FixtureId, FixturePath, GdtfFixturePatch, builder::FixtureBuilder},
+    Action,
+    fixture::{FixtureBuilder, FixtureId, FixturePath, GdtfFixturePatch},
+    functions::patch_function::PatchFixturesArgs,
     uuid::Uuid,
 };
 use demex_dmx::address::DmxAddress;

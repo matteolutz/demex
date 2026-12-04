@@ -1,7 +1,6 @@
 use demex_core::{
-    fixture::{Fixture, FixturePath, FixturePathMatchLevel},
-    gdtf::attribute::FixtureChannel3Attribute,
-    patch::Patch,
+    fixture::{Fixture, FixturePath, FixturePathMatchLevel, Patch},
+    gdtf::Attribute,
 };
 use demex_dmx::address::DmxAddress;
 use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder};
@@ -176,7 +175,7 @@ impl TableDelegate for FixtureListTable {
                 .child(entry.fixture_type_name.clone())
                 .into_any_element(),
             "dimmer" => {
-                let dimmer_value = fixture_values.get(&FixtureChannel3Attribute::Dimmer);
+                let dimmer_value = fixture_values.get(&Attribute::Dimmer);
                 let is_home = dimmer_value.as_ref().is_some_and(|val| val.is_home());
 
                 div()

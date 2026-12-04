@@ -1,10 +1,8 @@
 use std::rc::Rc;
 
 use demex_core::{
-    channel3::attribute::FixtureChannel3Attribute,
-    keyframe_effect::{
-        effect_keyframe_curve::KeyframeEffectKeyframeCurve, effect_layer::KeyframeEffectLayer,
-    },
+    effect::{KeyframeCurve, KeyframeEffectLayer},
+    gdtf::Attribute,
 };
 use gpui::{
     AppContext, Context, Entity, EventEmitter, ParentElement, Render, Styled, Subscription, Window,
@@ -34,7 +32,7 @@ pub enum EditKeyframeEffectLayerEvent {
     },
     KeyframeCurveChanged {
         keyframe_idx: usize,
-        curve: KeyframeEffectKeyframeCurve,
+        curve: KeyframeCurve,
     },
     PhaseMultiplierChanged(f32),
     PhaseOffsetChanged(f32),
@@ -43,7 +41,7 @@ pub enum EditKeyframeEffectLayerEvent {
 pub struct EditKeyframeEffectLayer {
     selected_attribute: Option<usize>,
 
-    wave: Vec<(FixtureChannel3Attribute, Entity<WaveEditorState>)>,
+    wave: Vec<(Attribute, Entity<WaveEditorState>)>,
 
     phase_multiplier: Entity<InputState>,
     phase_offset: Entity<InputState>,

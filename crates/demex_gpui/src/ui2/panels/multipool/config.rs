@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use demex_core::{gdtf::feature::feature_group::FixtureChannel3FeatureGroup, pool::PoolType};
+use demex_core::{PoolType, gdtf::FeatureGroup};
 use serde::{Deserialize, Serialize};
 
 fn default_element_size() -> f32 {
@@ -41,7 +41,7 @@ impl MultiPoolConfig {
                     start_id: 0,
                 },
                 MultiPoolEntry {
-                    pool_type: PoolType::Preset(FixtureChannel3FeatureGroup::Dimmer),
+                    pool_type: PoolType::Preset(FeatureGroup::Dimmer),
                     start_cell: (5, 0),
                     size: (5, 2),
                     start_id: 0,

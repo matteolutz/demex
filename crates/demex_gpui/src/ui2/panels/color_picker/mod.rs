@@ -4,14 +4,9 @@ use std::{
 };
 
 use demex_core::{
+    Action, FixtureSelector,
     color::color_space::{RgbColorSpace, RgbValue},
-    syntax::parser::nodes::{
-        action::{
-            Action,
-            functions::set_function::{SetFeatureValue, SetFeatureValueArgs},
-        },
-        fixture_selector::FixtureSelector,
-    },
+    functions::set_function::{SetFeatureValue, SetFeatureValueArgs},
 };
 use gpui::{
     App, AppContext, Bounds, ClickEvent, Context, Corners, Edges, Entity, EventEmitter,

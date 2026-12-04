@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use demex_core::{engine::comm::ShowRequest, show::DemexShow, utils::version::VERSION_STR};
+use demex_core::{ShowQuery, show::DemexShow, utils::version::VERSION_STR};
 use gdtf::fixture_type::FixtureType;
 use gpui::{App, AppContext, AsyncApp, BorrowAppContext, Entity, Global, Task};
 use serde::{Deserialize, Serialize};
@@ -210,7 +210,7 @@ impl DemexShowFileManager {
     {
         let on_save = Box::new(on_save);
 
-        DemexEngineHandler::send(cx, ShowRequest {}, move |show: DemexShow, cx: &mut App| {
+        DemexEngineHandler::send(cx, ShowQuery {}, move |show: DemexShow, cx: &mut App| {
             let dock_windows = cx.wm().dock_window_configs(cx).collect::<Vec<_>>();
 
             let ui_config = DemexUiShowConfig { dock_windows };

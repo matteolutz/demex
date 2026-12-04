@@ -1,30 +1,15 @@
 use demex_core::{
-    syntax::{
-        lexer::token::Token,
-        parser::{
-            expected::ExpectedParseSlice,
-            nodes::{
-                action::{
-                    Action,
-                    functions::{
-                        create_function::CreateEffectPresetArgs, delete_function::DeleteArgs,
-                        go_function::ExecutorGoArgs, set_function::SetFixturePresetArgs,
-                        stop_function::ExecutorStopArgs,
-                    },
-                },
-                fixture_selector::FixtureSelector,
-                object::{HomeableObject, Object, ObjectRange},
-            },
-        },
+    Action, ExecutorSequenceQuery, FixtureSelector, HomeableObject, Object, ObjectRange, PoolItem,
+    PoolType,
+    functions::{
+        create_function::CreateEffectPresetArgs, delete_function::DeleteArgs,
+        go_function::ExecutorGoArgs, set_function::SetFixturePresetArgs,
+        stop_function::ExecutorStopArgs,
     },
-    engine::comm::ExecutorSequenceRequest,
     has_flag,
-    pool::{PoolItem, PoolType},
-    presets::{
-        group::FixtureGroupProperty,
-        preset::{FixturePresetFlags, FixturePresetId, FixturePresetProperty},
-    },
+    preset::{FixturePresetFlags, FixturePresetId, FixturePresetProperty, GroupProperty},
     sequence::{SequenceProperty, frontend::FrontendSequence},
+    syntax::{ExpectedParseSlice, Token},
 };
 use gpui::{App, PromptButton, prelude::FluentBuilder};
 
@@ -102,7 +87,7 @@ pub fn apply_pool_type_to_button(
                 cx: &mut App,
                 cb: impl FnOnce(Option<FrontendSequence>, &mut App) + Send + 'static,
             ) {
-                DemexEngineHandler::send(cx, ExecutorSequenceRequest { executor_id }, cb)
+                DemexEngineHandler::send(cx, ExecutorSequenceQuery { executor_id }, cb)
             }
 
             button
@@ -203,10 +188,6 @@ pub fn apply_pool_type_to_button(
                 })
         }
         PoolType::Preset(feature_group) => button
-            .when(
-                pool_item.is_some_and(|item| has_flag!(item, FixturePresetFlags::FeatureEffect)),
-                |this| this.top_right("FeFx"),
-            )
             .when(pool_item.is_some(), |this| {
                 this.action_at(0, "Name", move |_, cx| {
                     WindowManager::open_edit_window::<SetPropertyWindow>(cx, move |window, cx| {
@@ -297,7 +278,7 @@ pub fn apply_pool_type_to_button(
                 WindowManager::open_edit_window::<SetPropertyWindow>(cx, move |window, cx| {
                     SetPropertyWindow::new(
                         HomeableObject::Group(pool_item_id),
-                        FixtureGroupProperty::Name,
+                        GroupProperty::Name,
                         SetPropertyWindowPropertyType::String,
                         window,
                         cx,

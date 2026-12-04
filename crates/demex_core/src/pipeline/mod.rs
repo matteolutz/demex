@@ -212,7 +212,7 @@ impl Pipeline {
         preset_pool: &PresetPool,
         executor_pool: &ExecutorPool,
         timing_handler: &TimingHandler,
-        _updated_output_values: &mut HashMap<FixturePath, HashMap<Attribute, AttributeValue>>,
+        updated_output_values: &mut HashMap<FixturePath, HashMap<Attribute, AttributeValue>>,
     ) -> Result<(), FixtureError> {
         // FIXME: this is used as the "updated_at" time for the output values,
         // but it should be the time that the compositor calculated the value,
@@ -238,6 +238,10 @@ impl Pipeline {
                     continue;
                 }
 
+                updated_output_values
+                    .entry(*path)
+                    .or_default()
+                    .insert(*attribute, new_output_value.value.clone());
                 output_value.update(new_output_value);
 
                 if let Some(physical_cache) = cf
@@ -246,11 +250,6 @@ impl Pipeline {
                 {
                     physical_cache.update_from((attribute, cf), now);
                 }
-
-                // updated_output_values
-                //     .entry(*path)
-                //     .or_default()
-                //     .insert(*attribute, new_output_value.value.clone());
             }
         }
 

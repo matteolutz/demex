@@ -1,4 +1,4 @@
-use demex_core::command::parser::nodes::action::Action;
+use demex_core::Action;
 use gpui::{
     App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, IntoElement,
     ParentElement, Render, Styled, Subscription, Window, div,

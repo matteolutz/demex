@@ -1,15 +1,10 @@
 use std::collections::HashMap;
 
 use demex_core::{
-    syntax::parser::nodes::{
-        action::{
-            Action,
-            functions::set_function::{SetAttributeChannelSetArgs, SetAttributeValueArgs},
-        },
-        fixture_selector::FixtureSelector,
-    },
+    Action, ClampedValue, FixtureSelector,
     fixture::FixturePath,
-    gdtf::{attribute::FixtureChannel3Attribute, clamped_value::ClampedValue},
+    functions::set_function::{SetAttributeChannelSetArgs, SetAttributeValueArgs},
+    gdtf::Attribute,
 };
 use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
@@ -85,7 +80,7 @@ impl SetAttributeInputValue {
 }
 
 pub struct SetAttributeWindow {
-    attribute: FixtureChannel3Attribute,
+    attribute: Attribute,
 
     value_input_state: Entity<InputState>,
     channel_sets: Entity<HashMap<SharedString, Vec<FixturePath>>>,
@@ -94,11 +89,7 @@ pub struct SetAttributeWindow {
 }
 
 impl SetAttributeWindow {
-    pub fn new(
-        attribute: FixtureChannel3Attribute,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn new(attribute: Attribute, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let channel_sets = cx.new(|_| HashMap::new());
         let value_input_state = cx.new(|cx| InputState::new(window, cx));
 

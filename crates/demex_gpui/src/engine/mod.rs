@@ -2,12 +2,8 @@ use std::sync::{Arc, mpsc};
 
 use arc_swap::ArcSwap;
 use demex_core::{
-    engine::{
-        DemexEngine,
-        comm::{DemexEngineCommRequest, DemexEngineCommRequestDispatcher},
-        error::DemexEngineError,
-        state::DemexFrontendInitState,
-    },
+    FrontendQuery, FrontendQueryDispatcher, FrontendState,
+    engine::{DemexEngine, error::DemexEngineError},
     show::DemexShow,
 };
 use gdtf::fixture_type::FixtureType;
@@ -26,7 +22,7 @@ pub struct DemexEngineHandler {
 
     command_input: Arc<ArcSwap<String>>,
 
-    dispatcher: DemexEngineCommRequestDispatcher,
+    dispatcher: FrontendQueryDispatcher,
 }
 
 impl DemexEngineHandler {
@@ -34,14 +30,14 @@ impl DemexEngineHandler {
         show: DemexShow,
         fixture_types: Vec<FixtureType>,
         cx: &mut App,
-    ) -> Result<DemexFrontendInitState, DemexEngineError> {
+    ) -> Result<FrontendState, DemexEngineError> {
         let (event_bus_tx, event_bus_rx) = mpsc::channel();
 
         let command_input = Arc::new(ArcSwap::from_pointee(String::new()));
 
         let mut engine = DemexEngine::new(event_bus_tx, command_input.clone(), false);
 
-        let (dispatcher, frontend_state) = engine.load_show(show, fixture_types);
+        let engine_handle = engine.load_show(show, fixture_types);
 
         let event_handler = cx.new(|cx| DemexEventHandler::new(event_bus_rx, cx));
 
@@ -49,20 +45,16 @@ impl DemexEngineHandler {
             engine,
             event_handler,
             command_input,
-            dispatcher,
+            dispatcher: engine_handle.dispatcher,
         });
 
-        Ok(frontend_state)
+        Ok(engine_handle.state)
     }
 
-    fn update_show(
-        &mut self,
-        show: DemexShow,
-        fixture_types: Vec<FixtureType>,
-    ) -> DemexFrontendInitState {
-        let (dispatcher, frontend_state) = self.engine.load_show(show, fixture_types);
-        self.dispatcher = dispatcher;
-        frontend_state
+    fn update_show(&mut self, show: DemexShow, fixture_types: Vec<FixtureType>) -> FrontendState {
+        let handle = self.engine.load_show(show, fixture_types);
+        self.dispatcher = handle.dispatcher;
+        handle.state
     }
 
     pub fn engine(cx: &App) -> &DemexEngine {
@@ -83,7 +75,7 @@ impl DemexEngineHandler {
 
     pub fn send<R, CB>(cx: &mut App, req: R, cb: CB)
     where
-        R: DemexEngineCommRequest,
+        R: FrontendQuery,
         CB: FnOnce(R::Response, &mut App) + Send + 'static,
     {
         let this: &Self = cx.global();
@@ -102,7 +94,7 @@ impl DemexEngineHandler {
 
     pub fn send_in<R, CB>(window: &mut Window, cx: &mut App, req: R, cb: CB)
     where
-        R: DemexEngineCommRequest,
+        R: FrontendQuery,
         CB: FnOnce(R::Response, &mut Window, &mut App) + Send + 'static,
     {
         let this: &Self = cx.global();
@@ -126,7 +118,7 @@ impl DemexEngineHandler {
         req: R,
         cb: CB,
     ) where
-        R: DemexEngineCommRequest,
+        R: FrontendQuery,
         CB: FnOnce(&mut T, R::Response, &mut Window, &mut Context<T>) + Send + 'static,
     {
         let this: &Self = cx.global();
@@ -150,7 +142,7 @@ impl DemexEngineHandler {
 
     pub fn send_with<R, T, CB>(entity: Entity<T>, cx: &mut App, req: R, cb: CB)
     where
-        R: DemexEngineCommRequest,
+        R: FrontendQuery,
         T: 'static,
         CB: FnOnce(R::Response, &mut T, &mut Context<T>) + Send + 'static,
     {

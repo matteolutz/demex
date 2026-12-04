@@ -5,18 +5,13 @@ use std::{
 };
 
 use demex_core::{
-    channel3::{attribute::FixtureChannel3Attribute, channel_value::FixtureChannelValue3},
-    command::{lexer::token::Token, parser::nodes::object::ObjectDelegate},
-    engine::{
-        comm::{PoolItemRequest, ThreadStatsRequest},
-        state::DemexFrontendInitState,
-        tick::DemexEngineTickState,
-    },
-    event::{DemexEvent, FixtureSelectionWithGroup},
-    fixture::FixturePath,
-    patch::Patch,
-    pool::{PoolItem, PoolType},
+    AttributeValue, FixtureSelectionWithGroup, FrontendState, FrontendTick, ObjectDelegate,
+    PoolItem, PoolItemQuery, PoolType, ThreadStatsQuery,
+    event::DemexEvent,
+    fixture::{FixturePath, Patch},
+    gdtf::Attribute,
     sequence::cue::CueIdx,
+    syntax::Token,
     timing::speed_master::SpeedMasterValue,
     utils::thread::DemexThreadStats,
 };
@@ -265,8 +260,7 @@ pub struct DemexUiState {
     fixture_selection: Entity<Option<FixtureSelectionWithGroup>>,
     highlight: Entity<Option<FixtureSelectionWithGroup>>,
 
-    fixture_values:
-        Entity<HashMap<FixturePath, HashMap<FixtureChannel3Attribute, FixtureChannelValue3>>>,
+    fixture_values: Entity<HashMap<FixturePath, HashMap<Attribute, AttributeValue>>>,
     patch: Entity<Patch>,
 
     performance: Entity<HashMap<String, DemexPerformanceBuffer<10>>>,
@@ -302,7 +296,7 @@ impl DemexUiState {
 
     pub fn fixture_values(
         cx: &App,
-    ) -> Entity<HashMap<FixturePath, HashMap<FixtureChannel3Attribute, FixtureChannelValue3>>> {
+    ) -> Entity<HashMap<FixturePath, HashMap<Attribute, AttributeValue>>> {
         let this: &Self = cx.global();
         this.fixture_values.clone()
     }
@@ -398,7 +392,7 @@ impl DemexUiState {
                     DemexEngineHandler::send_with(
                         ui_state.performance.clone(),
                         cx,
-                        ThreadStatsRequest {},
+                        ThreadStatsQuery {},
                         |res, this, cx| {
                             res.into_iter().for_each(|(thread, stat)| {
                                 this.entry(thread).or_default().add(stat)
@@ -434,7 +428,7 @@ impl DemexUiState {
         }
     }
 
-    pub fn load_frontend_state(&mut self, frontend_state: DemexFrontendInitState, cx: &mut App) {
+    pub fn load_frontend_state(&mut self, frontend_state: FrontendState, cx: &mut App) {
         self.fixture_selection.update(cx, |sel, cx| {
             *sel = frontend_state.fixture_selection.map(|sel| sel.into());
             cx.notify();
@@ -450,7 +444,7 @@ impl DemexUiState {
                         state
                             .cached_output_moved()
                             .into_iter()
-                            .map(|(channel, value)| (channel, value.value))
+                            .map(|(channel, value)| (channel, value.value().clone()))
                             .collect(),
                     )
                 })
@@ -494,7 +488,7 @@ impl DemexUiState {
     }
 
     fn update_pool_item(pool_type: PoolType, id: u32, cx: &mut App) {
-        DemexEngineHandler::send(cx, PoolItemRequest { pool_type, id }, move |res, cx| {
+        DemexEngineHandler::send(cx, PoolItemQuery { pool_type, id }, move |res, cx| {
             let Some(item) = res else {
                 return;
             };
@@ -531,7 +525,7 @@ impl DemexUiState {
                 Self::update_pool_item(pool_type, id, cx)
             }
             DemexEvent::PoolItemAdded(pool_type, id) => {
-                DemexEngineHandler::send(cx, PoolItemRequest { pool_type, id }, move |res, cx| {
+                DemexEngineHandler::send(cx, PoolItemQuery { pool_type, id }, move |res, cx| {
                     let Some(item) = res else {
                         return;
                     };
@@ -599,11 +593,11 @@ impl DemexUiState {
         }
     }
 
-    pub fn update_from_tick(&self, _tick: DemexEngineTickState, _cx: &mut App) {}
+    pub fn update_from_tick(&self, _tick: FrontendTick, _cx: &mut App) {}
 
     pub fn update_fixture_values(
         &self,
-        update: HashMap<FixturePath, HashMap<FixtureChannel3Attribute, FixtureChannelValue3>>,
+        update: HashMap<FixturePath, HashMap<Attribute, AttributeValue>>,
         cx: &mut App,
     ) {
         self.fixture_values.update(cx, |fixtures, cx| {

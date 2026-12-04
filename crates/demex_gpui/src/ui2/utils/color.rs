@@ -1,26 +1,22 @@
-use demex_core::gdtf::attribute::FixtureChannel3Attribute;
+use demex_core::gdtf::Attribute;
 use gpui::Rgba;
 
-pub fn additive_attribute_to_rgba(
-    attr: FixtureChannel3Attribute,
-    value: f32,
-    use_white: bool,
-) -> Option<Rgba> {
+pub fn additive_attribute_to_rgba(attr: Attribute, value: f32, use_white: bool) -> Option<Rgba> {
     match attr {
         // Base RGB
-        FixtureChannel3Attribute::ColorAddR => Some(Rgba {
+        Attribute::ColorAddR => Some(Rgba {
             r: value,
             g: 0.0,
             b: 0.0,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddG => Some(Rgba {
+        Attribute::ColorAddG => Some(Rgba {
             r: 0.0,
             g: value,
             b: 0.0,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddB => Some(Rgba {
+        Attribute::ColorAddB => Some(Rgba {
             r: 0.0,
             g: 0.0,
             b: value,
@@ -28,19 +24,19 @@ pub fn additive_attribute_to_rgba(
         }),
 
         // Secondary colors
-        FixtureChannel3Attribute::ColorAddC => Some(Rgba {
+        Attribute::ColorAddC => Some(Rgba {
             r: 0.0,
             g: value,
             b: value,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddM => Some(Rgba {
+        Attribute::ColorAddM => Some(Rgba {
             r: value,
             g: 0.0,
             b: value,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddY => Some(Rgba {
+        Attribute::ColorAddY => Some(Rgba {
             r: value,
             g: value,
             b: 0.0,
@@ -48,37 +44,37 @@ pub fn additive_attribute_to_rgba(
         }),
 
         // Extended emitters (approximate!)
-        FixtureChannel3Attribute::ColorAddRY => Some(Rgba {
+        Attribute::ColorAddRY => Some(Rgba {
             r: value,
             g: 0.5 * value,
             b: 0.0,
             a: 0.0,
         }), // amber
-        FixtureChannel3Attribute::ColorAddGY => Some(Rgba {
+        Attribute::ColorAddGY => Some(Rgba {
             r: 0.5 * value,
             g: value,
             b: 0.0,
             a: 0.0,
         }), // lime
-        FixtureChannel3Attribute::ColorAddGC => Some(Rgba {
+        Attribute::ColorAddGC => Some(Rgba {
             r: 0.0,
             g: value,
             b: 0.5 * value,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddBC => Some(Rgba {
+        Attribute::ColorAddBC => Some(Rgba {
             r: 0.0,
             g: 0.5 * value,
             b: value,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddBM => Some(Rgba {
+        Attribute::ColorAddBM => Some(Rgba {
             r: 0.5 * value,
             g: 0.0,
             b: value,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddRM => Some(Rgba {
+        Attribute::ColorAddRM => Some(Rgba {
             r: value,
             g: 0.0,
             b: 0.5 * value,
@@ -86,19 +82,19 @@ pub fn additive_attribute_to_rgba(
         }),
 
         // Whites
-        FixtureChannel3Attribute::ColorAddW if use_white => Some(Rgba {
+        Attribute::ColorAddW if use_white => Some(Rgba {
             r: value,
             g: value,
             b: value,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddWW if use_white => Some(Rgba {
+        Attribute::ColorAddWW if use_white => Some(Rgba {
             r: value,
             g: 0.85 * value,
             b: 0.7 * value,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorAddCW if use_white => Some(Rgba {
+        Attribute::ColorAddCW if use_white => Some(Rgba {
             r: 0.7 * value,
             g: 0.85 * value,
             b: value,
@@ -106,7 +102,7 @@ pub fn additive_attribute_to_rgba(
         }),
 
         // UV (invisible → slight blue hint)
-        FixtureChannel3Attribute::ColorAddUV => Some(Rgba {
+        Attribute::ColorAddUV => Some(Rgba {
             r: 0.2 * value,
             g: 0.0,
             b: 0.8 * value,
@@ -117,43 +113,40 @@ pub fn additive_attribute_to_rgba(
     }
 }
 
-pub fn subtractive_attribute_to_rgba_factor(
-    attr: FixtureChannel3Attribute,
-    value: f32,
-) -> Option<Rgba> {
+pub fn subtractive_attribute_to_rgba_factor(attr: Attribute, value: f32) -> Option<Rgba> {
     match attr {
-        FixtureChannel3Attribute::ColorSubR => Some(Rgba {
+        Attribute::ColorSubR => Some(Rgba {
             r: 1.0 - value,
             g: 1.0,
             b: 1.0,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorSubG => Some(Rgba {
+        Attribute::ColorSubG => Some(Rgba {
             r: 1.0,
             g: 1.0 - value,
             b: 1.0,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorSubB => Some(Rgba {
+        Attribute::ColorSubB => Some(Rgba {
             r: 1.0,
             g: 1.0,
             b: 1.0 - value,
             a: 0.0,
         }),
 
-        FixtureChannel3Attribute::ColorSubC => Some(Rgba {
+        Attribute::ColorSubC => Some(Rgba {
             r: 1.0 - value,
             g: 1.0,
             b: 1.0,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorSubM => Some(Rgba {
+        Attribute::ColorSubM => Some(Rgba {
             r: 1.0,
             g: 1.0 - value,
             b: 1.0,
             a: 0.0,
         }),
-        FixtureChannel3Attribute::ColorSubY => Some(Rgba {
+        Attribute::ColorSubY => Some(Rgba {
             r: 1.0,
             g: 1.0,
             b: 1.0 - value,

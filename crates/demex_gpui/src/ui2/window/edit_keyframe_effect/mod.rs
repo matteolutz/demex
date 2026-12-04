@@ -1,18 +1,11 @@
 use std::rc::Rc;
 
 use demex_core::{
-    syntax::parser::nodes::action::{
-        Action, functions::effect_function::KeyframeEffectUpdateArgs,
-    },
-    effect::speed::EffectSpeed,
-    effect::{
-        curve::KeyframeEffectKeyframeCurve, effect_preset::KeyframeEffectPreset,
-        runtime::KeyframeEffectRuntime,
-    },
-    engine::comm::KeyframeEffectRequest,
+    Action, KeyframeEffectQuery, Phase, Speed,
+    effect::{KeyframeCurve, KeyframeEffectPreset, KeyframeEffectRuntime},
     event::DemexEvent,
-    presets::preset::FixturePresetId,
-    updatables::runtime::RuntimePhase,
+    functions::effect_function::KeyframeEffectUpdateArgs,
+    preset::FixturePresetId,
 };
 use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, ParentElement, Render, Styled,
@@ -33,7 +26,7 @@ use crate::{
     ui2::{
         components::{
             effect_speed_editor::EffectSpeedEditor,
-            runtime_phase_editor::RuntimePhaseEditor,
+            runtime_phase_editor::PhaseEditor,
             wave_editor::{WaveEasingFunction, WaveEasingMode},
         },
         window::edit_keyframe_effect::{
@@ -71,7 +64,7 @@ pub(super) fn init(cx: &mut App) {
     actions::init(cx);
 }
 
-impl WaveEasingFunction for KeyframeEffectKeyframeCurve {
+impl WaveEasingFunction for KeyframeCurve {
     fn get_easing_mode(
         &self,
         from: gpui::Point<gpui::Pixels>,
@@ -112,7 +105,7 @@ pub struct EditKeyframeEffectWindow {
 
     layers: Vec<Entity<EditKeyframeEffectLayer>>,
 
-    runtime_phase_editor: Entity<RuntimePhaseEditor>,
+    runtime_phase_editor: Entity<PhaseEditor>,
     effect_speed_editor: Entity<EffectSpeedEditor>,
 
     _subscriptions: Vec<Subscription>,
@@ -129,11 +122,9 @@ impl EditKeyframeEffectWindow {
 
         let effect: Entity<Option<KeyframeEffectRuntime>> = cx.new(|_| None);
 
-        let runtime_phase_editor =
-            cx.new(|cx| RuntimePhaseEditor::new(RuntimePhase::default(), window, cx));
+        let runtime_phase_editor = cx.new(|cx| PhaseEditor::new(Phase::default(), window, cx));
 
-        let effect_speed_editor =
-            cx.new(|cx| EffectSpeedEditor::new(EffectSpeed::default(), window, cx));
+        let effect_speed_editor = cx.new(|cx| EffectSpeedEditor::new(Speed::default(), window, cx));
 
         let _subscriptions = vec![cx.subscribe_in(
             &DemexEngineHandler::event_handler(cx),
@@ -165,7 +156,7 @@ impl EditKeyframeEffectWindow {
         DemexEngineHandler::send_in_visual(
             window,
             cx,
-            KeyframeEffectRequest {
+            KeyframeEffectQuery {
                 preset_id: self.preset_id,
             },
             |this, effect_res, window, cx| {

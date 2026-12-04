@@ -1,4 +1,4 @@
-use demex_core::selection::{FixtureSelection, FixtureSelectionProperty};
+use demex_core::{FixtureSelection, FixtureSelectionProperty};
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FixtureSelectionPropertyType {

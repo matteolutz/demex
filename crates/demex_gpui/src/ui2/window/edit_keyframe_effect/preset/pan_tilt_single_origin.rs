@@ -1,17 +1,11 @@
 use demex_core::{
-    syntax::parser::nodes::action::{
-        Action, functions::effect_function::KeyframeEffectApplyPresetArgs,
-    },
+    Action, ClampedValue, KeyframeEffectQuery,
     effect::{
-        effect_preset::{
-            KeyframeEffectPreset, PanTiltSingleOriginEffectPreset,
-            PanTiltSingleOriginEffectPresetType,
-        },
-        runtime::KeyframeEffectRuntime,
+        KeyframeEffectPreset, KeyframeEffectRuntime, PanTiltSingleOriginEffectPreset,
+        PanTiltSingleOriginEffectPresetType,
     },
-    engine::comm::KeyframeEffectRequest,
-    gdtf::clamped_value::ClampedValue,
-    presets::preset::FixturePresetId,
+    functions::effect_function::KeyframeEffectApplyPresetArgs,
+    preset::FixturePresetId,
 };
 use gpui::{
     AppContext, Bounds, ClickEvent, Context, Edges, Entity, PaintQuad, ParentElement, Render, Size,
@@ -152,7 +146,7 @@ impl PresetPanTiltSingleOriginWindow {
         DemexEngineHandler::send_in_visual(
             window,
             cx,
-            KeyframeEffectRequest { preset_id },
+            KeyframeEffectQuery { preset_id },
             |this, effect, window, cx| {
                 let Some(effect) = effect else {
                     return;

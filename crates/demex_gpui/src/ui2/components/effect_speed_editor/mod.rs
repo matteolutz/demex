@@ -1,4 +1,4 @@
-use demex_core::effect::speed::{EffectSpeed, EffectSpeedScale, EffectSpeedSyncMode};
+use demex_core::{Speed, SpeedScale, SpeedSyncMode};
 use gpui::{
     AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window,
     prelude::FluentBuilder,
@@ -13,34 +13,34 @@ use itertools::Itertools;
 use strum::IntoEnumIterator;
 
 use crate::ui2::components::effect_speed_editor::select::{
-    EffectSpeedScaleSelectItem, EffectSpeedSelectItem, EffectSpeedSyncModeSelectItem,
+    SpeedScaleSelectItem, SpeedSelectItem, SpeedSyncModeSelectItem,
 };
 
 mod select;
 
 pub struct EffectSpeedEditor {
-    effect_speed: EffectSpeed,
+    effect_speed: Speed,
 
-    select_state: Entity<SelectState<Vec<EffectSpeedSelectItem>>>,
+    select_state: Entity<SelectState<Vec<SpeedSelectItem>>>,
 
     // BPM
     bpm_input_state: Entity<InputState>,
 
     // Speedmaster
     speed_master_id_input_state: Entity<InputState>,
-    speed_scale_select_state: Entity<SelectState<Vec<EffectSpeedScaleSelectItem>>>,
-    speed_sync_mode_select_state: Entity<SelectState<Vec<EffectSpeedSyncModeSelectItem>>>,
+    speed_scale_select_state: Entity<SelectState<Vec<SpeedScaleSelectItem>>>,
+    speed_sync_mode_select_state: Entity<SelectState<Vec<SpeedSyncModeSelectItem>>>,
 
     // Speedmaster
     _subscriptions: Vec<Subscription>,
 }
 
 impl EffectSpeedEditor {
-    pub fn new(effect_speed: EffectSpeed, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(effect_speed: Speed, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let select_state = cx.new(|cx| {
             SelectState::new(
-                EffectSpeed::iter().map_into().collect(),
-                Some(EffectSpeedSelectItem::index_of(&effect_speed)),
+                Speed::iter().map_into().collect(),
+                Some(SpeedSelectItem::index_of(&effect_speed)),
                 window,
                 cx,
             )
@@ -48,24 +48,24 @@ impl EffectSpeedEditor {
 
         let bpm_input_state = cx.new(|cx| {
             InputState::new(window, cx).default_value(match effect_speed {
-                EffectSpeed::Bpm(bpm) => bpm.to_string(),
+                Speed::Bpm(bpm) => bpm.to_string(),
                 _ => "".into(),
             })
         });
 
         let speed_master_id_input_state = cx.new(|cx| {
             InputState::new(window, cx).default_value(match effect_speed {
-                EffectSpeed::SpeedMaster { id, .. } => id.to_string(),
+                Speed::SpeedMaster { id, .. } => id.to_string(),
                 _ => "".into(),
             })
         });
 
         let speed_scale_select_state = cx.new(|cx| {
             SelectState::new(
-                EffectSpeedScale::iter().map_into().collect(),
+                SpeedScale::iter().map_into().collect(),
                 match effect_speed {
-                    EffectSpeed::SpeedMaster { scale, .. } => {
-                        Some(EffectSpeedScaleSelectItem::index_of(&scale))
+                    Speed::SpeedMaster { scale, .. } => {
+                        Some(SpeedScaleSelectItem::index_of(&scale))
                     }
                     _ => None,
                 },
@@ -76,10 +76,10 @@ impl EffectSpeedEditor {
 
         let speed_sync_mode_select_state = cx.new(|cx| {
             SelectState::new(
-                EffectSpeedSyncMode::iter().map_into().collect(),
+                SpeedSyncMode::iter().map_into().collect(),
                 match effect_speed {
-                    EffectSpeed::SpeedMaster { sync, .. } => {
-                        Some(EffectSpeedSyncModeSelectItem::index_of(&sync))
+                    Speed::SpeedMaster { sync, .. } => {
+                        Some(SpeedSyncModeSelectItem::index_of(&sync))
                     }
                     _ => None,
                 },
@@ -92,8 +92,7 @@ impl EffectSpeedEditor {
             cx.subscribe_in(
                 &select_state,
                 window,
-                |this, select, evt: &SelectEvent<Vec<EffectSpeedSelectItem>>, window, cx| match evt
-                {
+                |this, select, evt: &SelectEvent<Vec<SpeedSelectItem>>, window, cx| match evt {
                     SelectEvent::Confirm(_) => {
                         let Some(selected_effect_speed) = select.read(cx).selected_value() else {
                             return;
@@ -109,7 +108,7 @@ impl EffectSpeedEditor {
                 &bpm_input_state,
                 |this, bpm_input_state, evt: &InputEvent, cx| match evt {
                     InputEvent::Change => match &mut this.effect_speed {
-                        EffectSpeed::Bpm(bpm) => {
+                        Speed::Bpm(bpm) => {
                             if let Ok(new_bpm) = bpm_input_state.read(cx).value().parse() {
                                 *bpm = new_bpm;
                                 cx.notify();
@@ -124,7 +123,7 @@ impl EffectSpeedEditor {
                 &speed_master_id_input_state,
                 |this, speed_master_id_input_state, evt: &InputEvent, cx| match evt {
                     InputEvent::Change => match &mut this.effect_speed {
-                        EffectSpeed::SpeedMaster { id, .. } => {
+                        Speed::SpeedMaster { id, .. } => {
                             if let Ok(new_id) = speed_master_id_input_state.read(cx).value().parse()
                             {
                                 *id = new_id;
@@ -138,42 +137,37 @@ impl EffectSpeedEditor {
             ),
             cx.subscribe(
                 &speed_scale_select_state,
-                |this, speed_scale, evt: &SelectEvent<Vec<EffectSpeedScaleSelectItem>>, cx| {
-                    match evt {
-                        SelectEvent::Confirm(_) => {
-                            let Some(selected_speed_scale) = speed_scale.read(cx).selected_value()
-                            else {
-                                return;
-                            };
+                |this, speed_scale, evt: &SelectEvent<Vec<SpeedScaleSelectItem>>, cx| match evt {
+                    SelectEvent::Confirm(_) => {
+                        let Some(selected_speed_scale) = speed_scale.read(cx).selected_value()
+                        else {
+                            return;
+                        };
 
-                            match &mut this.effect_speed {
-                                EffectSpeed::SpeedMaster { scale, .. } => {
-                                    *scale = *selected_speed_scale;
-                                    cx.notify();
-                                }
-                                _ => {}
+                        match &mut this.effect_speed {
+                            Speed::SpeedMaster { scale, .. } => {
+                                *scale = *selected_speed_scale;
+                                cx.notify();
                             }
+                            _ => {}
                         }
                     }
                 },
             ),
             cx.subscribe(
                 &speed_sync_mode_select_state,
-                |this, speed_sync, evt: &SelectEvent<Vec<EffectSpeedSyncModeSelectItem>>, cx| {
-                    match evt {
-                        SelectEvent::Confirm(_) => {
-                            let Some(selected_speed_sync) = speed_sync.read(cx).selected_value()
-                            else {
-                                return;
-                            };
+                |this, speed_sync, evt: &SelectEvent<Vec<SpeedSyncModeSelectItem>>, cx| match evt {
+                    SelectEvent::Confirm(_) => {
+                        let Some(selected_speed_sync) = speed_sync.read(cx).selected_value() else {
+                            return;
+                        };
 
-                            match &mut this.effect_speed {
-                                EffectSpeed::SpeedMaster { sync, .. } => {
-                                    *sync = *selected_speed_sync;
-                                    cx.notify();
-                                }
-                                _ => {}
+                        match &mut this.effect_speed {
+                            Speed::SpeedMaster { sync, .. } => {
+                                *sync = *selected_speed_sync;
+                                cx.notify();
                             }
+                            _ => {}
                         }
                     }
                 },
@@ -197,10 +191,10 @@ impl EffectSpeedEditor {
 
     fn update_inputs_and_selects(&self, window: &mut Window, cx: &mut Context<Self>) {
         match self.effect_speed {
-            EffectSpeed::Bpm(bpm) => self.bpm_input_state.update(cx, |input_state, cx| {
+            Speed::Bpm(bpm) => self.bpm_input_state.update(cx, |input_state, cx| {
                 input_state.set_value(bpm.to_string(), window, cx)
             }),
-            EffectSpeed::SpeedMaster { id, scale, sync } => {
+            Speed::SpeedMaster { id, scale, sync } => {
                 self.speed_master_id_input_state
                     .update(cx, |input_state, cx| {
                         input_state.set_value(id.to_string(), window, cx);
@@ -209,7 +203,7 @@ impl EffectSpeedEditor {
                 self.speed_scale_select_state
                     .update(cx, |select_state, cx| {
                         select_state.set_selected_index(
-                            Some(EffectSpeedScaleSelectItem::index_of(&scale)),
+                            Some(SpeedScaleSelectItem::index_of(&scale)),
                             window,
                             cx,
                         );
@@ -218,7 +212,7 @@ impl EffectSpeedEditor {
                 self.speed_sync_mode_select_state
                     .update(cx, |select_state, cx| {
                         select_state.set_selected_index(
-                            Some(EffectSpeedSyncModeSelectItem::index_of(&sync)),
+                            Some(SpeedSyncModeSelectItem::index_of(&sync)),
                             window,
                             cx,
                         );
@@ -228,17 +222,17 @@ impl EffectSpeedEditor {
         cx.notify();
     }
 
-    pub fn set_value(&mut self, value: EffectSpeed, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn set_value(&mut self, value: Speed, window: &mut Window, cx: &mut Context<Self>) {
         self.effect_speed = value;
 
         self.select_state.update(cx, |select, cx| {
-            select.set_selected_index(Some(EffectSpeedSelectItem::index_of(&value)), window, cx);
+            select.set_selected_index(Some(SpeedSelectItem::index_of(&value)), window, cx);
         });
         self.update_inputs_and_selects(window, cx);
         cx.notify();
     }
 
-    pub fn value(&self) -> EffectSpeed {
+    pub fn value(&self) -> Speed {
         self.effect_speed
     }
 }
@@ -252,7 +246,7 @@ impl Render for EffectSpeedEditor {
         v_flex()
             .gap_2()
             .child(Select::new(&self.select_state))
-            .when(matches!(self.effect_speed, EffectSpeed::Bpm(_)), |this| {
+            .when(matches!(self.effect_speed, Speed::Bpm(_)), |this| {
                 this.child(
                     NumberInput::new(&self.bpm_input_state)
                         .suffix("BPM")
@@ -260,7 +254,7 @@ impl Render for EffectSpeedEditor {
                 )
             })
             .when(
-                matches!(self.effect_speed, EffectSpeed::SpeedMaster { .. }),
+                matches!(self.effect_speed, Speed::SpeedMaster { .. }),
                 |this| {
                     this.child(NumberInput::new(&self.speed_master_id_input_state).w_full())
                         .child(

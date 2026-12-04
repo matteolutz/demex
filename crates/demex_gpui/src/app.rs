@@ -40,7 +40,7 @@ pub mod actions {
         },
         ui2::wm::{WindowManager, app::WindowManagerAppExt},
     };
-    use demex_core::{command::lexer::token::Token, engine::comm::FrontendStateRequest};
+    use demex_core::{FrontendStateQuery, syntax::Token};
     use gpui::{App, KeyBinding, Menu, MenuItem, SystemMenuType};
 
     gpui::actions!(
@@ -190,7 +190,7 @@ pub mod actions {
             );
         });
         cx.on_action::<ReloadUi>(|_, cx| {
-            DemexEngineHandler::send(cx, FrontendStateRequest {}, |frontend_state, cx| {
+            DemexEngineHandler::send(cx, FrontendStateQuery {}, |frontend_state, cx| {
                 DemexUiState::update(cx, |ui_state, cx| {
                     ui_state.load_frontend_state(frontend_state, cx);
                 });

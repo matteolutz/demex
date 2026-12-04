@@ -5,6 +5,7 @@ use gpui::{
     div, prelude::FluentBuilder, px, rems,
 };
 use gpui_component::{ActiveTheme, StyledExt, h_flex, tooltip::Tooltip, v_flex};
+use itertools::Itertools;
 
 use crate::engine::state::DemexUiState;
 
@@ -63,14 +64,14 @@ impl RenderOnce for DmxUniverseOverview {
                     .flex()
                     .justify_center()
                     .items_center()
-                    .when_some(function, |this, (f_id, attribute)| {
+                    .when_some(function, |this, (f_id, attributes)| {
                         this.child(div().text_sm().child(format!("{}", f_id)))
                             .child(
                                 div()
                                     .w_full()
                                     .text_ellipsis()
                                     .text_xs()
-                                    .child(format!("{}", attribute)),
+                                    .child(attributes.iter().map(|a| a.to_string()).join("\n")),
                             )
                             .when_some(
                                 DemexUiState::patch(cx)
@@ -79,9 +80,11 @@ impl RenderOnce for DmxUniverseOverview {
                                     .ok(),
                                 |this, fixture| {
                                     let fixture_name = fixture.name().to_string();
+                                    let attributes = attributes.clone();
 
                                     this.tooltip(move |window, cx| {
                                         let fixture_name = fixture_name.clone();
+                                        let attributes = attributes.clone();
 
                                         Tooltip::element(move |_, _| {
                                             let fixture_name = fixture_name.clone();
@@ -97,7 +100,12 @@ impl RenderOnce for DmxUniverseOverview {
                                                         .child(format!("({})", f_id)),
                                                 )
                                                 .child(format!("DMX {}", address))
-                                                .child(attribute.to_string())
+                                                .child(
+                                                    attributes
+                                                        .iter()
+                                                        .map(|a| a.to_string())
+                                                        .join("\n"),
+                                                )
                                         })
                                         .build(window, cx)
                                     })

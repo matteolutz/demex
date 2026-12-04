@@ -1,4 +1,4 @@
-use demex_core::pool::PoolType;
+use demex_core::PoolType;
 use gpui::{
     App, AppContext, Context, Entity, InteractiveElement, ParentElement, Render, SharedString,
     Styled, Subscription, Window, WindowBounds, size,
