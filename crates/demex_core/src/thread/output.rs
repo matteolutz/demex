@@ -11,6 +11,11 @@ use crate::{fixture::Patch, pipeline::DmxMultiverse, thread::DemexThreadDelegate
 /// The maximum output frames per second.
 pub const MAX_OUTPUT_FPS: f64 = 30.0;
 
+/// The minimum output frames per second.
+/// When no universes are dirty, the output thread
+/// will output at this rate.
+pub const MIN_OUTPUT_FPS: f64 = 10.0;
+
 pub struct OutputThread {
     multiverse: Arc<Mutex<DmxMultiverse>>,
 
@@ -62,7 +67,7 @@ impl DemexThreadDelegate for OutputThread {
         let multiverse = self.multiverse.lock().clone();
 
         let elapsed = thread.last_user_update().elapsed().as_secs_f64();
-        let should_force = elapsed > 0.1;
+        let should_force = elapsed > (1.0 / MIN_OUTPUT_FPS);
 
         for (universe, data, is_dirty) in multiverse.universes() {
             if !is_dirty && !should_force {
@@ -74,7 +79,7 @@ impl DemexThreadDelegate for OutputThread {
             }
         }
 
-        if multiverse.num_dirty_universes() > 0 {
+        if should_force || multiverse.num_dirty_universes() > 0 {
             *thread.last_user_update() = time::Instant::now();
         }
 

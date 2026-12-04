@@ -312,7 +312,7 @@ impl Pipeline {
                 output_value.reset();
 
                 // TODO: master calculation
-                let clamped_value = discrete_value.to_clamped(cf);
+                let clamped_value = discrete_value.to_projected(cf, 1.0);
 
                 match cf.kind() {
                     FixtureChannelFunctionKind::Physical { addresses, .. } => {

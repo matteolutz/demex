@@ -81,7 +81,7 @@ impl DmxMultiverse {
     #[inline]
     pub fn set_clamped_value(&mut self, addresses: &[DmxAddress], value: ClampedValue) {
         let mut bytes = value.to_bytes(addresses.len());
-        for &addr in addresses {
+        for &addr in addresses.iter().rev() {
             self.set_value(addr, (bytes & 0xFF) as u8);
             bytes >>= 8;
         }

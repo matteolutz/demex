@@ -216,8 +216,19 @@ impl FixtureChannelFunction {
         self.highlight
     }
 
+    /// Check if this channel function is the initial channel function for
+    /// the logical channel it is part of.
     pub fn is_initial(&self) -> bool {
         matches!(self.initial, FixtureChannelFunctionInitial::This)
+    }
+
+    /// Returns the attribute for the initial channel function if this channel
+    /// is not the initial channel function for the logical channel it is part of.
+    pub fn get_other_initial(&self) -> Option<Attribute> {
+        match &self.initial {
+            FixtureChannelFunctionInitial::Other(attr) => Some(*attr),
+            _ => None,
+        }
     }
 
     pub fn channel_set_names(&self) -> impl Iterator<Item = &String> {

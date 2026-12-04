@@ -304,7 +304,23 @@ impl FixtureState {
             }
         }
 
+        // if we are homing the attribute, and the channel function is not
+        // the initial channel function, we want to make sure, that we force
+        // output the initial channel function, so that it will take control
+        // over the physical channel again (See `PhysicalControlCacheEntry::update_from`).
+        if let Some(initial_attr) = channel_function.get_other_initial()
+            && value.is_home()
+        {
+            self.mark_for_force_output(&initial_attr);
+        }
+
         Ok(())
+    }
+
+    fn mark_for_force_output(&mut self, attribute: &Attribute) {
+        if let Some(cache) = self.cached_output.get_mut(attribute) {
+            cache.force_update = true;
+        }
     }
 
     pub(crate) fn physical_control_cache_entry(
