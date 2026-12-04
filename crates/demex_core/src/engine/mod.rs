@@ -6,6 +6,7 @@ use std::{
 use arc_swap::ArcSwap;
 use gdtf::fixture_type::FixtureType;
 use itertools::Itertools;
+use parking_lot::Mutex;
 
 use crate::{
     Action, ActionIssuer, ActionQueue, ComponentHandle, EngineHandle, FrontendHandle,
@@ -17,6 +18,7 @@ use crate::{
         ObjectPropertyQuery, PoolItemQuery, SequenceCueQuery, SequenceQuery, ShowQuery,
         ThreadStatsQuery,
     },
+    pipeline::DmxMultiverse,
     show::DemexShow,
     syntax::{Lexer, ParseError, Parser},
     thread::{
@@ -90,18 +92,18 @@ impl DemexEngine {
             query_handler,
         };
 
-        let (value_queue_tx, value_queue_rx) = mpsc::channel();
+        let multiverse = Arc::new(Mutex::new(DmxMultiverse::default()));
         let (output_event_tx, output_event_rx) = mpsc::channel();
 
         let (update_thread_delegate, fixture_states, pools) = UpdateThread::new(
             frontend_handle,
             self.action_queue.clone(),
-            value_queue_tx,
             output_event_rx,
             self.command_input.clone(),
             show.preset_pool,
             show.executor_pool,
             show.timing_handler,
+            multiverse.clone(),
             show.input_device_configs,
             self.patch.clone(),
         );
@@ -109,7 +111,7 @@ impl DemexEngine {
         self.update_thread = Some(update_thread);
 
         let output_thread = DemexThread::start(
-            OutputThread::new(self.patch.clone(), output_event_tx, value_queue_rx),
+            OutputThread::new(&patch, output_event_tx, multiverse),
             self.stats(),
         );
         self.output_thread = Some(output_thread);

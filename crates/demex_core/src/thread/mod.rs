@@ -15,8 +15,8 @@ pub trait DemexThreadDelegate: Send + Sized + 'static {
     /// Unique identifier for the thread.
     fn name() -> &'static str;
 
-    /// Iterations per second.
-    fn its() -> f64;
+    /// Frames per second.
+    fn fps() -> f64;
 
     /// Initialize the thread. This is already executed on the thread.
     fn init(&mut self) {}
@@ -119,7 +119,7 @@ impl<D: DemexThreadDelegate> DemexThread<D> {
 
             loop {
                 let elapsed = last_update.elapsed().as_secs_f64();
-                let diff = (1.0 / D::its()) - elapsed;
+                let diff = (1.0 / D::fps()) - elapsed;
 
                 if diff > 0.0 {
                     thread::sleep(std::time::Duration::from_secs_f64(diff));

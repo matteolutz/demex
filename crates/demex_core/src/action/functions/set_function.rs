@@ -109,7 +109,7 @@ impl FunctionDelegate for SetAttributeValueArgs {
                 args.patch.fixture(fixture_path),
             ) {
                 fixture_state
-                    .set_programmer_value(fixture, &self.attribute, value)
+                    .set_programmer_value(fixture, &self.attribute, value, args.issued_at)
                     .map_err(ActionRunError::FixtureError)?;
             }
         }
@@ -150,7 +150,7 @@ impl FunctionDelegate for SetAttributeChannelSetArgs {
                     AttributeValue::discrete_set(&self.channel_set, fixture, &self.attribute);
 
                 fixture_state
-                    .set_programmer_value(fixture, &self.attribute, value)
+                    .set_programmer_value(fixture, &self.attribute, value, args.issued_at)
                     .map_err(ActionRunError::FixtureError)?;
             }
         }
@@ -206,6 +206,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                                 fixture,
                                 &Attribute::ColorAddW,
                                 AttributeValue::discrete(white),
+                                args.issued_at,
                             );
                         // we are using `else if`, because we only really want to use one white channel
                         // this will be maybe replaced by a more elaborate system in the future
@@ -215,6 +216,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                                 fixture,
                                 &Attribute::ColorAddWW,
                                 AttributeValue::discrete(white),
+                                args.issued_at,
                             );
                         }
                     }
@@ -226,6 +228,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorAddRY,
                             AttributeValue::discrete(amber),
+                            args.issued_at,
                         );
                     }
                     if fixture.has_attribute(&Attribute::ColorAddC) {
@@ -234,6 +237,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorAddC,
                             AttributeValue::discrete(cyan),
+                            args.issued_at,
                         );
                     }
                     if fixture.has_attribute(&Attribute::ColorAddM) {
@@ -242,6 +246,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorAddM,
                             AttributeValue::discrete(magenta),
+                            args.issued_at,
                         );
                     }
                     if fixture.has_attribute(&Attribute::ColorAddY) {
@@ -250,6 +255,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorAddY,
                             AttributeValue::discrete(yellow),
+                            args.issued_at,
                         );
                     }
 
@@ -259,6 +265,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorAddR,
                             AttributeValue::discrete(color.r),
+                            args.issued_at,
                         );
                     }
                     if fixture.has_attribute(&Attribute::ColorAddG) {
@@ -266,6 +273,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorAddG,
                             AttributeValue::discrete(color.g),
+                            args.issued_at,
                         );
                     }
                     if fixture.has_attribute(&Attribute::ColorAddB) {
@@ -273,6 +281,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorAddB,
                             AttributeValue::discrete(color.b),
+                            args.issued_at,
                         );
                     }
 
@@ -282,6 +291,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorSubC,
                             AttributeValue::discrete(1.0 - color.r),
+                            args.issued_at,
                         );
                     }
                     if fixture.has_attribute(&Attribute::ColorSubM) {
@@ -289,6 +299,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorSubM,
                             AttributeValue::discrete(1.0 - color.g),
+                            args.issued_at,
                         );
                     }
                     if fixture.has_attribute(&Attribute::ColorSubY) {
@@ -296,6 +307,7 @@ impl FunctionDelegate for SetFeatureValueArgs {
                             fixture,
                             &Attribute::ColorSubY,
                             AttributeValue::discrete(1.0 - color.b),
+                            args.issued_at,
                         );
                     }
                 }
@@ -377,6 +389,7 @@ impl FunctionDelegate for SetFixturePresetArgs {
                                         preset_id,
                                         Some(AttributeValuePresetState::now(selection.clone())),
                                     ),
+                                    args.issued_at,
                                 )
                                 .map_err(ActionRunError::FixtureError)?;
                         }
@@ -423,7 +436,12 @@ impl FunctionDelegate for SetFixturePresetArgs {
 
                         for attribute in attributes {
                             state
-                                .set_programmer_value(fixture, &attribute, channel_value.clone())
+                                .set_programmer_value(
+                                    fixture,
+                                    &attribute,
+                                    channel_value.clone(),
+                                    args.issued_at,
+                                )
                                 .map_err(ActionRunError::FixtureError)?;
                         }
                     }

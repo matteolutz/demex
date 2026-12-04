@@ -6,6 +6,7 @@ use std::{
 
 use arc_swap::ArcSwap;
 use demex_dmx::DemexDmxInputEvent;
+use parking_lot::Mutex;
 
 use crate::{
     ActionIssuer, ActionQueue, ActionRunResult, ComponentHandle, DeferredActionRunArgs,
@@ -16,14 +17,11 @@ use crate::{
     fixture::{FixturePath, Patch},
     input::{DemexInputDeviceHandler, device::DemexInputDeviceConfig},
     master::MasterHandler,
-    pipeline::{FixtureState, Pipeline, PipelineQueueEntry},
+    pipeline::{DmxMultiverse, FixtureState, Pipeline},
     pool::{PoolItem, PoolType},
     show::DemexShowRef,
     syntax::{Lexer, Parser},
-    thread::{
-        DemexThreadDelegate,
-        output::{MAX_OUTPUT_FPS, MIN_OUTPUT_FRAME_TIME},
-    },
+    thread::{DemexThreadDelegate, output::MAX_OUTPUT_FPS},
     timing::TimingHandler,
     utils::profiling::Profiler,
 };
@@ -43,7 +41,7 @@ pub struct UpdateThread {
     master_handler: MasterHandler,
     patch: Arc<ArcSwap<Patch>>,
 
-    value_queue_tx: mpsc::Sender<PipelineQueueEntry>,
+    multiverse: Arc<Mutex<DmxMultiverse>>,
     output_event_rx: mpsc::Receiver<DemexDmxInputEvent>,
 
     command_input: Arc<ArcSwap<String>>,
@@ -51,8 +49,6 @@ pub struct UpdateThread {
     update_ctx: UpdateCtx,
 
     input_device_handler: DemexInputDeviceHandler,
-
-    last_output_send: Option<time::Instant>,
 
     pipeline: Pipeline,
     state: DemexEngineState,
@@ -63,13 +59,14 @@ impl UpdateThread {
         frontend_handle: FrontendHandle,
 
         action_queue: ComponentHandle<ActionQueue>,
-        value_queue_tx: mpsc::Sender<PipelineQueueEntry>,
         output_event_rx: mpsc::Receiver<DemexDmxInputEvent>,
         command_input: Arc<ArcSwap<String>>,
 
         mut preset_pool: PresetPool,
         mut updatable_handler: ExecutorPool,
         mut timing_handler: TimingHandler,
+
+        multiverse: Arc<Mutex<DmxMultiverse>>,
 
         input_device_configs: Vec<DemexInputDeviceConfig>,
         patch: Arc<ArcSwap<Patch>>,
@@ -79,6 +76,7 @@ impl UpdateThread {
         HashMap<PoolType, Vec<PoolItem>>,
     ) {
         let mut pipeline = Pipeline::new(patch.load().fixtures());
+        multiverse.lock().clone_from(pipeline.multiverse());
         let fixture_states = pipeline.fixtures().clone();
 
         let mut master_handler = MasterHandler::new(&preset_pool);
@@ -139,7 +137,7 @@ impl UpdateThread {
             master_handler,
             patch,
 
-            value_queue_tx,
+            multiverse,
             output_event_rx,
 
             command_input,
@@ -147,8 +145,6 @@ impl UpdateThread {
             update_ctx,
 
             input_device_handler,
-
-            last_output_send: None,
 
             pipeline,
             state,
@@ -165,7 +161,7 @@ impl DemexThreadDelegate for UpdateThread {
         "demex-update"
     }
 
-    fn its() -> f64 {
+    fn fps() -> f64 {
         UPDATE_THREAD_ITS
     }
 
@@ -319,24 +315,19 @@ impl DemexThreadDelegate for UpdateThread {
             .inspect_err(|err| log::error!("Failed to update fixture handler: {}", err));
 
         profiler.start("output values submit");
-        // the update thread is running much faster than the output thread.
-        // so we only need to submit output values at the same rate as the output thread.
-        if self.last_output_send.is_none()
-            || self.last_output_send.unwrap().elapsed().as_secs_f64() >= MIN_OUTPUT_FRAME_TIME
-        {
-            self.last_output_send = Some(time::Instant::now());
+        let _ = self
+            .pipeline
+            .map_output_values(
+                &patch,
+                &self.preset_pool,
+                &self.timing_handler,
+                &mut self.master_handler,
+            )
+            .inspect_err(|err| log::error!("Failed to map output values: {}", err));
 
-            let _ = self
-                .pipeline
-                .submit_output_values(
-                    &self.value_queue_tx,
-                    &patch,
-                    &self.preset_pool,
-                    &self.timing_handler,
-                    &mut self.master_handler,
-                )
-                .inspect_err(|err| log::error!("Failed to submit output values: {}", err));
-        }
+        self.multiverse
+            .lock()
+            .clone_from(self.pipeline.multiverse());
 
         profiler.start("executors update");
         self.updatable_handler.update_executors(

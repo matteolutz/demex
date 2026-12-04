@@ -448,10 +448,6 @@ impl FadedAttributeValue {
         Self { value, alpha }
     }
 
-    pub fn new_programmer(value: AttributeValue) -> Self {
-        Self::new(value, 1.0)
-    }
-
     pub fn home_ltp() -> Self {
         FadedAttributeValue::new(AttributeValue::home(), 1.0)
     }

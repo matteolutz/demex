@@ -1,12 +1,11 @@
-use std::{
-    collections::{HashMap, HashSet},
-    sync::mpsc,
-};
+use std::collections::{HashMap, HashSet};
 
 use crate::{
-    AttributeValue, Component, DiscreteFixtureAttributeValues, ExecutorPool,
+    AttributeValue, ClampedValue, Component, DiscreteFixtureAttributeValues, ExecutorPool,
     FixtureAttributeValues, MasterHandler, PresetPool,
-    fixture::{Fixture, FixtureChannelFunctionInitial, FixtureError, FixturePath, Patch},
+    fixture::{
+        Fixture, FixtureChannelFunctionKind, FixtureError, FixturePath, Patch, RelationKind,
+    },
     gdtf::{Attribute, AttributeSelector},
     timing::TimingHandler,
 };
@@ -14,31 +13,74 @@ use crate::{
 mod fixture_state;
 pub use fixture_state::*;
 
-mod queue;
-pub use queue::*;
-
 mod compositor;
 pub use compositor::*;
 
+mod multiverse;
+pub use multiverse::*;
+
 impl Component for Pipeline {}
+
+#[derive(Debug, Default, Copy, Clone)]
+pub enum RelationCache {
+    #[default]
+    None,
+    Multiply(ClampedValue),
+    Overwrite(ClampedValue),
+}
+
+impl RelationCache {
+    pub fn update(&mut self, kind: RelationKind, value: ClampedValue) {
+        *self = match (*self, kind) {
+            (Self::None, RelationKind::Override) => Self::Overwrite(value),
+            (Self::None, RelationKind::Multiply) => Self::Multiply(value),
+            (Self::Multiply(_), RelationKind::Override) => Self::Overwrite(value),
+            (Self::Multiply(mult), RelationKind::Multiply) => Self::Multiply(mult * value),
+            (Self::Overwrite(_), RelationKind::Override) => Self::Overwrite(value),
+            (Self::Overwrite(ovr), RelationKind::Multiply) => Self::Overwrite(ovr),
+        };
+    }
+}
 
 #[derive(Debug)]
 pub struct Pipeline {
     fixture_states: HashMap<FixturePath, FixtureState>,
+
+    fixture_relation_cache: HashMap<FixturePath, HashMap<Attribute, RelationCache>>,
+
+    multiverse: DmxMultiverse,
 }
 
 impl Pipeline {
     pub fn new<'a>(fixtures: impl IntoIterator<Item = &'a Fixture>) -> Self {
+        let mut universes: HashSet<u16> = HashSet::new();
+
+        let fixture_states = fixtures
+            .into_iter()
+            .inspect(|f| {
+                universes.insert(f.base_address().universe);
+            })
+            .map(|f| (f.path(), FixtureState::new(f)))
+            .collect::<HashMap<_, _>>();
+
+        let fixture_relation_cache = fixture_states
+            .iter()
+            .map(|(&path, _)| (path, HashMap::new()))
+            .collect();
+
         Self {
-            fixture_states: fixtures
-                .into_iter()
-                .map(|f| (f.path(), FixtureState::new(f)))
-                .collect(),
+            fixture_states,
+            fixture_relation_cache,
+            multiverse: DmxMultiverse::with_universes(universes),
         }
     }
 
     pub fn fixtures(&self) -> &HashMap<FixturePath, FixtureState> {
         &self.fixture_states
+    }
+
+    pub fn multiverse(&self) -> &DmxMultiverse {
+        &self.multiverse
     }
 
     /// Set default fixture states for fixtures that are present in the patch
@@ -93,6 +135,7 @@ impl Pipeline {
         &mut self,
         values: HashMap<FixturePath, HashMap<Attribute, V>>,
         patch: &Patch,
+        issued_at: std::time::Instant,
     ) -> Result<(), FixtureError>
     where
         V: Into<AttributeValue>,
@@ -101,7 +144,7 @@ impl Pipeline {
             let state = self.fixture_mut(&fpath)?;
             let fixture = patch.fixture(&fpath)?;
 
-            state.set_programmer_values(fixture, attr_values)?;
+            state.set_programmer_values(fixture, attr_values, issued_at)?;
         }
 
         Ok(())
@@ -160,14 +203,22 @@ impl Pipeline {
             .collect()
     }
 
+    /// Iterate over all fixture states and compose the output value
+    /// for each attribute. If the output value has changed, update the
+    /// cached output value.
     pub fn update_output_values(
         &mut self,
         patch: &Patch,
         preset_pool: &PresetPool,
         executor_pool: &ExecutorPool,
         timing_handler: &TimingHandler,
-        updated_output_values: &mut HashMap<FixturePath, HashMap<Attribute, AttributeValue>>,
+        _updated_output_values: &mut HashMap<FixturePath, HashMap<Attribute, AttributeValue>>,
     ) -> Result<(), FixtureError> {
+        // FIXME: this is used as the "updated_at" time for the output values,
+        // but it should be the time that the compositor calculated the value,
+        // not the time that we are iterating over the fixture states.
+        let now = std::time::Instant::now();
+
         for (path, state) in self.fixture_states.iter_mut() {
             let fixture = patch.fixture(path)?;
 
@@ -187,117 +238,209 @@ impl Pipeline {
                     continue;
                 }
 
-                output_value.update(new_output_value.clone());
-                updated_output_values
-                    .entry(*path)
-                    .or_default()
-                    .insert(*attribute, new_output_value.value.clone());
+                output_value.update(new_output_value);
+
+                if let Some(physical_cache) = cf
+                    .physical_channel_ix()
+                    .and_then(|ix| state.physical_control_cache_entry_mut(ix))
+                {
+                    physical_cache.update_from((attribute, cf), now);
+                }
+
+                // updated_output_values
+                //     .entry(*path)
+                //     .or_default()
+                //     .insert(*attribute, new_output_value.value.clone());
             }
         }
 
         Ok(())
     }
 
-    // TODO: optimize this really, really bad function
-    pub fn submit_output_values(
+    pub fn map_output_values(
         &mut self,
-        value_queue_tx: &mpsc::Sender<PipelineQueueEntry>,
         patch: &Patch,
         preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
         master_handler: &mut MasterHandler,
     ) -> Result<(), FixtureError> {
-        // this contains attributes, that we need to force update
-        // in a second pass
-        let mut force_output_attributes = HashSet::new();
+        self.multiverse.clear_dirty_universes();
+
+        // clear the fixture relation cache, since we will be recalculating it
+        self.fixture_relation_cache
+            .iter_mut()
+            .for_each(|(_, c)| c.clear());
 
         for (path, state) in self.fixture_states.iter_mut() {
-            force_output_attributes.clear();
-            let mut updated_values = HashMap::new();
-
             let fixture = patch.fixture(path)?;
 
-            // is this fixture affected by any master changes?
-            let output_for_master_change = master_handler.force_output().should_force_output(path);
+            let fixture_master_changed = master_handler.force_output().should_force_output(path);
 
-            for (attribute, output_value) in state.cached_output_mut() {
-                let cf = fixture.channel_function(attribute);
+            for (attribute, cf) in fixture.channel_functions() {
+                // if this is a physical chanenl function,
+                // we need to check if the physical control cache entry
+                // should output this attribute. If not, we skip it.
+                // we could also do this below in the match {..} but
+                // when doing it here, we can skip the discrete value calculation
+                if let Some(physical_cache) = cf
+                    .physical_channel_ix()
+                    .and_then(|ix| state.physical_control_cache_entry(ix))
+                {
+                    if !physical_cache.should_output(attribute) {
+                        continue;
+                    }
+                }
 
-                // is this attribute affected by master changes or is it in the force output set?
-                let should_force_output_attribute = (output_for_master_change
-                    && cf.as_ref().is_some_and(|cf| cf.should_react_to_master()))
-                    || force_output_attributes.contains(attribute);
+                // get the cached output value for this attribute
+                let output_value = state
+                    .cached_output_mut()
+                    .get_mut(&attribute)
+                    .expect("state should contain attribute");
 
-                if !should_force_output_attribute && !output_value.should_output(preset_pool) {
+                let should_master_output = fixture_master_changed && cf.should_react_to_master();
+
+                // if it should not output, we skip it
+                if !output_value.should_output(preset_pool) && !should_master_output {
                     continue;
                 }
 
-                // if we added this attribute to the force output set in a previous iteration,
-                // remove it now that we are processing it
-                force_output_attributes.remove(attribute);
-
-                // get the discrete value for this attribute
                 let discrete_value = output_value.value().to_discrete(
                     fixture,
-                    &attribute,
+                    attribute,
                     preset_pool,
                     timing_handler,
                 );
+                output_value.reset();
 
-                // insert the updated value into the map
-                updated_values.insert(*attribute, (discrete_value, None));
+                // TODO: master calculation
+                let clamped_value = discrete_value.to_clamped(cf);
 
-                // this means we just homed this attribute
-                if output_value.value().is_home()
-                // if the channel function is not initial, we should also output the initial
-                // attribute
-                    && let Some(FixtureChannelFunctionInitial::Other(other)) = cf.map(|cf| cf.initial)
-                {
-                    // add the initial attribute to the force output set
-                    force_output_attributes.insert(other.clone());
+                match cf.kind() {
+                    FixtureChannelFunctionKind::Physical { addresses, .. } => {
+                        self.multiverse.set_clamped_value(addresses, clamped_value);
+                    }
+                    FixtureChannelFunctionKind::Virtual { relations } => {
+                        for rel in relations {
+                            let fixture_rel_cache = self
+                                .fixture_relation_cache
+                                .entry(rel.fixture_path)
+                                .or_default(); // should the fixture
+
+                            let attribute_rel_cache =
+                                fixture_rel_cache.entry(rel.attribute).or_default();
+
+                            attribute_rel_cache.update(rel.kind, clamped_value);
+                        }
+                    }
                 }
-
-                // reset the output value to clear any pending updates
-                output_value.reset();
             }
 
-            // add any remaining force output attributes to the queue
-            for force_output_attribute in force_output_attributes.drain() {
-                let Some(output_value) = state.cached_output_mut().get_mut(&force_output_attribute)
-                else {
-                    continue;
-                };
-
-                let discrete_value = output_value.value().clone().to_discrete(
-                    fixture,
-                    &force_output_attribute,
-                    preset_pool,
-                    timing_handler,
-                );
-
-                updated_values.insert(force_output_attribute, (discrete_value, None));
-
-                // the output_value should already be reset.
-                // If it was flagged dirty, it should have been cleared by the previous pass.
-                // But just to make sure..
-                output_value.reset();
-            }
-
-            if !updated_values.is_empty() {
-                let master_value = master_handler.get_fixture_master_value(path);
-
-                value_queue_tx
-                    .send(PipelineQueueEntry {
-                        fixture_path: *path,
-                        master_value,
-                        values: updated_values,
-                    })
-                    .expect("Output channel has hung up");
-            }
+            // TODO: resolve relation cache
         }
-
-        master_handler.update();
 
         Ok(())
     }
+
+    //     // TODO: optimize this really, really bad function
+    //     pub fn submit_output_values(
+    //         &mut self,
+    //         value_queue_tx: &mpsc::Sender<PipelineQueueEntry>,
+    //         patch: &Patch,
+    //         preset_pool: &PresetPool,
+    //         timing_handler: &TimingHandler,
+    //         master_handler: &mut MasterHandler,
+    //     ) -> Result<(), FixtureError> {
+    //         // this contains attributes, that we need to force update
+    //         // in a second pass
+    //         let mut force_output_attributes = HashSet::new();
+    //
+    //         for (path, state) in self.fixture_states.iter_mut() {
+    //             force_output_attributes.clear();
+    //             let mut updated_values = HashMap::new();
+    //
+    //             let fixture = patch.fixture(path)?;
+    //
+    //             // is this fixture affected by any master changes?
+    //             let output_for_master_change = master_handler.force_output().should_force_output(path);
+    //
+    //             for (attribute, output_value) in state.cached_output_mut() {
+    //                 let cf = fixture.channel_function(attribute);
+    //
+    //                 // is this attribute affected by master changes or is it in the force output set?
+    //                 let should_force_output_attribute = (output_for_master_change
+    //                     && cf.as_ref().is_some_and(|cf| cf.should_react_to_master()))
+    //                     || force_output_attributes.contains(attribute);
+    //
+    //                 if !should_force_output_attribute && !output_value.should_output(preset_pool) {
+    //                     continue;
+    //                 }
+    //
+    //                 // if we added this attribute to the force output set in a previous iteration,
+    //                 // remove it now that we are processing it
+    //                 force_output_attributes.remove(attribute);
+    //
+    //                 // get the discrete value for this attribute
+    //                 let discrete_value = output_value.value().to_discrete(
+    //                     fixture,
+    //                     &attribute,
+    //                     preset_pool,
+    //                     timing_handler,
+    //                 );
+    //
+    //                 // insert the updated value into the map
+    //                 updated_values.insert(*attribute, (discrete_value, None));
+    //
+    //                 // this means we just homed this attribute
+    //                 if output_value.value().is_home()
+    //                 // if the channel function is not initial, we should also output the initial
+    //                 // attribute
+    //                     && let Some(FixtureChannelFunctionInitial::Other(other)) = cf.map(|cf| cf.initial)
+    //                 {
+    //                     // add the initial attribute to the force output set
+    //                     force_output_attributes.insert(other.clone());
+    //                 }
+    //
+    //                 // reset the output value to clear any pending updates
+    //                 output_value.reset();
+    //             }
+    //
+    //             // add any remaining force output attributes to the queue
+    //             for force_output_attribute in force_output_attributes.drain() {
+    //                 let Some(output_value) = state.cached_output_mut().get_mut(&force_output_attribute)
+    //                 else {
+    //                     continue;
+    //                 };
+    //
+    //                 let discrete_value = output_value.value().clone().to_discrete(
+    //                     fixture,
+    //                     &force_output_attribute,
+    //                     preset_pool,
+    //                     timing_handler,
+    //                 );
+    //
+    //                 updated_values.insert(force_output_attribute, (discrete_value, None));
+    //
+    //                 // the output_value should already be reset.
+    //                 // If it was flagged dirty, it should have been cleared by the previous pass.
+    //                 // But just to make sure..
+    //                 output_value.reset();
+    //             }
+    //
+    //             if !updated_values.is_empty() {
+    //                 let master_value = master_handler.get_fixture_master_value(path);
+    //
+    //                 value_queue_tx
+    //                     .send(PipelineQueueEntry {
+    //                         fixture_path: *path,
+    //                         master_value,
+    //                         values: updated_values,
+    //                     })
+    //                     .expect("Output channel has hung up");
+    //             }
+    //         }
+    //
+    //         master_handler.update();
+    //
+    //         Ok(())
+    //     }
 }

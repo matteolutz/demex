@@ -25,7 +25,7 @@ impl FunctionDelegate for RecallSequenceCueArgs {
 
         let values = cue.values();
         args.pipeline
-            .set_programmer_values(values.clone(), args.patch)
+            .set_programmer_values(values.clone(), args.patch, args.issued_at)
             .map_err(ActionRunError::FixtureError)?;
 
         Ok(ActionRunResult::new())
@@ -50,7 +50,7 @@ impl FunctionDelegate for RecallEffectKeyframeArgs {
             .map_err(ActionRunError::PresetPoolError)?;
 
         args.pipeline
-            .set_programmer_values(values, args.patch)
+            .set_programmer_values(values, args.patch, args.issued_at)
             .map_err(ActionRunError::FixtureError)?;
 
         Ok(ActionRunResult::new())

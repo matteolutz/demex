@@ -14,7 +14,7 @@
 
 //! Fixture definitions and builders used by GDCS.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::num::NonZeroU32;
 use std::{cmp, fmt, str};
 
@@ -40,7 +40,7 @@ pub struct Fixture {
     pub(crate) gdtf_fixture_type_id: Uuid,
     pub(crate) gdtf_dmx_mode: String,
 
-    pub(crate) channel_functions: HashMap<Attribute, FixtureChannelFunction>,
+    pub(crate) channel_functions: BTreeMap<Attribute, FixtureChannelFunction>,
 
     pub(crate) sub_fixture_paths: Vec<FixturePath>,
 }
@@ -187,6 +187,13 @@ impl FixtureChannelFunction {
     /// Returns the kind of this channel function (physical or virtual).
     pub fn kind(&self) -> &FixtureChannelFunctionKind {
         &self.kind
+    }
+
+    pub fn physical_channel_ix(&self) -> Option<usize> {
+        match &self.kind {
+            FixtureChannelFunctionKind::Physical { dmx_channel_ix, .. } => Some(*dmx_channel_ix),
+            _ => None,
+        }
     }
 
     /// The minimum value (inclusive) supported by this channel function.

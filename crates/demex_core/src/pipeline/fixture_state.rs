@@ -1,8 +1,11 @@
-use std::collections::HashMap;
+use std::{
+    collections::{BTreeMap, HashMap},
+    ops::Deref,
+};
 
 use crate::{
     AttributeValue, PresetPool,
-    fixture::{Fixture, FixtureError},
+    fixture::{Fixture, FixtureChannelFunction, FixtureError},
     gdtf::{Attribute, AttributeSelector},
     pipeline::{
         AttributeValueCompositor, AttributeValueSource, AttributeValueSourceVariant,
@@ -57,12 +60,123 @@ impl AttributeValueCache {
     }
 }
 
+/// Represents a value in the programmer,
+/// along with its last updated time.
+#[derive(Debug, Default, Clone)]
+pub struct ProgrammerValue {
+    /// The actual attribute value
+    value: AttributeValue,
+
+    /// When this value was last updated
+    updated_at: Option<std::time::Instant>,
+}
+
+impl ProgrammerValue {
+    fn update(&mut self, value: AttributeValue, updated_at: std::time::Instant) {
+        self.value = value;
+        self.updated_at = Some(updated_at);
+    }
+
+    pub fn value(&self) -> &AttributeValue {
+        &self.value
+    }
+
+    pub fn updated_at(&self) -> Option<std::time::Instant> {
+        self.updated_at
+    }
+}
+
+impl Deref for ProgrammerValue {
+    type Target = AttributeValue;
+
+    fn deref(&self) -> &Self::Target {
+        &self.value
+    }
+}
+
+impl From<AttributeValue> for ProgrammerValue {
+    fn from(value: AttributeValue) -> Self {
+        Self {
+            value,
+            updated_at: None,
+        }
+    }
+}
+
+/// Represents a cached entry for a physical control channel
+/// This is used to determine which attribute value is currently
+/// controlling a given physical channel.
+#[derive(Debug, Clone)]
+pub(crate) struct PhysicalControlCacheEntry {
+    pub controlling_attribute: Attribute,
+    pub last_updated: Option<std::time::Instant>,
+}
+
+impl PhysicalControlCacheEntry {
+    pub fn new(controlling_attribute: Attribute) -> Self {
+        Self {
+            controlling_attribute,
+            last_updated: None,
+        }
+    }
+
+    pub fn should_output(&self, attribute: &Attribute) -> bool {
+        &self.controlling_attribute == attribute
+    }
+
+    /// If the attribute is the controlling attribute, update the last_updated time.
+    ///
+    /// If the attribute is not the controlling attribute, check if the last_updated time
+    /// is None or older than the given updated_at time and update the controlling attribute
+    /// and last_updated time if so.
+    pub fn update_from(
+        &mut self,
+        (attribute, cf): (&Attribute, &FixtureChannelFunction),
+        updated_at: std::time::Instant,
+    ) {
+        // if the attribute is the controlling attribute,
+        // update the last_updated time
+        if &self.controlling_attribute == attribute {
+            self.last_updated = Some(updated_at);
+            return;
+        }
+
+        // otherwise, if the last_updated time is None
+        // just update the controlling attribute and last_updated time
+        let Some(lu) = self.last_updated.as_mut() else {
+            self.controlling_attribute = *attribute;
+            self.last_updated = Some(updated_at);
+            return;
+        };
+
+        // if the last_updated time is older than the given updated_at time,
+        // or if the last_updated time is the same as the given updated_at time
+        // and the channel function is initial, update the controlling attribute and last_updated time
+        if *lu < updated_at || (*lu == updated_at && cf.is_initial()) {
+            self.controlling_attribute = *attribute;
+            *lu = updated_at;
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct FixtureState {
-    programmer_values: HashMap<Attribute, AttributeValue>,
+    /// The current values in the programmer for this fixture.
+    programmer_values: HashMap<Attribute, ProgrammerValue>,
 
+    /// Mapping from physical channel indnex to attribute,
+    /// and the last time that attribute was updated.
+    /// This is used to determine which attribute value is
+    /// output for a given physical channel index.
+    physical_control_cache: HashMap<usize, PhysicalControlCacheEntry>,
+
+    /// The cached output values for this fixture, which are used to determine
+    /// whether the output values have changed and need to be sent to the output thread.
+    cached_output: BTreeMap<Attribute, AttributeValueCache>,
+
+    /// The compositor for this fixture, which handles the
+    /// composition of attribute values from different sources.
     compositor: AttributeValueCompositor,
-    cached_output: HashMap<Attribute, AttributeValueCache>,
 }
 
 impl FixtureState {
@@ -70,68 +184,84 @@ impl FixtureState {
         &self.compositor
     }
 
-    pub fn cached_output_moved(self) -> HashMap<Attribute, AttributeValueCache> {
+    pub fn cached_output_moved(self) -> BTreeMap<Attribute, AttributeValueCache> {
         self.cached_output
     }
 
-    pub fn cached_output(&self) -> &HashMap<Attribute, AttributeValueCache> {
+    pub fn cached_output(&self) -> &BTreeMap<Attribute, AttributeValueCache> {
         &self.cached_output
     }
 
-    pub fn cached_output_mut(&mut self) -> &mut HashMap<Attribute, AttributeValueCache> {
+    pub fn cached_output_mut(&mut self) -> &mut BTreeMap<Attribute, AttributeValueCache> {
         &mut self.cached_output
     }
 
-    pub fn home(&mut self, clear_sources: bool) -> Result<(), FixtureError> {
+    pub(crate) fn home(&mut self, clear_sources: bool) -> Result<(), FixtureError> {
         if clear_sources {
             // remove every source except the programmer
             self.compositor.clear_sources();
         }
 
         for value in self.programmer_values.values_mut() {
-            *value = AttributeValue::home();
+            *value = AttributeValue::home().into();
         }
 
         Ok(())
     }
 
-    pub fn push_value_source(&mut self, value_source: AttributeValueSource) {
+    pub(crate) fn push_value_source(&mut self, value_source: AttributeValueSource) {
         self.compositor.push_source(value_source);
     }
 
-    pub fn remove_value_source(&mut self, value_source: AttributeValueSourceVariant) {
+    pub(crate) fn remove_value_source(&mut self, value_source: AttributeValueSourceVariant) {
         self.compositor.remove_source(value_source);
     }
 
     pub fn get_programmer_value(
         &self,
         attribute: &Attribute,
-    ) -> Result<&AttributeValue, FixtureError> {
+    ) -> Result<&ProgrammerValue, FixtureError> {
         self.programmer_values
             .get(attribute)
             .ok_or_else(|| FixtureError::GdtfAttributeNotFound(*attribute))
     }
 
-    pub fn set_programmer_values<V>(
+    /// Get all tagged pogrammer values for a given feature group.
+    pub fn tagged_programmer_values(
+        &self,
+        selector: impl Into<AttributeSelector>,
+    ) -> impl Iterator<Item = (Attribute, &AttributeValue)> {
+        let selector = selector.into();
+
+        self.programmer_values
+            .iter()
+            .filter(|(_, value)| !value.is_home())
+            .filter(move |(attribute, _)| selector.should_include(attribute))
+            .map(|(&attribute, value)| (attribute, &value.value))
+    }
+
+    pub(crate) fn set_programmer_values<V>(
         &mut self,
         fixture: &Fixture,
         values: impl IntoIterator<Item = (Attribute, V)>,
+        issued_at: std::time::Instant,
     ) -> Result<(), FixtureError>
     where
         V: Into<AttributeValue>,
     {
         for (attribute, value) in values {
-            self.set_programmer_value(fixture, &attribute, value.into())?;
+            self.set_programmer_value(fixture, &attribute, value.into(), issued_at)?;
         }
 
         Ok(())
     }
 
-    pub fn set_programmer_value(
+    pub(crate) fn set_programmer_value(
         &mut self,
         fixture: &Fixture,
         attribute: &Attribute,
         value: AttributeValue,
+        issued_at: std::time::Instant,
     ) -> Result<(), FixtureError> {
         // find the channel function
         let channel_function = fixture
@@ -145,7 +275,7 @@ impl FixtureState {
             .ok_or_else(|| FixtureError::GdtfAttributeNotFound(*attribute))?;
 
         // assign it
-        *programmer_value = value.clone();
+        programmer_value.update(value.clone(), issued_at);
 
         // handle activation group logic
         if let Some(activation_group) = channel_function.activation_group.as_ref() {
@@ -163,11 +293,13 @@ impl FixtureState {
                 let other_value = self.programmer_values.entry(*other_attribute).or_default();
 
                 if other_value.is_home() && !value.is_home() {
-                    *other_value =
-                        AttributeValue::discrete(other_channel_function.unprojected_default())
+                    other_value.update(
+                        AttributeValue::discrete(other_channel_function.unprojected_default()),
+                        issued_at,
+                    )
                 } else if !other_value.is_home() && value.is_home() {
                     // set home value for function 0
-                    *other_value = AttributeValue::home();
+                    other_value.update(AttributeValue::home(), issued_at);
                 }
             }
         }
@@ -175,26 +307,26 @@ impl FixtureState {
         Ok(())
     }
 
-    /// Get all tagged pogrammer values for a given feature group.
-    pub fn tagged_programmer_values(
+    pub(crate) fn physical_control_cache_entry(
         &self,
-        selector: impl Into<AttributeSelector>,
-    ) -> impl Iterator<Item = (Attribute, &AttributeValue)> {
-        let selector = selector.into();
+        physical_channel_ix: usize,
+    ) -> Option<&PhysicalControlCacheEntry> {
+        self.physical_control_cache.get(&physical_channel_ix)
+    }
 
-        self.programmer_values
-            .iter()
-            .filter(|(_, value)| !value.is_home())
-            .filter(move |(attribute, _)| selector.should_include(attribute))
-            .map(|(&attribute, value)| (attribute, value))
+    pub(crate) fn physical_control_cache_entry_mut(
+        &mut self,
+        physical_channel_ix: usize,
+    ) -> Option<&mut PhysicalControlCacheEntry> {
+        self.physical_control_cache.get_mut(&physical_channel_ix)
     }
 }
 
 impl FixtureState {
     pub fn new(fixture: &Fixture) -> Self {
-        let programmer_values: HashMap<Attribute, AttributeValue> = fixture
+        let programmer_values: HashMap<Attribute, ProgrammerValue> = fixture
             .channel_functions()
-            .map(|(attribute, _)| (*attribute, AttributeValue::home()))
+            .map(|(attribute, _)| (*attribute, AttributeValue::home().into()))
             .collect();
 
         let cached_output = programmer_values
@@ -204,15 +336,25 @@ impl FixtureState {
                 (
                     key,
                     AttributeValueCache::new_changed(CompositedAttributeValue {
-                        value,
-                        source_idx: Some(0),
+                        value: value.value,
+                        source: Some(AttributeValueSourceVariant::Programmer),
                     }),
                 )
             })
             .collect();
 
+        let physical_control_cache = fixture
+            .channel_functions()
+            .filter(|(_, cf)| cf.is_initial()) // use initial cf's as the physical control for the attribute
+            .filter_map(|(&attribute, cf)| {
+                cf.physical_channel_ix()
+                    .map(|ix| (ix, PhysicalControlCacheEntry::new(attribute)))
+            })
+            .collect();
+
         Self {
             programmer_values,
+            physical_control_cache,
             cached_output,
             compositor: AttributeValueCompositor::default(),
         }

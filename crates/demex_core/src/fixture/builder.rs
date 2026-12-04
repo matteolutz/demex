@@ -12,7 +12,10 @@
  * the Free Software Foundation, version 3.
  */
 
-use std::{collections::HashMap, str::FromStr};
+use std::{
+    collections::{BTreeMap, HashMap},
+    str::FromStr,
+};
 
 use demex_dmx::address::DmxAddress;
 use gdtf::{dmx_mode::RelationType, geometry::AnyGeometry};
@@ -462,7 +465,7 @@ impl<'a> FixtureBuilder<'a> {
         geometry: &gdtf::values::Name,
         referenced_geometry: &gdtf::values::Name,
         geometry_address_offset: i32,
-    ) -> HashMap<Attribute, FixtureChannelFunction> {
+    ) -> BTreeMap<Attribute, FixtureChannelFunction> {
         // Find DMX channels that belong to the referenced geometry.
         let dmx_channels_with_geometry = self
             .gdtf_dmx_mode
@@ -471,7 +474,7 @@ impl<'a> FixtureBuilder<'a> {
             .enumerate()
             .filter(|(_, dmx_channel)| dmx_channel.geometry == *referenced_geometry);
 
-        let mut channel_functions = HashMap::new();
+        let mut channel_functions = BTreeMap::new();
 
         for (c_ix, dmx_channel) in dmx_channels_with_geometry {
             let initial_cf = dmx_channel.initial_function().map(|(_, cf)| cf);

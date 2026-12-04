@@ -10,7 +10,7 @@ impl DemexThreadDelegate for DebugThread {
         "demex-debug"
     }
 
-    fn its() -> f64 {
+    fn fps() -> f64 {
         1.0
     }
 

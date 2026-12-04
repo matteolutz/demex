@@ -144,7 +144,7 @@ impl AttributeValueSource {
         match self.variant {
             AttributeValueSourceVariant::Programmer => {
                 let prog_value = fixture_state.get_programmer_value(attribute)?;
-                Ok(FadedAttributeValue::new_programmer(prog_value.clone()))
+                Ok(FadedAttributeValue::new(prog_value.value().clone(), 1.0))
             }
             AttributeValueSourceVariant::Highlight => cf
                 .highlight()
@@ -193,7 +193,7 @@ pub struct CompositedAttributeValue {
 
     /// The index of the maximum priority source
     /// that contributed to the final value.
-    pub source_idx: Option<usize>,
+    pub source: Option<AttributeValueSourceVariant>,
 }
 
 impl Deref for CompositedAttributeValue {
@@ -253,9 +253,9 @@ impl AttributeValueCompositor {
         let last_stomp_source = updatable_handler.last_stomp_source();
 
         let mut value = AttributeValue::home();
-        let mut source_idx = None;
+        let mut source_variant = None;
 
-        for (idx, source) in self.0.iter().enumerate() {
+        for source in self.0.iter() {
             let source_value = if source.is_stomped_by(updatable_handler, &last_stomp_source)? {
                 FadedAttributeValue::home_ltp()
             } else {
@@ -284,9 +284,12 @@ impl AttributeValueCompositor {
             };
 
             value = base_value.mix(source_value.value, source_value.alpha);
-            source_idx = Some(idx);
+            source_variant = Some(source.variant);
         }
 
-        Ok(CompositedAttributeValue { value, source_idx })
+        Ok(CompositedAttributeValue {
+            value,
+            source: source_variant,
+        })
     }
 }

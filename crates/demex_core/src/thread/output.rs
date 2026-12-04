@@ -3,38 +3,27 @@ use std::{
     time,
 };
 
-use arc_swap::ArcSwap;
-use demex_dmx::{DemexDmxInputEvent, DemexDmxOutput};
+use demex_dmx::{DemexDmxInputEvent, DemexDmxOutput, DemexDmxOutputTrait};
+use parking_lot::Mutex;
 
-use crate::{
-    dmx::dmx_resolver::DmxResolver, fixture::Patch, pipeline::PipelineQueueEntry,
-    thread::DemexThreadDelegate,
-};
+use crate::{fixture::Patch, pipeline::DmxMultiverse, thread::DemexThreadDelegate};
 
 /// The maximum output frames per second.
 pub const MAX_OUTPUT_FPS: f64 = 30.0;
 
-/// The minimum output frame time in seconds. Derived from [`MAX_OUTPUT_FPS`].
-pub const MIN_OUTPUT_FRAME_TIME: f64 = 1.0 / MAX_OUTPUT_FPS;
-
 pub struct OutputThread {
-    patch: Arc<ArcSwap<Patch>>,
-    pipeline_queue: mpsc::Receiver<PipelineQueueEntry>,
+    multiverse: Arc<Mutex<DmxMultiverse>>,
 
-    dmx_resolver: DmxResolver,
     outputs: Vec<DemexDmxOutput>,
 }
 
 impl OutputThread {
     pub fn new(
-        patch: Arc<ArcSwap<Patch>>,
+        patch: &Patch,
         output_event_tx: mpsc::Sender<DemexDmxInputEvent>,
-        pipeline_queue: mpsc::Receiver<PipelineQueueEntry>,
+        multiverse: Arc<Mutex<DmxMultiverse>>,
     ) -> Self {
-        let dmx_resolver = DmxResolver::default();
-
         let outputs = patch
-            .load()
             .output_configs()
             .iter()
             .map(|config| {
@@ -47,9 +36,7 @@ impl OutputThread {
             .collect::<Vec<_>>();
 
         Self {
-            patch,
-            pipeline_queue,
-            dmx_resolver,
+            multiverse,
             outputs,
         }
     }
@@ -62,7 +49,7 @@ impl DemexThreadDelegate for OutputThread {
         "demex-output"
     }
 
-    fn its() -> f64 {
+    fn fps() -> f64 {
         MAX_OUTPUT_FPS
     }
 
@@ -72,19 +59,22 @@ impl DemexThreadDelegate for OutputThread {
             return true;
         }
 
-        let patch = self.patch.load();
-        let values = self.pipeline_queue.try_iter().collect::<Vec<_>>();
-
-        self.dmx_resolver.resovle(values, &patch);
+        let multiverse = self.multiverse.lock().clone();
 
         let elapsed = thread.last_user_update().elapsed().as_secs_f64();
         let should_force = elapsed > 0.1;
 
-        let updated_universes = self
-            .dmx_resolver
-            .send(self.outputs.iter_mut(), should_force);
+        for (universe, data, is_dirty) in multiverse.universes() {
+            if !is_dirty && !should_force {
+                continue;
+            }
 
-        if updated_universes > 0 {
+            for output in self.outputs.iter_mut() {
+                let _ = output.send(universe, data);
+            }
+        }
+
+        if multiverse.num_dirty_universes() > 0 {
             *thread.last_user_update() = time::Instant::now();
         }
 

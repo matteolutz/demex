@@ -1,5 +1,4 @@
 pub mod color;
-pub mod dmx;
 pub mod engine;
 pub mod event;
 pub mod fixture;
