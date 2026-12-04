@@ -306,7 +306,7 @@ impl DemexPanel for MultiPoolPanel {
         super::DockWindowPanelType::Multipool
     }
 
-    fn dump(&self, state: &mut PanelState, _: &App) {
+    fn serialize(&self, state: &mut PanelState, _: &App) {
         state.info = PanelInfo::Panel(
             serde_json::to_value(self.config.clone()).unwrap_or(serde_json::Value::Null),
         );

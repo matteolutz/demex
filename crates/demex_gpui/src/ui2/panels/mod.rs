@@ -181,6 +181,7 @@ pub trait DemexPanel: EventEmitter<PanelEvent> + Render + Focusable {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self;
+    fn serialize(&self, state: &mut PanelState, cx: &App) {}
 
     fn register(cx: &mut App) {
         register_panel(
@@ -199,8 +200,6 @@ pub trait DemexPanel: EventEmitter<PanelEvent> + Render + Focusable {
     ) -> Option<impl IntoElement> {
         None::<gpui::Div>
     }
-
-    fn dump(&self, state: &mut PanelState, cx: &App) {}
 }
 
 impl<T: DemexPanel> EventEmitter<PanelEvent> for DemexPanelView<T> {}
@@ -242,7 +241,7 @@ impl<T: DemexPanel> Panel for DemexPanelView<T> {
 
     fn dump(&self, cx: &App) -> PanelState {
         let mut state = PanelState::new(self);
-        self.view.read(cx).dump(&mut state, cx);
+        self.view.read(cx).serialize(&mut state, cx);
         state
     }
 
