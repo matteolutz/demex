@@ -1,14 +1,40 @@
 use std::time::Duration;
 
 use gpui::{
-    Context, EventEmitter, FocusHandle, Focusable, ParentElement, Render, Styled, Task, Window,
+    Context, EventEmitter, FocusHandle, Focusable, InteractiveElement, ParentElement, Render,
+    Styled, Task, Window,
 };
-use gpui_component::{ActiveTheme, dock::PanelEvent, h_flex};
+use gpui_component::{ActiveTheme, InteractiveElementExt, dock::PanelEvent, h_flex};
 
 use crate::ui2::panels::DemexPanel;
 
+#[derive(Debug, Default, Copy, Clone)]
+enum ClockMode {
+    #[default]
+    Time,
+    Timestamp,
+}
+
+impl ClockMode {
+    fn next(self) -> Self {
+        match self {
+            Self::Time => Self::Timestamp,
+            Self::Timestamp => Self::Time,
+        }
+    }
+
+    fn format(&self, local_now: &chrono::DateTime<chrono::Local>) -> String {
+        match self {
+            Self::Time => local_now.format("%H:%M:%S").to_string(),
+            Self::Timestamp => local_now.timestamp_millis().to_string(),
+        }
+    }
+}
+
 pub struct ClockPanel {
     focus_handle: FocusHandle,
+
+    clock_mode: ClockMode,
 
     _tick_task: Option<Task<()>>,
 }
@@ -26,6 +52,7 @@ impl ClockPanel {
 
         Self {
             focus_handle: cx.focus_handle(),
+            clock_mode: ClockMode::default(),
             _tick_task: Some(tick_task),
         }
     }
@@ -59,12 +86,17 @@ impl Render for ClockPanel {
         let local_now = chrono::Local::now();
 
         h_flex()
+            .id("clock")
+            .on_double_click(cx.listener(|this, _, _, cx| {
+                this.clock_mode = this.clock_mode.next();
+                cx.notify();
+            }))
             .size_full()
             .justify_center()
             .items_center()
             .text_3xl()
             .font_family("JetBrains Mono")
             .text_color(cx.theme().green)
-            .child(local_now.format("%H:%M:%S").to_string())
+            .child(self.clock_mode.format(&local_now))
     }
 }
