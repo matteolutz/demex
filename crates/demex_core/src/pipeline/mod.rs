@@ -223,14 +223,17 @@ impl Pipeline {
             let fixture = patch.fixture(path)?;
 
             for (attribute, cf) in fixture.channel_functions() {
-                let new_output_value = state.compositor().compose_value(
-                    fixture,
-                    state,
-                    (attribute, cf),
-                    executor_pool,
-                    preset_pool,
-                    timing_handler,
-                )?;
+                let new_output_value = state
+                    .compositor()
+                    .compose_value(
+                        fixture,
+                        state,
+                        (attribute, cf),
+                        executor_pool,
+                        preset_pool,
+                        timing_handler,
+                    )
+                    .unwrap_or_default();
 
                 let output_value = state.cached_output_mut().get_mut(attribute).unwrap();
 
@@ -274,6 +277,7 @@ impl Pipeline {
             let fixture = patch.fixture(path)?;
 
             let fixture_master_changed = master_handler.force_output().should_force_output(path);
+            let fixture_master_value = master_handler.get_fixture_master_value(path);
 
             for (attribute, cf) in fixture.channel_functions() {
                 // if this is a physical chanenl function,
@@ -311,8 +315,13 @@ impl Pipeline {
                 );
                 output_value.reset();
 
-                // TODO: master calculation
-                let clamped_value = discrete_value.to_projected(cf, 1.0);
+                let value_multiplier = if cf.should_react_to_master() {
+                    fixture_master_value.as_f32()
+                } else {
+                    1.0
+                };
+
+                let clamped_value = discrete_value.to_projected(cf, value_multiplier);
 
                 match cf.kind() {
                     FixtureChannelFunctionKind::Physical { addresses, .. } => {

@@ -654,49 +654,4 @@ impl SequenceRuntime {
             Some(current_cue_idx + 1)
         }
     }
-
-    /*
-    pub fn previous_cue_idx(&self, preset_pool: &PresetPool) -> Option<usize> {
-        if let Some((_, _, cue_idx, is_first_cue)) = self.state.when_started() {
-            let sequence = preset_pool.get_sequence(self.sequence_id).unwrap();
-
-            if cue_idx == 0 {
-                // if this is the first cue, we shouldn't return any
-                // previous cue. This would distort the fade in time
-                // of the first cue
-                if !is_first_cue
-                    && (self.should_auto_restart(preset_pool)
-                        || sequence.stop_behavior() == SequenceStopBehavior::Restart)
-                {
-                    Some(sequence.cues().len() - 1)
-                } else {
-                    None
-                }
-            } else {
-                Some(cue_idx - 1)
-            }
-        } else {
-            None
-        }
-    }
-
-    pub fn next_cue_idx(&self, preset_pool: &PresetPool) -> Option<usize> {
-        if let Some((_, _, cue_idx, _)) = self.state.when_started() {
-            let sequence = preset_pool.get_sequence(self.sequence_id).unwrap();
-
-            if cue_idx == sequence.cues().len() - 1 {
-                if self.should_auto_restart(preset_pool) {
-                    Some(0)
-                } else {
-                    None
-                }
-            } else {
-                Some(cue_idx + 1)
-            }
-        } else {
-            None
-        }
-    }
-
-    */
 }

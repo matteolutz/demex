@@ -186,7 +186,7 @@ impl fmt::Display for AttributeValueSource {
 /// Result of composing an attribute value from multiple sources,
 /// including the final (mixed) value and index of the
 /// maximum priority source that contributed to the final value (if any).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct CompositedAttributeValue {
     /// The final (mixed) value after composing all sources.
     pub value: AttributeValue,
