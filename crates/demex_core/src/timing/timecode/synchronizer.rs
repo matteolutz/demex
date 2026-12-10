@@ -46,8 +46,10 @@ impl TimecodeSynchronizer {
 
     /// Call this whenever a new Timecode is received from the decoder.
     pub fn process_new_timecode(&mut self, packet: TimedTimecodePacket) -> bool {
-        let should_reset = if !self.timecode_history.is_empty()
-            && self.timecode_history.back().unwrap().packet < packet.packet
+        let should_reset = if self
+            .timecode_history
+            .back()
+            .is_some_and(|h| h.packet < packet.packet)
         {
             let new_tc_millis = packet.packet.millis();
 

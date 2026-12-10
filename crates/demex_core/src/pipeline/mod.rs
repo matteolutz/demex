@@ -131,6 +131,9 @@ impl Pipeline {
         Ok(())
     }
 
+    /// Set programmer values for all of the given fixtures.
+    /// This will ignore any errors, so that if one fixture or
+    /// one attribute fails, the others will still be set.
     pub fn set_programmer_values<V>(
         &mut self,
         values: HashMap<FixturePath, HashMap<Attribute, V>>,
@@ -144,7 +147,15 @@ impl Pipeline {
             let state = self.fixture_mut(&fpath)?;
             let fixture = patch.fixture(&fpath)?;
 
-            state.set_programmer_values(fixture, attr_values, issued_at)?;
+            _ = state
+                .set_programmer_values(fixture, attr_values, issued_at)
+                .inspect_err(|err| {
+                    log::warn!(
+                        "Failed to set programmer values for fixture {}: {}",
+                        fpath,
+                        err
+                    )
+                });
         }
 
         Ok(())
@@ -235,7 +246,9 @@ impl Pipeline {
                     )
                     .unwrap_or_default();
 
-                let output_value = state.cached_output_mut().get_mut(attribute).unwrap();
+                let Some(output_value) = state.cached_output_mut().get_mut(attribute) else {
+                    continue;
+                };
 
                 if !output_value.should_update_from(&new_output_value) {
                     continue;
@@ -295,10 +308,9 @@ impl Pipeline {
                 }
 
                 // get the cached output value for this attribute
-                let output_value = state
-                    .cached_output_mut()
-                    .get_mut(&attribute)
-                    .expect("state should contain attribute");
+                let Some(output_value) = state.cached_output_mut().get_mut(&attribute) else {
+                    continue;
+                };
 
                 let should_master_output = fixture_master_changed && cf.should_react_to_master();
 

@@ -27,8 +27,8 @@ use crate::{
 };
 
 use crate::{
-    Action, AtomicFixtureSelector, FixtureSelector, Object, syntax::Token, fixture::FixtureId,
-    fpath, preset::FixturePresetId, sequence::cue::CueIdx,
+    Action, AtomicFixtureSelector, FixtureSelector, Object, fixture::FixtureId, fpath,
+    preset::FixturePresetId, sequence::cue::CueIdx, syntax::Token,
 };
 
 mod error;

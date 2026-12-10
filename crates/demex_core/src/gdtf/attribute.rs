@@ -20,7 +20,8 @@
 
 use std::fmt;
 use std::str::FromStr;
-use std::sync::Mutex;
+
+use parking_lot::Mutex;
 
 use crate::gdtf::{FeatureGroup, FeatureType};
 
@@ -714,7 +715,7 @@ pub struct CustomName(usize);
 
 impl CustomName {
     fn new(s: String) -> Self {
-        let mut names = CUSTOM_NAMES.lock().unwrap();
+        let mut names = CUSTOM_NAMES.lock();
         if let Some(ix) = names.iter().position(|name| name == &s) {
             Self(ix)
         } else {
@@ -727,7 +728,7 @@ impl CustomName {
 
 impl ToString for CustomName {
     fn to_string(&self) -> String {
-        CUSTOM_NAMES.lock().unwrap()[self.0].to_owned()
+        CUSTOM_NAMES.lock()[self.0].to_owned()
     }
 }
 

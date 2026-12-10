@@ -142,7 +142,19 @@ impl FixtureSelection {
         &self.fixtures
     }
 
-    pub fn fixtures_with_offset_idx<'a>(
+    pub fn fixtures_with_offset(&self) -> impl Iterator<Item = (&FixturePath, f32)> + '_ {
+        self.fixtures
+            .iter()
+            .filter_map(|fixture| self.offset(fixture).map(|offset| (fixture, offset)))
+    }
+
+    pub fn fixtures_with_offset_idx(&self) -> impl Iterator<Item = (&FixturePath, usize)> + '_ {
+        self.fixtures
+            .iter()
+            .filter_map(|fixture| self.offset_idx(fixture).map(|offset| (fixture, offset)))
+    }
+
+    pub fn fixtures_for_offset_idx<'a>(
         &'a self,
         offset: usize,
     ) -> impl Iterator<Item = &'a FixturePath> {

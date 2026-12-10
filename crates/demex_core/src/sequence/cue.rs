@@ -135,9 +135,8 @@ impl CueTiming {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct CueBuilderEntry {
-    pub group_id: Option<u32>,
-    pub preset_feature_group_id: Option<u32>,
-    pub preset_id: Option<FixturePresetId>,
+    pub group_id: u32,
+    pub preset_id: FixturePresetId,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -464,12 +463,7 @@ impl Cue {
                 .map(|v| v.clone().with_started(cue_started)),
             CueDataMode::Builder(entries) => {
                 for entry in entries {
-                    // if it's an empty entry, skip it
-                    if entry.group_id.is_none() || entry.preset_id.is_none() {
-                        continue;
-                    }
-
-                    let group = preset_pool.get_group(entry.group_id.unwrap());
+                    let group = preset_pool.get_group(entry.group_id);
                     if let Ok(group) = group {
                         // if the group doesn't have the fixture, skip it
                         if !group.fixture_selection().has_fixture(&fixture.path) {
@@ -483,7 +477,7 @@ impl Cue {
                             )
                         });
 
-                        let preset = preset_pool.get_preset(entry.preset_id.unwrap());
+                        let preset = preset_pool.get_preset(entry.preset_id);
                         if let Ok(preset) = preset {
                             return preset.value(
                                 fixture,
@@ -539,16 +533,14 @@ impl Cue {
     }
 
     pub fn selection(&self, preset_pool: &PresetPool) -> FixtureSelection {
-        match self.data {
+        match &self.data {
             CueDataMode::Default(_) => self.selection.clone(),
-            CueDataMode::Builder(ref entries) => {
+            CueDataMode::Builder(entries) => {
                 let mut selection = FixtureSelection::default();
 
                 for entry in entries {
-                    if let Some(group_id) = entry.group_id {
-                        if let Ok(group) = preset_pool.get_group(group_id) {
-                            selection.extend_from(group.fixture_selection());
-                        }
+                    if let Ok(group) = preset_pool.get_group(entry.group_id) {
+                        selection.extend_from(group.fixture_selection());
                     }
                 }
 

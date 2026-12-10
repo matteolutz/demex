@@ -97,10 +97,10 @@ impl Sequence {
     }
 
     pub fn next_cue_idx(&self) -> CueIdx {
-        if self.cues.is_empty() {
-            (1, 0).into()
+        if let Some(last) = self.cues.last() {
+            last.cue_idx().next_major()
         } else {
-            self.cues.last().unwrap().cue_idx().next_major()
+            (1, 0).into()
         }
     }
 

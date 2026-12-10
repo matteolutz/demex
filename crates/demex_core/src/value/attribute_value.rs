@@ -329,9 +329,9 @@ impl AttributeValue {
                 .unwrap_or_default()
                 .to_discrete(fixture, attribute, preset_pool, timing_handler),
             Self::Mix { a, b, mix } => {
-                let channel_function = fixture
-                    .channel_function(attribute)
-                    .expect("Fixture should have channel function for this attribute");
+                let Some(channel_function) = fixture.channel_function(attribute) else {
+                    return DiscreteAttributeValue::default();
+                };
 
                 let a = a.to_discrete(fixture, attribute, preset_pool, timing_handler);
                 let b = b.to_discrete(fixture, attribute, preset_pool, timing_handler);

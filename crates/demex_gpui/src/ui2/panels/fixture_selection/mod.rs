@@ -222,7 +222,7 @@ impl Render for FixtureSelectionPanel {
                                                 v_flex().gap_2().justify_start().children(
                                                     selection
                                                         .selection()
-                                                        .fixtures_with_offset_idx(offset)
+                                                        .fixtures_for_offset_idx(offset)
                                                         .map(|f_path| {
                                                             v_flex()
                                                                 .justify_center()

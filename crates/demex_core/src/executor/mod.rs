@@ -148,10 +148,11 @@ impl Executor {
     }
 
     pub fn fixtures(&self, preset_pool: &PresetPool) -> HashSet<FixturePath> {
-        let sequence = preset_pool
+        preset_pool
             .get_sequence(self.runtime.sequence_id())
-            .unwrap();
-        sequence.affected_fixtures(preset_pool)
+            .ok()
+            .map(|s| s.affected_fixtures(preset_pool))
+            .unwrap_or_default()
     }
 
     pub fn start(

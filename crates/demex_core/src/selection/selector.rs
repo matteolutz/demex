@@ -31,6 +31,7 @@ pub enum FixtureSelectorError {
     FailedToFlatten(Box<FixtureSelectorError>),
     NoFixturesMatched,
     SomeFixturesFailedToMatch(usize),
+    NoOffsetForFixture(FixturePath),
 }
 
 impl std::fmt::Display for FixtureSelectorError {
@@ -41,6 +42,9 @@ impl std::fmt::Display for FixtureSelectorError {
             Self::NoFixturesMatched => write!(f, "No fixtures matched the given selector"),
             Self::SomeFixturesFailedToMatch(num_fixtures) => {
                 write!(f, "{} fixtures failed to match", num_fixtures)
+            }
+            Self::NoOffsetForFixture(fixture_path) => {
+                write!(f, "No offset found for fixture {}", fixture_path)
             }
         }
     }
@@ -194,14 +198,20 @@ impl FixtureSelector {
             }
             Self::Modulus(fixture_selector, d, invert) => {
                 let selection = fixture_selector.get_selection(preset_pool, context)?;
+
                 let mut new_selection = vec![];
                 for fixture_path in selection.fixtures() {
-                    let fixture_idx = selection.offset_idx(fixture_path).unwrap();
+                    let fixture_idx = selection
+                        .offset_idx(fixture_path)
+                        .ok_or_else(|| FixtureSelectorError::NoOffsetForFixture(*fixture_path))?;
+
                     if (fixture_idx as u32 % d == 0) == *invert {
                         continue;
                     }
+
                     new_selection.push(fixture_path);
                 }
+
                 Ok(new_selection
                     .into_iter()
                     .copied()

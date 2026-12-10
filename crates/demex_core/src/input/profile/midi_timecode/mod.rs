@@ -53,7 +53,7 @@ impl MidiTimecodeProfile {
                 midi_in_device,
                 move |_, msg, _| {
                     if let Some(midi_msg) = MidiMessage::from_bytes(msg) {
-                        tx.send(midi_msg).unwrap();
+                        _ = tx.send(midi_msg);
                     } else {
                         log::debug!("failed to deserialize midi bytes: {:02X?}", msg);
                     }

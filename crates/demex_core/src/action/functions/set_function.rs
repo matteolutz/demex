@@ -51,9 +51,7 @@ impl FunctionDelegate for SetAttributeValueArgs {
             .get_selection(args.preset_pool, args.fixture_selector_context)
             .map_err(ActionRunError::FixtureSelectorError)?;
 
-        for fixture_path in selection.fixtures() {
-            let fixture_idx = selection.offset_idx(fixture_path).unwrap();
-
+        for (fixture_path, fixture_idx) in selection.fixtures_with_offset_idx() {
             let value = match self.attribute_value {
                 Some(value) => {
                     let (value, is_relative) = value.value_and_relative();
@@ -402,9 +400,7 @@ impl FunctionDelegate for SetFixturePresetArgs {
                     .get_preset_range(preset_id_from, preset_id_to)
                     .map_err(ActionRunError::PresetPoolError)?;
 
-                for fixture_path in selection.fixtures().iter() {
-                    let fixture_offset = selection.offset(fixture_path).unwrap();
-
+                for (fixture_path, fixture_offset) in selection.fixtures_with_offset() {
                     if let (Ok(state), Ok(fixture)) = (
                         args.pipeline.fixture_mut(fixture_path),
                         args.patch.fixture(fixture_path),

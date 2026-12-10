@@ -599,10 +599,11 @@ impl SequenceRuntime {
     }
 
     pub fn should_auto_restart(&self, preset_pool: &PresetPool) -> bool {
-        preset_pool
-            .get_sequence(self.sequence_id)
-            .unwrap()
-            .cues()
+        let Ok(seq) = preset_pool.get_sequence(self.sequence_id) else {
+            return false;
+        };
+
+        seq.cues()
             .first()
             .map(|c| *c.trigger() == CueTrigger::Follow)
             .unwrap_or(false)
@@ -613,7 +614,9 @@ impl SequenceRuntime {
         preset_pool: &PresetPool,
         time_offset: f32,
     ) -> (bool, Option<Vec<DemexExecutorUpdateEvent>>) {
-        let sequence = preset_pool.get_sequence(self.sequence_id).unwrap();
+        let Ok(sequence) = preset_pool.get_sequence(self.sequence_id) else {
+            return (true, None);
+        };
 
         if sequence.cues().is_empty() {
             return (true, None);
