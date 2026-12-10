@@ -29,13 +29,15 @@ impl DemexEngineHandler {
     pub fn init(
         show: DemexShow,
         fixture_types: Vec<FixtureType>,
+        should_profile: bool,
         cx: &mut App,
     ) -> Result<FrontendState, DemexEngineError> {
         let (event_bus_tx, event_bus_rx) = mpsc::channel();
 
         let command_input = Arc::new(ArcSwap::from_pointee(String::new()));
 
-        let mut engine = DemexEngine::new(event_bus_tx, command_input.clone(), false);
+        let mut engine =
+            DemexEngine::new(event_bus_tx, command_input.clone(), false, should_profile);
 
         let engine_handle = engine.load_show(show, fixture_types);
 

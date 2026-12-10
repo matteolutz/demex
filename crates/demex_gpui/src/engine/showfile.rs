@@ -94,6 +94,7 @@ impl DemexShowFileManager {
     pub fn init(
         global_fixture_types: Vec<FixtureType>,
         disable_autosave: bool,
+        should_profile: bool,
         cx: &mut App,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let s = Self {
@@ -104,8 +105,12 @@ impl DemexShowFileManager {
             last_autosave: cx.new(|_| None),
         };
 
-        let frontend_state =
-            DemexEngineHandler::init(DemexShow::default(), s.global_fixture_types.clone(), cx)?;
+        let frontend_state = DemexEngineHandler::init(
+            DemexShow::default(),
+            s.global_fixture_types.clone(),
+            should_profile,
+            cx,
+        )?;
         cx.update_global(|ui_state: &mut DemexUiState, cx| {
             ui_state.load_frontend_state(frontend_state, cx)
         });

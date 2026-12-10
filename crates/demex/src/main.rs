@@ -34,6 +34,11 @@ struct Args {
     #[arg(long)]
     debug_thread: bool,
 
+    /// Profile the engine and log the results to the console.
+    /// This is useful for debugging performance issues.
+    #[arg(long)]
+    profile: bool,
+
     /// Run the application in a mode that is more suitable for touchscreen devices (i.e. larger UI elements, ..)
     #[arg(long, conflicts_with = "headless")]
     touchscreen_mode: bool,
@@ -154,7 +159,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         let (tx, _) = mpsc::channel();
         let command_input = Arc::new(ArcSwap::from_pointee(String::new()));
-        let mut engine = DemexEngine::new(tx, command_input, args.debug_thread);
+        let mut engine = DemexEngine::new(tx, command_input, args.debug_thread, args.profile);
         engine.load_show(show.engine, fixture_types);
 
         loop {

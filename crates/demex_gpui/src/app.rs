@@ -29,6 +29,9 @@ pub struct DemexAppArgs {
 
     /// Hide the titlebar in the UI (Linux only).
     pub hide_titlebar: bool,
+
+    /// Whether to profile the engine.
+    pub should_profile: bool,
 }
 
 pub mod actions {
@@ -295,8 +298,13 @@ impl DemexApp {
                 let wm = WindowManager::new(cx).auto_quit(true);
                 cx.set_global(wm);
 
-                DemexShowFileManager::init(args.fixture_types, args.disable_autosave, cx)
-                    .expect("Failed to initialize show file manager");
+                DemexShowFileManager::init(
+                    args.fixture_types,
+                    args.disable_autosave,
+                    args.should_profile,
+                    cx,
+                )
+                .expect("Failed to initialize show file manager");
 
                 WindowManager::add_dock_windows(
                     (0..(args.additional_viewports + 1))

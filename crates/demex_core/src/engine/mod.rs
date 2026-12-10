@@ -45,6 +45,8 @@ pub struct DemexEngine {
 
     update_thread: Option<DemexThreadHandle<UpdateThread>>,
     output_thread: Option<DemexThreadHandle<OutputThread>>,
+
+    should_profile: bool,
 }
 
 impl DemexEngine {
@@ -52,6 +54,7 @@ impl DemexEngine {
         event_bus_tx: mpsc::Sender<FrontendEvent>,
         command_input: Arc<ArcSwap<String>>,
         start_debug: bool,
+        should_profile: bool,
     ) -> Self {
         let stats = ComponentHandle::create_default();
 
@@ -66,6 +69,7 @@ impl DemexEngine {
             patch: Arc::new(ArcSwap::from_pointee(Patch::default())),
             update_thread: None,
             output_thread: None,
+            should_profile,
         };
 
         s
@@ -106,6 +110,7 @@ impl DemexEngine {
             multiverse.clone(),
             show.input_device_configs,
             self.patch.clone(),
+            self.should_profile,
         );
         let update_thread = DemexThread::start(update_thread_delegate, self.stats());
         self.update_thread = Some(update_thread);

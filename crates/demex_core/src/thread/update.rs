@@ -52,6 +52,9 @@ pub struct UpdateThread {
 
     pipeline: Pipeline,
     state: DemexEngineState,
+
+    should_profile: bool,
+    profiler: Profiler,
 }
 
 impl UpdateThread {
@@ -70,6 +73,8 @@ impl UpdateThread {
 
         input_device_configs: Vec<DemexInputDeviceConfig>,
         patch: Arc<ArcSwap<Patch>>,
+
+        should_profile: bool,
     ) -> (
         Self,
         HashMap<FixturePath, FixtureState>,
@@ -148,6 +153,8 @@ impl UpdateThread {
 
             pipeline,
             state,
+            profiler: Profiler::with_capacity(20),
+            should_profile,
         };
 
         (s, fixture_states, pools)
@@ -166,8 +173,6 @@ impl DemexThreadDelegate for UpdateThread {
     }
 
     fn update(&mut self, thread: &mut super::DemexThread<Self>) -> bool {
-        let mut profiler = Profiler::default();
-
         for _ in thread.handle_messages() {}
         if thread.should_stop() {
             return true;
@@ -175,7 +180,8 @@ impl DemexThreadDelegate for UpdateThread {
 
         let mut patch = self.patch.load();
 
-        profiler.start("action handling");
+        self.profiler.reset();
+        self.profiler.start("action handling");
         // Handle queued actions
         // TODO: maybe limit amount of actions per frame
         for action in self.action_queue.lock_write().inner_mut().drain(..) {
@@ -278,7 +284,7 @@ impl DemexThreadDelegate for UpdateThread {
             }
         }
 
-        profiler.start("dmx input events");
+        self.profiler.start("dmx input events");
         for event in self.output_event_rx.try_iter() {
             match event {
                 DemexDmxInputEvent::Timecode {
@@ -291,17 +297,17 @@ impl DemexThreadDelegate for UpdateThread {
             }
         }
 
-        profiler.start("timecode update");
+        self.profiler.start("timecode update");
         self.timing_handler.update_running_timecodes(
             &mut self.update_ctx,
             &self.preset_pool,
             &mut self.updatable_handler,
         );
 
-        profiler.start("speed master update");
+        self.profiler.start("speed master update");
         self.timing_handler.update_speedmasters();
 
-        profiler.start("output values update");
+        self.profiler.start("output values update");
         let mut updated_output_values = HashMap::new();
         let _ = self
             .pipeline
@@ -314,7 +320,7 @@ impl DemexThreadDelegate for UpdateThread {
             )
             .inspect_err(|err| log::error!("Failed to update fixture handler: {}", err));
 
-        profiler.start("output values submit");
+        self.profiler.start("output values submit");
         let _ = self
             .pipeline
             .map_output_values(
@@ -329,7 +335,7 @@ impl DemexThreadDelegate for UpdateThread {
             .lock()
             .clone_from(self.pipeline.multiverse());
 
-        profiler.start("executors update");
+        self.profiler.start("executors update");
         self.updatable_handler.update_executors(
             &mut self.update_ctx,
             &patch,
@@ -338,7 +344,7 @@ impl DemexThreadDelegate for UpdateThread {
             &self.timing_handler,
         );
 
-        profiler.start("input device handler update");
+        self.profiler.start("input device handler update");
         let _ = self
             .input_device_handler
             .update(
@@ -365,7 +371,7 @@ impl DemexThreadDelegate for UpdateThread {
             )
             .inspect_err(|err| log::warn!("Failed to update input device handler: {}", err));
 
-        profiler.start("ui update");
+        self.profiler.start("ui update");
         self.frontend_handle
             .send_many(self.update_ctx.drain_events());
 
@@ -395,10 +401,9 @@ impl DemexThreadDelegate for UpdateThread {
         // let tick_state = DemexEngineTickState {};
         // let _ = event_bus_tx.send(FrontendEvent::TickStateUpdate(tick_state));
 
-        /*
-        let result = profiler.end();
-        log::info!("Profiling result: {}", result);
-        */
+        if self.should_profile {
+            log::debug!("{}", self.profiler);
+        }
 
         false
     }

@@ -70,6 +70,7 @@ struct Args {
     #[arg(long, default_value = "false", conflicts_with = "headless")]
     controller: bool,
 
+    /// Enable backtraces for debugging. This is only used in debug builds.
     #[cfg(debug_assertions)]
     #[arg(long, default_value = "false")]
     backtrace: bool,
@@ -77,6 +78,10 @@ struct Args {
     /// Hide the titlebar in the UI (Linux only).
     #[arg(long, default_value = "false")]
     hide_titlebar: bool,
+
+    /// Profile the engine and print the results with log::debug!()
+    #[arg(long, default_value = "false")]
+    profile: bool,
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -174,6 +179,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             additional_viewports: args.additional_viewports.unwrap_or(0),
             disable_autosave: args.no_autosave,
             hide_titlebar: args.hide_titlebar,
+            should_profile: args.profile,
         });
     }
 
