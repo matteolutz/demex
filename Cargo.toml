@@ -6,7 +6,7 @@ members = [
     "crates/demex",
     "crates/demex_gpui",
     "crates/tree-sitter-demex"
-    ] # crates/demex_gpui, crates/demex_ui
+    ]
 resolver = "2"
 
 [workspace.package]
