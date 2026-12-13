@@ -8,6 +8,9 @@ pub use fader_function::*;
 mod stomp;
 pub use stomp::*;
 
+mod runtime;
+pub use runtime::*;
+
 use crate::{
     FadedAttributeValue, PresetPool, UpdateCtx,
     event::DemexEvent,

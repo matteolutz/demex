@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use cue::{Cue, CueIdx};
+use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -116,6 +117,14 @@ impl Sequence {
         self.cues
             .iter()
             .find(|cue| cue.cue_idx() == cue_idx)
+            .ok_or(PresetPoolError::CueNotFound(self.id, cue_idx))
+    }
+
+    pub fn find_cue_idx(&self, cue_idx: CueIdx) -> Result<usize, PresetPoolError> {
+        self.cues
+            .iter()
+            .find_position(|cue| cue.cue_idx() == cue_idx)
+            .map(|(pos, _)| pos)
             .ok_or(PresetPoolError::CueNotFound(self.id, cue_idx))
     }
 
