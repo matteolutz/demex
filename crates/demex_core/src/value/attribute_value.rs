@@ -321,7 +321,7 @@ impl AttributeValue {
             Self::Preset { id, state } => preset_pool
                 .get_preset_value_for_fixture(
                     *id,
-                    fixture,
+                    &fixture.path,
                     attribute,
                     timing_handler,
                     state.as_ref(),
@@ -364,7 +364,7 @@ impl AttributeValue {
             Self::Preset { id, state } => preset_pool
                 .get_preset_value_for_fixture(
                     *id,
-                    fixture,
+                    &fixture.path,
                     attribute,
                     timing_handler,
                     state.as_ref(),

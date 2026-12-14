@@ -10,7 +10,7 @@ use crate::{
     color::color_space::RgbColorSpace,
     effect::{KeyframeEffect, KeyframeEffectRuntime},
     event::DemexEvent,
-    fixture::{Fixture, Patch},
+    fixture::{FixturePath, Patch},
     gdtf::{Attribute, FeatureGroup},
     preset::{
         FixturePreset, FixturePresetData, FixturePresetDisplayColor, FixturePresetId, Group,
@@ -312,7 +312,7 @@ impl PresetPool {
     pub fn get_preset_value_for_fixture(
         &self,
         preset_id: FixturePresetId,
-        fixture: &Fixture,
+        fixture_path: &FixturePath,
         attribute: &Attribute,
         timing_handler: &TimingHandler,
         state: Option<&AttributeValuePresetState>,
@@ -321,7 +321,7 @@ impl PresetPool {
 
         preset
             .ok()
-            .and_then(|p| p.value(fixture, attribute, timing_handler, state))
+            .and_then(|p| p.value(fixture_path, attribute, timing_handler, state))
     }
 
     fn delete_preset(&mut self, preset_id: FixturePresetId) -> Result<(), PresetPoolError> {

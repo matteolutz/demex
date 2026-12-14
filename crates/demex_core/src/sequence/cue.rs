@@ -450,7 +450,7 @@ impl Cue {
 
     pub fn attribute_value_for_fixture(
         &self,
-        fixture: &Fixture,
+        fixture_path: &FixturePath,
         attribute: &Attribute,
         preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
@@ -458,7 +458,7 @@ impl Cue {
     ) -> Option<AttributeValue> {
         match &self.data {
             CueDataMode::Default(data) => data
-                .get(&fixture.path)
+                .get(fixture_path)
                 .and_then(|values| values.get(attribute))
                 .map(|v| v.clone().with_started(cue_started)),
             CueDataMode::Builder(entries) => {
@@ -466,7 +466,7 @@ impl Cue {
                     let group = preset_pool.get_group(entry.group_id);
                     if let Ok(group) = group {
                         // if the group doesn't have the fixture, skip it
-                        if !group.fixture_selection().has_fixture(&fixture.path) {
+                        if !group.fixture_selection().has_fixture(fixture_path) {
                             continue;
                         }
 
@@ -480,7 +480,7 @@ impl Cue {
                         let preset = preset_pool.get_preset(entry.preset_id);
                         if let Ok(preset) = preset {
                             return preset.value(
-                                fixture,
+                                fixture_path,
                                 attribute,
                                 timing_handler,
                                 preset_state.as_ref(),

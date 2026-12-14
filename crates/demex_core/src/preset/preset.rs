@@ -8,7 +8,7 @@ use crate::{
     color::color_space::RgbValue,
     effect::{Keyframe, KeyframeCurve, KeyframeEffect, KeyframeEffectRuntime},
     event::DemexEvent,
-    fixture::{Fixture, FixturePath, Patch},
+    fixture::{FixturePath, Patch},
     gdtf::Attribute,
     implement_set_property,
     preset::FixturePresetId,
@@ -211,7 +211,7 @@ impl FixturePreset {
 
     pub fn value(
         &self,
-        fixture: &Fixture,
+        fixture_path: &FixturePath,
         attribute: &Attribute,
         timing_handler: &TimingHandler,
         state: Option<&AttributeValuePresetState>,
@@ -229,17 +229,17 @@ impl FixturePreset {
 
         let val = match &self.data {
             FixturePresetData::Default { data } => data
-                .get(&fixture.path)
+                .get(fixture_path)
                 .and_then(|values| values.get(attribute).cloned())
                 .map(AttributeValue::Discrete),
             FixturePresetData::KeyframeEffect { runtime } => {
                 let fixture_offset = state
-                    .and_then(|state| state.selection().offset(&fixture.path))
+                    .and_then(|state| state.selection().offset(fixture_path))
                     .unwrap_or_default();
 
                 if let Some(started) = state.and_then(|s| s.started()) {
                     runtime.get_attribute_value_with_started(
-                        &fixture.path,
+                        fixture_path,
                         attribute,
                         fixture_offset,
                         timing_handler,
