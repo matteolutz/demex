@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::{fixture::FixturePath, gdtf::Attribute, sequence::Sequence};
 
@@ -7,12 +7,25 @@ use crate::{fixture::FixturePath, gdtf::Attribute, sequence::Sequence};
 /// This is built lazily when a sequence is being advanced
 #[derive(Default)]
 pub struct FixtureTrackingTable {
-    table: HashMap<FixturePath, HashMap<Attribute, Vec<usize>>>,
+    table: BTreeMap<FixturePath, BTreeMap<Attribute, Vec<usize>>>,
 
     /// The last cue index that was current when the tracking table was built
     /// This is used to determine how much of the tracking table needs to be rebuilt
     /// when advancing the sequence
     last_current_cue_idx: Option<usize>,
+}
+
+impl FixtureTrackingTable {
+    pub fn cues_for(
+        &self,
+        fixture_path: &FixturePath,
+        attribute: &Attribute,
+    ) -> Option<impl Iterator<Item = usize> + '_> {
+        self.table
+            .get(fixture_path)
+            .and_then(|v| v.get(attribute))
+            .map(|v| v.iter().copied())
+    }
 }
 
 impl FixtureTrackingTable {
@@ -30,7 +43,7 @@ impl FixtureTrackingTable {
     /// Handle the insertion of a new cue at the given index
     /// If the table currently contains cues at or after the given index,
     /// the table will be rebuilt from the given index to the last current cue index
-    fn handle_cue_insert(&mut self, cue_idx: usize, seq: &Sequence) {
+    pub fn handle_cue_insert(&mut self, cue_idx: usize, seq: &Sequence) {
         let Some(current_cue_idx) = self.last_current_cue_idx else {
             return;
         };
@@ -41,6 +54,26 @@ impl FixtureTrackingTable {
 
         self.remove_cues(cue_idx, current_cue_idx);
         self.build_from(cue_idx, current_cue_idx, seq);
+    }
+
+    /// Handle cues that have faded to 100%.
+    /// This means, that any attribute values beneath this cue in the stack
+    /// don't contribute to the final mixed value anymore and thus can be removed
+    /// from the tracking.
+    pub fn handle_done_cues(&mut self, done_cues: impl Iterator<Item = usize>) {
+        for cue_idx in done_cues {
+            for attribute_values in self.table.values_mut() {
+                for values in attribute_values.values_mut() {
+                    let Some(cue_pos) = values.iter().position(|&i| i == cue_idx) else {
+                        continue;
+                    };
+
+                    // the cue is faded up to 100%, so every
+                    // value below it is not needed
+                    values.drain(0..cue_pos);
+                }
+            }
+        }
     }
 
     /// Remove all cues from the tracking table that are in the range [from_cue_idx, to_cue_idx]
