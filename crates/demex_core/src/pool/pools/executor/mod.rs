@@ -2,8 +2,7 @@ use std::collections::HashMap;
 
 use crate::{
     PresetPool,
-    executor::{Executor, ExecutorFaderFunction, StompSource},
-    sequence::runtime::SequenceRuntime,
+    executor::{Executor, ExecutorFaderFunction, ExecutorRuntime, StompSource},
     timing::TimingHandler,
 };
 use serde::{Deserialize, Serialize};
@@ -34,7 +33,7 @@ impl ExecutorPool {
         !(self
             .executors
             .iter()
-            .any(|(_, executor)| sequence_id == executor.runtime().sequence_id()))
+            .any(|(_, executor)| sequence_id == executor.runtime().sequence_id))
     }
 
     pub fn last_stomp_source(&self) -> Option<StompSource> {
@@ -58,7 +57,7 @@ impl ExecutorPool {
             id,
             Executor::new(
                 id,
-                SequenceRuntime::new(sequence_id),
+                ExecutorRuntime::new(sequence_id),
                 ExecutorFaderFunction::default(),
             ),
         );
@@ -79,7 +78,7 @@ impl ExecutorPool {
     ) -> impl Iterator<Item = &'a Executor> {
         self.executors
             .values()
-            .filter(move |exec| exec.runtime().sequence_id() == sequence_id)
+            .filter(move |exec| exec.runtime().sequence_id == sequence_id)
     }
 
     pub fn executor_mut(&mut self, id: u32) -> Result<&mut Executor, ExecutorPoolError> {
@@ -115,8 +114,10 @@ impl ExecutorPool {
         preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
     ) {
+        let now = std::time::Instant::now();
+
         for executor in self.executors.values_mut() {
-            executor.update(ctx, patch, pipeline, preset_pool, timing_handler)
+            executor.update(ctx, patch, pipeline, preset_pool, timing_handler, now)
         }
     }
 
@@ -137,7 +138,7 @@ impl ExecutorPool {
             to_id: id,
         });
 
-        let sequence_id = executor.runtime().sequence_id();
+        let sequence_id = executor.runtime().sequence_id;
         if self.sequence_deleteable(sequence_id) {
             preset_pool
                 .delete_sequence(ctx, sequence_id)
@@ -151,8 +152,12 @@ impl ExecutorPool {
         self.executors.keys().max().unwrap_or(&0) + 1
     }
 
-    pub fn executor_cue_out(&mut self, id: u32, time_offset: f32) -> Result<(), ExecutorPoolError> {
-        self.executor_mut(id)?.cue_out(time_offset);
+    pub fn executor_go_to_out(
+        &mut self,
+        id: u32,
+        at: std::time::Instant,
+    ) -> Result<(), ExecutorPoolError> {
+        self.executor_mut(id)?.go_to_out(at);
         Ok(())
     }
 
@@ -173,10 +178,9 @@ impl ExecutorPool {
         id: u32,
         pipeline: &mut Pipeline,
         preset_pool: &PresetPool,
-        time_offset: f32,
+        at: std::time::Instant,
     ) -> Result<(), ExecutorPoolError> {
-        self.executor_mut(id)?
-            .go(ctx, pipeline, preset_pool, time_offset);
+        self.executor_mut(id)?.go(ctx, pipeline, preset_pool, at);
         Ok(())
     }
 
@@ -186,10 +190,9 @@ impl ExecutorPool {
         id: u32,
         pipeline: &mut Pipeline,
         preset_pool: &PresetPool,
-        time_offset: f32,
+        at: std::time::Instant,
     ) -> Result<(), ExecutorPoolError> {
-        self.executor_mut(id)?
-            .start(ctx, pipeline, preset_pool, time_offset);
+        self.executor_mut(id)?.start(ctx, pipeline, preset_pool, at);
         Ok(())
     }
 

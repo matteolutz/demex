@@ -125,7 +125,8 @@ impl SequenceEditorPanel {
                             match event {
                                 DemexExecutorUpdateEvent::CueActivate(cue_ix, at) => {
                                     this.table_state.update(cx, |state, cx| {
-                                        state.delegate_mut().cue_activated(*cue_ix, *at);
+                                        // TODO
+                                        // state.delegate_mut().cue_activated(*cue_ix, *at);
                                         cx.notify();
                                         // state.refresh(cx);
                                     });
@@ -133,7 +134,8 @@ impl SequenceEditorPanel {
                                 }
                                 DemexExecutorUpdateEvent::CueDeactivate(cue_ix) => {
                                     this.table_state.update(cx, |state, cx| {
-                                        state.delegate_mut().cue_deactivated(cue_ix);
+                                        // TODO
+                                        // state.delegate_mut().cue_deactivated(cue_ix);
                                         cx.notify();
                                     });
                                 }

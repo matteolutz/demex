@@ -350,7 +350,7 @@ impl Action {
                     *fader_value,
                     args.pipeline,
                     args.preset_pool,
-                    args.issued_at.elapsed().as_secs_f32(),
+                    args.issued_at,
                 );
 
                 Ok(ActionRunResult::Default)

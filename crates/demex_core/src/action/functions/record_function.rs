@@ -174,7 +174,7 @@ impl FunctionDelegate for RecordSequenceCueShorthandArgs {
                         args.preset_pool,
                         args.pipeline,
                         args.fixture_selector_context,
-                        executor.runtime().sequence_id(),
+                        executor.runtime().sequence_id,
                         self.cue_idx,
                         self.attribute_selector.clone(),
                         &self.fixture_selector,

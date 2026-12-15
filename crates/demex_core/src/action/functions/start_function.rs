@@ -17,7 +17,7 @@ impl FunctionDelegate for ExecutorStartArgs {
                 self.executor_id,
                 args.pipeline,
                 args.preset_pool,
-                args.issued_at.elapsed().as_secs_f32(),
+                args.issued_at,
             )
             .map_err(ActionRunError::ExecutorPoolError)
             .map(|_| ActionRunResult::Default)

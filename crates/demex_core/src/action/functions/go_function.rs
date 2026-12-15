@@ -17,7 +17,7 @@ impl FunctionDelegate for ExecutorGoArgs {
                 self.executor_id,
                 args.pipeline,
                 args.preset_pool,
-                args.issued_at.elapsed().as_secs_f32(),
+                args.issued_at,
             )
             .map_err(ActionRunError::ExecutorPoolError)
             .map(|_| ActionRunResult::Default)
@@ -32,7 +32,7 @@ pub struct ExecutorGoOutArgs {
 impl FunctionDelegate for ExecutorGoOutArgs {
     fn run(&self, args: ActionRunArgs) -> Result<ActionRunResult, ActionRunError> {
         args.executor_pool
-            .executor_cue_out(self.executor_id, args.issued_at.elapsed().as_secs_f32())
+            .executor_go_to_out(self.executor_id, args.issued_at)
             .map_err(ActionRunError::ExecutorPoolError)
             .map(|_| ActionRunResult::Default)
     }

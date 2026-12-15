@@ -55,6 +55,7 @@ impl CueFadingFunction {
 
 #[derive(
     Debug,
+    Copy,
     Clone,
     PartialEq,
     Serialize,
@@ -78,6 +79,10 @@ pub enum CueTrigger {
 }
 
 impl CueTrigger {
+    pub fn is_manual(&self) -> bool {
+        matches!(self, Self::Manual)
+    }
+
     pub fn to_pretty_string(&self) -> String {
         match self {
             Self::Manual => "Manual".to_string(),

@@ -111,7 +111,7 @@ impl FunctionDelegate for UpdateSequenceCueArgs {
             UpdateSequenceCueArgsId::ExecutorId(id) => args
                 .executor_pool
                 .executor(id)
-                .map(|executor| executor.runtime().sequence_id())
+                .map(|executor| executor.runtime().sequence_id)
                 .map_err(ActionRunError::ExecutorPoolError)?,
         };
 

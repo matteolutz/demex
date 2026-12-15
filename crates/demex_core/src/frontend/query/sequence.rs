@@ -1,7 +1,6 @@
-use std::time;
-
 use crate::{
     FrontendQuery,
+    executor::ActiveCue,
     sequence::{
         cue::CueIdx,
         frontend::{FrontendCue, FrontendSequence},
@@ -15,7 +14,7 @@ pub struct SequenceQuery {
 
 pub struct SequenceQueryResponse {
     pub sequence: FrontendSequence,
-    pub first_executor: Option<(u32, Vec<(CueIdx, time::Instant)>)>,
+    pub first_executor: Option<(u32, Vec<ActiveCue>)>,
 }
 
 impl FrontendQuery for SequenceQuery {
@@ -32,7 +31,7 @@ impl FrontendQuery for SequenceQuery {
                 .executors_for_sequence(self.sequence_id)
                 .next()
                 .map(|exec| {
-                    let active_cues = exec.runtime().current_cue_ids(sequence);
+                    let active_cues = exec.runtime().active_fading_cues().cloned().collect();
                     (exec.id(), active_cues)
                 });
 
@@ -76,7 +75,7 @@ impl FrontendQuery for ExecutorSequenceQuery {
 
     fn respond(self, payload: super::FrontendQueryHandlerPayload) -> Self::Response {
         let executor = payload.show.executor_pool.executor(self.executor_id).ok();
-        let sequence_id = executor.map(|exec| exec.runtime().sequence_id());
+        let sequence_id = executor.map(|exec| exec.runtime().sequence_id);
 
         let frontend_sequence = sequence_id
             .and_then(|id| payload.show.preset_pool.get_sequence(id).ok())

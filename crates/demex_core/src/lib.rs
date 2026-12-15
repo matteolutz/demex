@@ -16,8 +16,9 @@ pub mod timing;
 pub mod utils;
 
 mod executor;
-pub mod preset;
+pub use executor::*;
 
+pub mod preset;
 pub use uuid;
 
 mod pool;

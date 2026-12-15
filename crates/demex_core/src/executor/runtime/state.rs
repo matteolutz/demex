@@ -2,12 +2,26 @@ use crate::{
     AttributeValue, PresetPool,
     fixture::FixturePath,
     gdtf::Attribute,
-    sequence::{
-        Sequence,
-        cue::{Cue, CueTrigger},
-    },
+    sequence::{Sequence, SequenceStopBehavior, cue::CueTrigger},
     timing::TimingHandler,
 };
+
+#[derive(Debug, Default, Copy, Clone, PartialEq, Eq)]
+pub enum ActiveCueState {
+    /// The default state, when the cue
+    /// is activated
+    #[default]
+    Fading,
+
+    /// A flag that is set, once this cue
+    /// has faded to 100%. Calling .clear_done()
+    /// will clear this flag.
+    MarkedDone,
+
+    /// After clearing the `MarkedDone` flag the
+    /// active cue will go into this state
+    Done,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ActiveCue {
@@ -22,12 +36,8 @@ pub struct ActiveCue {
     /// call to `.update()`
     pub fade: f32,
 
-    /// A flag that is set, once this cue
-    /// has faded to 100%. Calling .clear_done()
-    /// will clear this flag.
-    ///
-    /// This is used to remove cues from the tracking
-    pub marked_done: bool,
+    /// The state of this active cue
+    pub state: ActiveCueState,
 }
 
 impl ActiveCue {
@@ -36,7 +46,7 @@ impl ActiveCue {
             cue_idx,
             activated_at,
             fade: 0.0,
-            marked_done: false,
+            state: ActiveCueState::default(),
         }
     }
 
@@ -49,19 +59,25 @@ impl ActiveCue {
             return;
         };
 
+        if self.state != ActiveCueState::Fading {
+            return;
+        }
+
         let cue_delta = self.cue_delta(at);
         self.fade = if cue_delta <= cue.in_delay() {
             // we are still in the in-delay phase
             0.0
         } else {
             // get the delta after the in_delay...
-            let fade_delta = cue_delta - cue.in_delay();
-            // ...and divide it by the in fade time
-            (fade_delta / cue.in_fade()).min(1.0)
+            let fade_delta = (cue_delta - cue.in_delay()).max(0.0);
+            // ...and divide it by the in fade time...
+            let lin_fade = (fade_delta / cue.in_fade()).min(1.0);
+            // ...and apply the fading function
+            cue.fading_function.apply(lin_fade)
         };
 
         if self.fade >= 1.0 {
-            self.marked_done = true;
+            self.state = ActiveCueState::MarkedDone;
         }
     }
 
@@ -71,12 +87,19 @@ impl ActiveCue {
         })
     }
 
+    pub fn is_fading(&self) -> bool {
+        matches!(self.state, ActiveCueState::Fading)
+    }
+
     /// Clear the `marked_done` flag and return, whether
     /// this cue was marked as done
     pub fn clear_done(&mut self) -> bool {
-        let was_done = self.marked_done;
-        self.marked_done = false;
-        was_done
+        if matches!(self.state, ActiveCueState::MarkedDone) {
+            self.state = ActiveCueState::Done;
+            true
+        } else {
+            false
+        }
     }
 
     pub fn attribute_value(
@@ -99,7 +122,70 @@ impl ActiveCue {
     }
 }
 
-#[derive(Default, Clone)]
+pub struct NextCue {
+    /// The idx of the next cue.
+    /// A `None` value means `CueOut`
+    pub cue_idx: Option<usize>,
+
+    /// The trigger of this cue.
+    /// For cues this is just the `cue.trigger`
+    /// For the `CueOut` we decide on this based
+    /// on the `SequenceStopBehavior`
+    pub trigger: CueTrigger,
+}
+
+impl NextCue {
+    fn from_cue_idx(seq: &Sequence, cue_idx: usize) -> Self {
+        if let Some(cue) = seq.cues().get(cue_idx) {
+            Self {
+                cue_idx: Some(cue_idx),
+                trigger: cue.trigger,
+            }
+        } else {
+            // the cue doesn't exist, so we've reached the end
+            // the next cue would be `CueOut`, so we check the stop behviour
+            // to see, if we should fall through to `CueOut` automatically
+            // or manually.
+            Self {
+                cue_idx: None,
+                trigger: if seq.cues().is_empty()
+                    || matches!(seq.stop_behavior, SequenceStopBehavior::AutoStop)
+                {
+                    CueTrigger::Follow
+                } else {
+                    CueTrigger::Manual
+                },
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct CueOutState {
+    activated_at: std::time::Instant,
+    fade: f32,
+}
+
+impl CueOutState {
+    pub fn new(activated_at: std::time::Instant) -> Self {
+        Self {
+            activated_at,
+            fade: 0.0,
+        }
+    }
+
+    pub fn update(&mut self, seq: &Sequence, at: std::time::Instant) {
+        let delta = (at - self.activated_at).as_secs_f32();
+        let lin_fade = (delta / seq.cue_out.fade).clamp(0.0, 1.0);
+        self.fade = seq.cue_out.fading_function.apply(lin_fade);
+    }
+
+    pub fn is_done(&self) -> bool {
+        self.fade >= 1.0
+    }
+}
+
+#[derive(Debug, Default, Clone)]
 pub enum ExecutorState {
     #[default]
     Stopped,
@@ -111,11 +197,9 @@ pub enum ExecutorState {
         /// A cue with idx `0` should also be at position `0` in this vector,
         /// and so on...
         active_cues: Vec<ActiveCue>,
-    },
 
-    CueOut {
-        /// When the cue out started
-        cue_out_started: std::time::Instant,
+        /// When we did a GoTo Out, this will be set to Some(_)
+        cue_out: Option<CueOutState>,
     },
 }
 
@@ -124,24 +208,26 @@ impl ExecutorState {
         matches!(self, Self::Stopped)
     }
 
-    pub fn is_running(&self) -> bool {
-        matches!(self, Self::Running { .. })
-    }
-
     pub fn start(&mut self, at: std::time::Instant) {
         *self = Self::Running {
             active_cues: vec![ActiveCue::new(0, at)],
+            cue_out: None,
         };
+    }
+
+    pub fn stop(&mut self) {
+        *self = Self::Stopped;
     }
 
     pub fn go_to(&mut self, cue_idx: usize, at: std::time::Instant) {
         match self {
-            Self::Stopped | Self::CueOut { .. } => {
+            Self::Stopped => {
                 *self = Self::Running {
-                    active_cues: vec![ActiveCue::new(cue_idx, at)],
+                    active_cues: (0..=cue_idx).map(|idx| ActiveCue::new(idx, at)).collect(),
+                    cue_out: None,
                 };
             }
-            Self::Running { active_cues } => {
+            Self::Running { active_cues, .. } => {
                 // remove all cues that come after or are `cue_idx`
                 active_cues.retain(|c| c.cue_idx < cue_idx);
 
@@ -158,34 +244,70 @@ impl ExecutorState {
         }
     }
 
+    pub fn go_to_out(&mut self, at: std::time::Instant) {
+        let Self::Running { cue_out, .. } = self else {
+            return;
+        };
+
+        *cue_out = Some(CueOutState::new(at));
+    }
+
+    fn go_to_or_out(&mut self, cue_idx: Option<usize>, at: std::time::Instant) {
+        match cue_idx {
+            Some(cue_idx) => self.go_to(cue_idx, at),
+            None => self.go_to_out(at),
+        }
+    }
+
+    pub fn go(&mut self, seq: &Sequence, at: std::time::Instant) {
+        let next_cue = self.next_cue(seq);
+        self.go_to_or_out(next_cue.cue_idx, at);
+    }
+
     pub fn update(&mut self, seq: &Sequence, at: std::time::Instant) {
         match self {
-            Self::Running { active_cues } => {
+            Self::Running {
+                active_cues,
+                cue_out,
+            } => {
                 for a in active_cues.iter_mut() {
                     a.update(seq, at);
                 }
 
-                // check for next cue
-                if let Some((current_cue, next_cue)) = self.current_and_next_cue(seq) {
-                    match next_cue.trigger() {
-                        &CueTrigger::Time(time) if current_cue.cue_delta(at) >= time => {
-                            self.go_to(
-                                current_cue.cue_idx + 1,
-                                current_cue.activated_at + std::time::Duration::from_secs_f32(time),
-                            );
-                        }
-                        CueTrigger::Follow => {
-                            let curr_done_at = current_cue.done_at(seq).unwrap_or(at);
-                            if curr_done_at <= at {
-                                self.go_to(current_cue.cue_idx + 1, curr_done_at);
-                            }
-                        }
-                        _ => {} // no nothing
-                    };
-                };
+                if let Some(cue_out) = cue_out {
+                    cue_out.update(seq, at);
+
+                    if cue_out.is_done() {
+                        *self = Self::Stopped;
+                    }
+                } else {
+                    self.check_for_next_cue(seq, at);
+                }
             }
             _ => {}
         }
+    }
+
+    fn check_for_next_cue(&mut self, seq: &Sequence, at: std::time::Instant) {
+        let Some((current_cue, next_cue)) = self.current_and_next_cue(seq) else {
+            return;
+        };
+
+        match next_cue.trigger {
+            CueTrigger::Time(time) if current_cue.cue_delta(at) >= time => {
+                self.go_to_or_out(
+                    next_cue.cue_idx,
+                    current_cue.activated_at + std::time::Duration::from_secs_f32(time),
+                );
+            }
+            CueTrigger::Follow => {
+                let curr_done_at = current_cue.done_at(seq).unwrap_or(at);
+                if curr_done_at <= at {
+                    self.go_to_or_out(next_cue.cue_idx, curr_done_at);
+                }
+            }
+            _ => {} // no nothing
+        };
     }
 
     /// Returns an iterator over all cues, that set were flagged `marked_done`
@@ -209,7 +331,7 @@ impl ExecutorState {
     /// thus invalidting the cue indices of all cues after it. This function will update
     /// the active cue indices accordingly.
     pub fn handle_cue_insert(&mut self, cue_idx: usize, at: std::time::Instant) {
-        let Self::Running { active_cues } = self else {
+        let Self::Running { active_cues, .. } = self else {
             return;
         };
 
@@ -231,33 +353,46 @@ impl ExecutorState {
 
     fn active_cues_mut(&mut self) -> Option<&mut [ActiveCue]> {
         match self {
-            Self::Running { active_cues } => Some(active_cues),
+            Self::Running { active_cues, .. } => Some(active_cues),
             _ => None,
         }
     }
 
     pub fn active_cues(&self) -> Option<&[ActiveCue]> {
         match self {
-            Self::Running { active_cues } => Some(active_cues),
+            Self::Running { active_cues, .. } => Some(active_cues),
             _ => None,
         }
     }
 
     pub fn current_cue(&self) -> Option<&ActiveCue> {
         match self {
-            Self::Running { active_cues } => active_cues.last(),
+            Self::Running { active_cues, .. } => active_cues.last(),
             _ => None,
+        }
+    }
+
+    pub fn next_cue(&self, seq: &Sequence) -> NextCue {
+        let Some(current_cue) = self.active_cues().and_then(|a| a.last()) else {
+            return NextCue::from_cue_idx(seq, 0);
+        };
+
+        match seq.stop_behavior {
+            SequenceStopBehavior::Restart => {
+                NextCue::from_cue_idx(seq, (current_cue.cue_idx + 1) % seq.cues().len())
+            }
+            _ => NextCue::from_cue_idx(seq, current_cue.cue_idx + 1),
         }
     }
 
     pub fn current_and_next_cue<'a, 'b>(
         &'a self,
         seq: &'b Sequence,
-    ) -> Option<(&'a ActiveCue, &'b Cue)> {
+    ) -> Option<(&'a ActiveCue, NextCue)> {
         match self {
-            Self::Running { active_cues } => active_cues.last().and_then(|curr| {
-                let next_cue = seq.cues().get(curr.cue_idx + 1)?;
-                Some((curr, next_cue))
+            Self::Running { active_cues, .. } => active_cues.last().map(|curr| {
+                let next_cue = self.next_cue(seq);
+                (curr, next_cue)
             }),
             _ => None,
         }
@@ -265,6 +400,15 @@ impl ExecutorState {
 
     pub fn active_cue(&self, cue_idx: usize) -> Option<&ActiveCue> {
         self.active_cues()?.get(cue_idx)
+    }
+
+    /// When we are in the state `CueOut`, we return the fade of the CueOut
+    /// Otherwise None
+    pub fn cue_out_fade(&self) -> Option<f32> {
+        match self {
+            Self::Running { cue_out, .. } => cue_out.as_ref().map(|c| c.fade),
+            _ => None,
+        }
     }
 }
 
@@ -292,7 +436,7 @@ mod tests {
         for _ in 0..2 {
             s.start(now);
             assert!(matches!(s,
-                ExecutorState::Running { ref active_cues }
+                ExecutorState::Running { ref active_cues, .. }
                 if active_cues.len() == 1
                 && active_cues.first().unwrap() == &ActiveCue::new(0, now)))
         }

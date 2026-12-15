@@ -17,8 +17,6 @@ edition = "2024"
 demex_dmx = { path = "./crates/demex_dmx" }
 demex_headless = { path = "./crates/demex_headless" }
 demex_core = { path = "./crates/demex_core" }
-demex_gpui = { path = "./crates/demex_gpui" }
-demex = { path = "./crates/demex" }
 
 tree-sitter-demex = { path = "./crates/tree-sitter-demex" }
 
@@ -36,8 +34,6 @@ lazy_static = "1.5.0"
 log = "0.4.26"
 midir = { version = "0.10.1", features = ["winrt"] }
 parking_lot = { features = ["deadlock_detection"], version = "0.12.3" }
-rand = "0.8.5"
-ref-map = "0.1.3"
 regex = "1.11.1"
 
 serialport = { version = "4.8.1", features = ["serde"] }

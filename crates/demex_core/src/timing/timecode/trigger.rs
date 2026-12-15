@@ -34,7 +34,8 @@ impl TimecodeTrigger {
         _preset_pool: &PresetPool,
         executor_pool: &mut ExecutorPool,
     ) {
-        let seconds_offset = (trigger_millis - self.millis) as f32 / 1000.0;
+        let at = std::time::Instant::now()
+            - std::time::Duration::from_millis(trigger_millis - self.millis);
 
         match self.trigger_type {
             TimecodeTriggerType::ExecutorGo(executor_id) => {
@@ -43,11 +44,11 @@ impl TimecodeTrigger {
                     executor_id,
                     todo!("&mut Pipeline would be needed here"),
                     _preset_pool,
-                    seconds_offset,
+                    at,
                 );
             }
             TimecodeTriggerType::ExecutorCueOut(executor_id) => {
-                let _ = executor_pool.executor_cue_out(executor_id, seconds_offset);
+                let _ = executor_pool.executor_go_to_out(executor_id, at);
             }
         }
     }

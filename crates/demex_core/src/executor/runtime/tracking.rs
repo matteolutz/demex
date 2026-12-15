@@ -5,7 +5,7 @@ use crate::{fixture::FixturePath, gdtf::Attribute, sequence::Sequence};
 /// A cue-idx lookup table for each fixture and attribute in a sequence.
 /// This is used to track which cues currently affect which fixture attributes
 /// This is built lazily when a sequence is being advanced
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct FixtureTrackingTable {
     table: BTreeMap<FixturePath, BTreeMap<Attribute, Vec<usize>>>,
 
@@ -29,11 +29,18 @@ impl FixtureTrackingTable {
 }
 
 impl FixtureTrackingTable {
+    pub fn clear(&mut self) {
+        self.table.clear();
+        self.last_current_cue_idx = None;
+    }
+
     pub fn rebuild(&mut self, current_cue_idx: usize, seq: &Sequence) {
         match self.last_current_cue_idx {
             Some(l) if l == current_cue_idx => {} // do nothing
+
             Some(l) if l > current_cue_idx => self.remove_cues(current_cue_idx + 1, l),
             Some(l) => self.build_from(l + 1, current_cue_idx, seq),
+
             None => self.build_from(0, current_cue_idx, seq),
         };
 
@@ -95,7 +102,8 @@ impl FixtureTrackingTable {
             for (&fixture_path, values) in cue.values() {
                 let fixture_tracking = self.table.entry(fixture_path).or_default();
                 for &attribute in values.keys() {
-                    fixture_tracking.entry(attribute).or_default().push(cue_idx);
+                    let cues = fixture_tracking.entry(attribute).or_default();
+                    cues.push(cue_idx);
                 }
             }
         }

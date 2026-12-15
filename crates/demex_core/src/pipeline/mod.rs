@@ -147,15 +147,7 @@ impl Pipeline {
             let state = self.fixture_mut(&fpath)?;
             let fixture = patch.fixture(&fpath)?;
 
-            _ = state
-                .set_programmer_values(fixture, attr_values, issued_at)
-                .inspect_err(|err| {
-                    log::warn!(
-                        "Failed to set programmer values for fixture {}: {}",
-                        fpath,
-                        err
-                    )
-                });
+            _ = state.set_programmer_values(fixture, attr_values, issued_at);
         }
 
         Ok(())

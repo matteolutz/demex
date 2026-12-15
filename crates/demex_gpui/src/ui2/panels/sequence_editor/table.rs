@@ -1,11 +1,7 @@
-use std::{
-    collections::HashMap,
-    rc::Rc,
-    time::{self, Duration},
-};
+use std::{collections::HashMap, rc::Rc, time::Duration};
 
 use demex_core::{
-    Action, Object, PoolType,
+    Action, ActiveCue, Object, PoolType,
     functions::set_function::ObjectSetPropertyArgs,
     sequence::{
         cue::{CueFadingFunction, CueIdx, CueOut, CueProperty},
@@ -56,7 +52,7 @@ impl SequenceEditorTableData {
 pub struct SequenceEditorTable {
     data: Option<SequenceEditorTableData>,
 
-    active_cues: HashMap<CueIdx, time::Instant>,
+    active_cues: HashMap<usize, ActiveCue>,
 
     next_render: Option<Task<()>>,
 
@@ -89,19 +85,19 @@ impl SequenceEditorTable {
         self.active_cues.clear();
     }
 
-    pub fn update_active_cues(&mut self, active_cues: Option<Vec<(CueIdx, time::Instant)>>) {
+    pub fn update_active_cues(&mut self, active_cues: Option<Vec<ActiveCue>>) {
         if let Some(active_cues) = active_cues {
-            self.active_cues = active_cues.into_iter().collect();
+            self.active_cues = active_cues.into_iter().map(|a| (a.cue_idx, a)).collect();
         } else {
             self.active_cues.clear();
         }
     }
 
-    pub fn cue_activated(&mut self, cue_idx: CueIdx, at: time::Instant) {
-        self.active_cues.insert(cue_idx, at);
+    pub fn cue_activated(&mut self, cue: ActiveCue) {
+        self.active_cues.insert(cue.cue_idx, cue);
     }
 
-    pub fn cue_deactivated(&mut self, cue_idx: &CueIdx) {
+    pub fn cue_deactivated(&mut self, cue_idx: usize) {
         self.active_cues.remove(&cue_idx);
     }
 
@@ -197,11 +193,8 @@ impl TableDelegate for SequenceEditorTable {
 
         let cue = &data.cues[row_ix];
 
-        let activated_at = self.active_cues.get(&cue.cue_idx);
-        let current_fade = activated_at
-            .map(|activated| (activated.elapsed().as_secs_f32() - cue.in_delay) / cue.in_fade)
-            .map(|fade| fade.clamp(0.0, 1.0))
-            .unwrap_or(0.0);
+        let active = self.active_cues.get(&row_ix);
+        let current_fade = active.map(|a| a.fade).unwrap_or(0.0);
 
         let sequence_id = data.sequence_id;
         let cue_idx = cue.cue_idx;

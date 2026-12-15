@@ -570,7 +570,7 @@ impl ObjectDelegate for Object {
                 .executor(executor_id)
                 .map_err(ActionRunError::ExecutorPoolError)
                 .and_then(|executor| {
-                    let sequence_id = executor.runtime().sequence_id();
+                    let sequence_id = executor.runtime().sequence_id;
 
                     preset_pool
                         .get_sequence(sequence_id)
@@ -627,7 +627,7 @@ impl ObjectDelegate for Object {
                 .executor(executor_id)
                 .map_err(ActionRunError::ExecutorPoolError)
                 .and_then(|executor| {
-                    let sequence_id = executor.runtime().sequence_id();
+                    let sequence_id = executor.runtime().sequence_id;
 
                     preset_pool
                         .get_sequence_mut(sequence_id)
@@ -687,7 +687,7 @@ impl ObjectDelegate for Object {
                 .executor(executor_id)
                 .map_err(ActionRunError::ExecutorPoolError)
                 .and_then(|executor| {
-                    let sequence_id = executor.runtime().sequence_id();
+                    let sequence_id = executor.runtime().sequence_id;
 
                     preset_pool
                         .get_sequence_mut(sequence_id)

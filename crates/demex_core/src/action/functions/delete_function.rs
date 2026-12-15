@@ -87,7 +87,7 @@ impl FunctionDelegate for DeleteArgs {
                 let sequence_id = args
                     .executor_pool
                     .executor(*executor_id_from)
-                    .map(|executor| executor.runtime().sequence_id())
+                    .map(|executor| executor.runtime().sequence_id)
                     .map_err(ActionRunError::ExecutorPoolError)?;
 
                 args.preset_pool

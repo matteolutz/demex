@@ -250,7 +250,15 @@ impl FixtureState {
         V: Into<AttributeValue>,
     {
         for (attribute, value) in values {
-            self.set_programmer_value(fixture, &attribute, value.into(), issued_at)?;
+            _ = self
+                .set_programmer_value(fixture, &attribute, value.into(), issued_at)
+                .inspect_err(|err| {
+                    log::warn!(
+                        "Failed to set programmer values for attribute {}: {}",
+                        attribute,
+                        err
+                    )
+                });
         }
 
         Ok(())
@@ -266,7 +274,7 @@ impl FixtureState {
         // find the channel function
         let channel_function = fixture
             .channel_function(attribute)
-            .ok_or(FixtureError::GdtfAttributeNotFound(*attribute))?;
+            .ok_or_else(|| FixtureError::GdtfAttributeNotFound(*attribute))?;
 
         // get the programmer value
         let programmer_value = self

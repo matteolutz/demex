@@ -1,18 +1,23 @@
 use crate::{
-    AttributeValue, PresetPool, fixture::FixturePath, gdtf::Attribute, sequence::cue::CueIdx,
+    AttributeValue, PresetPool,
+    fixture::FixturePath,
+    gdtf::Attribute,
+    sequence::{Sequence, cue::CueIdx},
     timing::TimingHandler,
 };
 
 mod tracking;
+use itertools::{Itertools, Position};
 use tracking::FixtureTrackingTable;
 
 mod state;
+pub use state::ActiveCue;
 use state::ExecutorState;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ExecutorRuntime {
     /// Id of the sequence that this runtime is for
-    sequence_id: u32,
+    pub(crate) sequence_id: u32,
 
     /// The tracking table for the sequence
     #[serde(skip)]
@@ -24,8 +29,38 @@ pub struct ExecutorRuntime {
 }
 
 impl ExecutorRuntime {
-    pub fn start(&mut self, at: std::time::Instant) {
+    pub fn new(sequence_id: u32) -> Self {
+        Self {
+            sequence_id,
+            tracking: FixtureTrackingTable::default(),
+            state: ExecutorState::default(),
+        }
+    }
+}
+
+impl ExecutorRuntime {
+    pub fn is_active(&self) -> bool {
+        !self.state.is_stopped()
+    }
+
+    fn rebuild_tracking(&mut self, seq: &Sequence) {
+        if let Some(current_cue) = self.state.current_cue() {
+            self.tracking.rebuild(current_cue.cue_idx, seq);
+        }
+    }
+
+    pub fn start(&mut self, preset_pool: &PresetPool, at: std::time::Instant) {
+        let Some(seq) = preset_pool.get_sequence(self.sequence_id).ok() else {
+            return;
+        };
+
         self.state.start(at);
+        self.rebuild_tracking(seq);
+    }
+
+    pub fn stop(&mut self) {
+        self.state.stop();
+        self.tracking.clear();
     }
 
     pub fn go_to(&mut self, cue_idx: CueIdx, preset_pool: &PresetPool, at: std::time::Instant) {
@@ -38,7 +73,20 @@ impl ExecutorRuntime {
         };
 
         self.state.go_to(current_cue_idx, at);
-        self.tracking.rebuild(current_cue_idx, seq);
+        self.rebuild_tracking(seq);
+    }
+
+    pub fn go(&mut self, preset_pool: &PresetPool, at: std::time::Instant) {
+        let Ok(seq) = preset_pool.get_sequence(self.sequence_id) else {
+            return;
+        };
+
+        self.state.go(seq, at);
+        self.rebuild_tracking(seq);
+    }
+
+    pub fn go_to_out(&mut self, at: std::time::Instant) {
+        self.state.go_to_out(at);
     }
 
     pub fn update(&mut self, preset_pool: &PresetPool, at: std::time::Instant) {
@@ -48,6 +96,9 @@ impl ExecutorRuntime {
 
         self.state.update(seq, at);
         self.tracking.handle_done_cues(self.state.clear_done_cues());
+
+        // if the cached cue_idx in the tracking table hasn't changed, we won't rebuild the table
+        self.rebuild_tracking(seq);
     }
 
     pub fn attribute_value(
@@ -57,13 +108,11 @@ impl ExecutorRuntime {
         preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
     ) -> Option<AttributeValue> {
-        let seq = preset_pool.get_sequence(self.sequence_id).ok()?;
-
-        // TODO: check for cue out
-
-        if !self.state.is_running() {
+        if self.state.is_stopped() {
             return None;
         }
+
+        let seq = preset_pool.get_sequence(self.sequence_id).ok()?;
 
         let cues = self.tracking.cues_for(fixture_path, attribute)?;
 
@@ -86,6 +135,27 @@ impl ExecutorRuntime {
             value = value.mix(cue_value, active_cue.fade);
         }
 
+        // if we are in CueOut, fade into a `Home` value for each
+        // attribute
+        if let Some(cue_out_fade) = self.state.cue_out_fade() {
+            value = value.mix(AttributeValue::default(), cue_out_fade);
+        }
+
         Some(value)
+    }
+
+    pub fn active_fading_cues(&self) -> impl Iterator<Item = &ActiveCue> + '_ {
+        self.state
+            .active_cues()
+            .map(|cues| {
+                cues.into_iter()
+                    .with_position()
+                    .filter(|(pos, a)| {
+                        matches!(pos, Position::Last | Position::Only) || a.is_fading()
+                    })
+                    .map(|(_, a)| a)
+            })
+            .into_iter()
+            .flatten()
     }
 }

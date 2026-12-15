@@ -21,7 +21,6 @@ use crate::{
         AttributeValuePriority, AttributeValueSource, AttributeValueSourceVariant, Pipeline,
     },
     pool::{PoolItem, PoolItemName, PoolType},
-    sequence::runtime::SequenceRuntime,
     timing::TimingHandler,
 };
 
@@ -37,12 +36,12 @@ pub struct Executor {
     #[serde(default, skip_serializing)]
     value: f32,
 
-    runtime: SequenceRuntime,
+    runtime: ExecutorRuntime,
     fader_function: ExecutorFaderFunction,
 }
 
 impl Executor {
-    pub fn new(id: u32, runtime: SequenceRuntime, function: ExecutorFaderFunction) -> Self {
+    pub fn new(id: u32, runtime: ExecutorRuntime, function: ExecutorFaderFunction) -> Self {
         Self {
             id,
             runtime,
@@ -63,7 +62,7 @@ impl Executor {
 
     pub fn display_name(&self, preset_pool: &PresetPool) -> String {
         let sequence_name = preset_pool
-            .get_sequence(self.runtime.sequence_id())
+            .get_sequence(self.runtime.sequence_id)
             .map(|seq| seq.name());
         sequence_name.unwrap_or("[Deleted Sequence]").to_string()
     }
@@ -72,11 +71,11 @@ impl Executor {
         self.priority
     }
 
-    pub fn runtime(&self) -> &SequenceRuntime {
+    pub fn runtime(&self) -> &ExecutorRuntime {
         &self.runtime
     }
 
-    pub fn runtime_mut(&mut self) -> &mut SequenceRuntime {
+    pub fn runtime_mut(&mut self) -> &mut ExecutorRuntime {
         &mut self.runtime
     }
 
@@ -97,23 +96,23 @@ impl Executor {
         ctx: &mut UpdateCtx,
         pipeline: &mut Pipeline,
         preset_pool: &PresetPool,
-        time_offset: f32,
+        at: std::time::Instant,
     ) {
         if !self.is_active() {
-            self.start(ctx, pipeline, preset_pool, time_offset);
+            self.start(ctx, pipeline, preset_pool, at);
             return;
         }
 
-        let (should_stop, events) = self.runtime.next_cue(preset_pool, time_offset);
-        if let Some(events) = events {
-            ctx.emit_all_executor(events, self.id);
-        }
+        self.runtime.go(preset_pool, at);
+        // if let Some(events) = events {
+        //     ctx.emit_all_executor(events, self.id);
+        // }
 
-        if should_stop {
-            self.stop(ctx, pipeline, preset_pool);
-            return;
-        }
-
+        //         if should_stop {
+        //             self.stop(ctx, pipeline, preset_pool);
+        //             return;
+        //         }
+        //
         ctx.emit(DemexEvent::ExecutorGo(self.id))
     }
 
@@ -131,7 +130,7 @@ impl Executor {
         value: f32,
         pipeline: &mut Pipeline,
         preset_pool: &PresetPool,
-        time_offset: f32,
+        at: std::time::Instant,
     ) {
         if value == 0.0 {
             self.stop(ctx, pipeline, preset_pool);
@@ -139,7 +138,7 @@ impl Executor {
         }
 
         if !self.is_active() {
-            self.start(ctx, pipeline, preset_pool, time_offset);
+            self.start(ctx, pipeline, preset_pool, at);
             return; // this will set the fader value to 1.0
         }
 
@@ -147,12 +146,12 @@ impl Executor {
     }
 
     pub fn is_active(&self) -> bool {
-        self.runtime.is_started()
+        self.runtime.is_active()
     }
 
     pub fn fixtures(&self, preset_pool: &PresetPool) -> HashSet<FixturePath> {
         preset_pool
-            .get_sequence(self.runtime.sequence_id())
+            .get_sequence(self.runtime.sequence_id)
             .ok()
             .map(|s| s.affected_fixtures(preset_pool))
             .unwrap_or_default()
@@ -163,10 +162,10 @@ impl Executor {
         ctx: &mut UpdateCtx,
         pipeline: &mut Pipeline,
         preset_pool: &PresetPool,
-        time_offset: f32,
+        at: std::time::Instant,
     ) {
         self.set_fader_value(ctx, 1.0);
-        let event = self.runtime.start(time_offset, preset_pool);
+        self.runtime.start(preset_pool, at);
 
         // self.started_at = Some(time::Instant::now() - time::Duration::from_secs_f32(time_offset));
 
@@ -177,13 +176,13 @@ impl Executor {
         }
 
         ctx.emit(DemexEvent::ExecutorGo(self.id));
-        if let Some(event) = event {
-            ctx.emit_executor(event, self.id);
-        }
+        // if let Some(event) = event {
+        //     ctx.emit_executor(event, self.id);
+        // }
     }
 
-    pub fn cue_out(&mut self, time_offset: f32) {
-        self.runtime.cue_out(time_offset);
+    pub fn go_to_out(&mut self, at: std::time::Instant) {
+        self.runtime.go_to_out(at);
     }
 
     pub fn stop(&mut self, ctx: &mut UpdateCtx, pipeline: &mut Pipeline, preset_pool: &PresetPool) {
@@ -206,7 +205,7 @@ impl Executor {
         fixture_path: &FixturePath,
         attribute: &Attribute,
         preset_pool: &PresetPool,
-        _timing_handler: &TimingHandler,
+        timing_handler: &TimingHandler,
     ) -> Result<FadedAttributeValue, FixtureError> {
         if !self.is_active() {
             return Err(FixtureError::GdtfAttributeValueNotFound(*attribute));
@@ -223,7 +222,8 @@ impl Executor {
         };
 
         self.runtime
-            .attribute_value(fixture_path, attribute, preset_pool)
+            .attribute_value(fixture_path, attribute, preset_pool, timing_handler)
+            .map(|val| FadedAttributeValue::new(val, 1.0)) // TODO: return faded value
             .map(|value| match &self.fader_function {
                 ExecutorFaderFunction::FadeAll => value.multiply(self.value),
                 ExecutorFaderFunction::Intensity => {
@@ -250,30 +250,32 @@ impl Executor {
 
     pub fn update(
         &mut self,
-        ctx: &mut UpdateCtx,
-        patch: &Patch,
-        pipeline: &mut Pipeline,
+        _ctx: &mut UpdateCtx,
+        _patch: &Patch,
+        _pipeline: &mut Pipeline,
         preset_pool: &PresetPool,
-        timing_handler: &TimingHandler,
+        _timing_handler: &TimingHandler,
+        at: std::time::Instant,
     ) {
-        let (should_stop, events) = self.runtime.update(
-            if self.fader_function == ExecutorFaderFunction::Speed {
-                self.value
-            } else {
-                1.0
-            },
-            patch,
-            preset_pool,
-            timing_handler,
-        );
-
-        if let Some(events) = events {
-            ctx.emit_all_executor(events, self.id);
-        }
-
-        if should_stop {
-            self.stop(ctx, pipeline, preset_pool);
-        }
+        //         let (should_stop, events) = self.runtime.update(
+        //             if self.fader_function == ExecutorFaderFunction::Speed {
+        //                 self.value
+        //             } else {
+        //                 1.0
+        //             },
+        //             patch,
+        //             preset_pool,
+        //             timing_handler,
+        //         );
+        //
+        //         if let Some(events) = events {
+        //             ctx.emit_all_executor(events, self.id);
+        //         }
+        //
+        //         if should_stop {
+        //             self.stop(ctx, pipeline, preset_pool);
+        //         }
+        self.runtime.update(preset_pool, at);
     }
 }
 
@@ -296,7 +298,7 @@ impl From<&Executor> for PoolItem {
     fn from(value: &Executor) -> Self {
         PoolItem {
             id: value.id,
-            name: PoolItemName::reference(PoolType::Sequence, value.runtime.sequence_id()),
+            name: PoolItemName::reference(PoolType::Sequence, value.runtime.sequence_id),
             colors: None,
             flags: 0,
         }
