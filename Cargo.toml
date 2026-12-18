@@ -1,12 +1,14 @@
 [workspace]
 members = [
-    "crates/demex_dmx",
-    "crates/demex_headless",
-    "crates/demex_core",
-    "crates/demex",
-    "crates/demex_gpui",
-    "crates/tree-sitter-demex"
-    ]
+    "crates/dmx",
+    "crates/headless",
+    "crates/core",
+
+    "crates/tree-sitter-demex",
+
+    "crates/cli",
+    "crates/app"
+]
 resolver = "2"
 
 [workspace.package]
@@ -14,9 +16,9 @@ version = "0.2.0"
 edition = "2024"
 
 [workspace.dependencies]
-demex_dmx = { path = "./crates/demex_dmx" }
-demex_headless = { path = "./crates/demex_headless" }
-demex_core = { path = "./crates/demex_core" }
+demex_dmx = { path = "./crates/dmx" }
+demex_headless = { path = "./crates/headless" }
+demex_core = { path = "./crates/core" }
 
 tree-sitter-demex = { path = "./crates/tree-sitter-demex" }
 

@@ -150,6 +150,43 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
 
 [[package]]
+name = "app"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "arc-swap",
+ "chrono",
+ "clap",
+ "demex_core",
+ "demex_dmx",
+ "demex_headless",
+ "dirs",
+ "ecolor",
+ "emath",
+ "env_logger",
+ "gdtf",
+ "gpui",
+ "gpui-component",
+ "gpui_platform",
+ "interpolator",
+ "itertools 0.14.0",
+ "log",
+ "open",
+ "parking_lot",
+ "regex",
+ "rfd",
+ "rust-embed",
+ "serde",
+ "serde_json",
+ "serialport",
+ "smol",
+ "strfmt",
+ "strum",
+ "strum_macros",
+ "tree-sitter-demex",
+]
+
+[[package]]
 name = "approx"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -973,6 +1010,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c8d4a3bb8b1e0c1050499d1815f5ab16d04f0959b233085fb31653fbfc9d98f9"
 
 [[package]]
+name = "cli"
+version = "0.2.0"
+dependencies = [
+ "arc-swap",
+ "clap",
+ "demex_core",
+ "demex_dmx",
+ "demex_headless",
+ "env_logger",
+ "gdtf",
+ "itertools 0.14.0",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cocoa"
 version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1419,23 +1473,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac6b926516df9c60bfa16e107b21086399f8285a44ca9711344b9e553c5146e2"
 
 [[package]]
-name = "demex"
-version = "0.2.0"
-dependencies = [
- "arc-swap",
- "clap",
- "demex_core",
- "demex_dmx",
- "demex_headless",
- "env_logger",
- "gdtf",
- "itertools 0.14.0",
- "log",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "demex_core"
 version = "0.2.0"
 dependencies = [
@@ -1476,43 +1513,6 @@ dependencies = [
  "serialport",
  "strum",
  "strum_macros",
-]
-
-[[package]]
-name = "demex_gpui"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "arc-swap",
- "chrono",
- "clap",
- "demex_core",
- "demex_dmx",
- "demex_headless",
- "dirs",
- "ecolor",
- "emath",
- "env_logger",
- "gdtf",
- "gpui",
- "gpui-component",
- "gpui_platform",
- "interpolator",
- "itertools 0.14.0",
- "log",
- "open",
- "parking_lot",
- "regex",
- "rfd",
- "rust-embed",
- "serde",
- "serde_json",
- "serialport",
- "smol",
- "strfmt",
- "strum",
- "strum_macros",
- "tree-sitter-demex",
 ]
 
 [[package]]
