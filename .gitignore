@@ -4,3 +4,6 @@
 
 ./demex/
 .cache/
+
+.env
+.env.*
