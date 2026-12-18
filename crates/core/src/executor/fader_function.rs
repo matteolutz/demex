@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use serde::{Deserialize, Serialize};
 
 use crate::gdtf::FeatureType;
@@ -10,5 +12,5 @@ pub enum ExecutorFaderFunction {
     Intensity,
     Speed,
     FadeAll,
-    FadeFeatures(Vec<FeatureType>),
+    FadeFeatures(BTreeSet<FeatureType>),
 }

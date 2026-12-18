@@ -200,11 +200,7 @@ impl Executor {
         preset_pool: &PresetPool,
         timing_handler: &TimingHandler,
     ) -> Result<FadedAttributeValue, FixtureError> {
-        if !self.is_active() {
-            return Err(FixtureError::GdtfAttributeValueNotFound(*attribute));
-        }
-
-        // don't check for affected fixtures here, because it is expensive
+        // don't check for .is_active() or affected fixtures here, because it is expensive
         // if the fixture isn't affected by the sequence, it will return an error
         // when trying to get the attribute value anyway
 
@@ -219,22 +215,15 @@ impl Executor {
             .map(|val| FadedAttributeValue::new(val, 1.0)) // TODO: return faded value
             .map(|value| match &self.fader_function {
                 ExecutorFaderFunction::FadeAll => value.multiply(self.value),
-                ExecutorFaderFunction::Intensity => {
-                    if matches!(attribute, Attribute::Dimmer) {
-                        value.multiply(self.value)
-                    } else {
-                        value
-                    }
+                ExecutorFaderFunction::Intensity if matches!(attribute, Attribute::Dimmer) => {
+                    value.multiply(self.value)
                 }
-                ExecutorFaderFunction::FadeFeatures(features) => {
+                ExecutorFaderFunction::FadeFeatures(features)
                     if attribute
                         .feature_type()
-                        .is_some_and(|ft| features.contains(&ft))
-                    {
-                        value.multiply(self.value)
-                    } else {
-                        value
-                    }
+                        .is_some_and(|ft| features.contains(&ft)) =>
+                {
+                    value.multiply(self.value)
                 }
                 _ => value,
             })
@@ -266,6 +255,7 @@ impl Executor {
         //             self.stop(ctx, pipeline, preset_pool);
         //         }
 
+        // TODO: stop logic
         self.runtime
             .update(ctx.executor_ctx(self.id), preset_pool, at);
     }

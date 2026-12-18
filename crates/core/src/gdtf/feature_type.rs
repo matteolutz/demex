@@ -5,7 +5,17 @@ use serde::{Deserialize, Serialize};
 use super::feature_group::FeatureGroup;
 
 #[derive(
-    Debug, Copy, Clone, strum_macros::EnumIter, PartialEq, Eq, Serialize, Deserialize, Default,
+    Debug,
+    Copy,
+    Clone,
+    strum_macros::EnumIter,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+    Default,
 )]
 pub enum FeatureType {
     #[default]
