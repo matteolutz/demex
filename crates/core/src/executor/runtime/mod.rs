@@ -148,11 +148,6 @@ impl ExecutorRuntime {
                 continue;
             };
 
-            // TODO: cache values, maybe??
-            // so the idea for caching might be to try to
-            // pre-mix and cache all cues in the stack, that are
-            // done fading
-
             value = value.mix(cue_value, active_cue.fade);
         }
 

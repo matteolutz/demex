@@ -99,6 +99,12 @@ impl FixtureTrackingTable {
                 continue;
             };
 
+            // TODO(block cues): just check for .block() and call cues.clear()
+
+            // TODO(MIB): look-a-head into next cue, check for .is_mib() and
+            // already add the next cue to the tracking table, for all fixtures, that
+            // don't have dimmer values in the current cue (how to check that??)
+
             for (&fixture_path, values) in cue.values() {
                 let fixture_tracking = self.table.entry(fixture_path).or_default();
                 for &attribute in values.keys() {
