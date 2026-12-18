@@ -1,6 +1,9 @@
 pub mod color;
 pub mod engine;
+
 pub mod event;
+pub use event::UpdateCtx;
+
 pub mod fixture;
 pub mod gdtf;
 pub mod syntax;

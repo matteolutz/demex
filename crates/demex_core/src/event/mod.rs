@@ -8,6 +8,9 @@ use crate::{
 mod executor;
 pub use executor::*;
 
+mod update;
+pub use update::*;
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum DemexEvent {
     ExecutorGo(u32),
