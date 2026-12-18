@@ -1,5 +1,6 @@
 use crate::{
     AttributeValue, PresetPool,
+    event::{DemexExecutorUpdateEvent, ExecutorUpdateCtx},
     fixture::FixturePath,
     gdtf::Attribute,
     sequence::{Sequence, cue::CueIdx},
@@ -89,12 +90,27 @@ impl ExecutorRuntime {
         self.state.go_to_out(at);
     }
 
-    pub fn update(&mut self, preset_pool: &PresetPool, at: std::time::Instant) {
+    fn emit_activated_cues(&mut self, mut ctx: ExecutorUpdateCtx) {
+        for (cue_idx, cue_actived) in self.state.clear_activated_cues() {
+            ctx.emit(DemexExecutorUpdateEvent::CueActivate(cue_idx, cue_actived));
+        }
+    }
+
+    pub fn update(
+        &mut self,
+        ctx: ExecutorUpdateCtx,
+        preset_pool: &PresetPool,
+        at: std::time::Instant,
+    ) {
         let Ok(seq) = preset_pool.get_sequence(self.sequence_id) else {
             return;
         };
 
         self.state.update(seq, at);
+
+        // handle any activated cues
+        self.emit_activated_cues(ctx);
+
         self.tracking.handle_done_cues(self.state.clear_done_cues());
 
         // if the cached cue_idx in the tracking table hasn't changed, we won't rebuild the table
@@ -131,6 +147,11 @@ impl ExecutorRuntime {
             ) else {
                 continue;
             };
+
+            // TODO: cache values, maybe??
+            // so the idea for caching might be to try to
+            // pre-mix and cache all cues in the stack, that are
+            // done fading
 
             value = value.mix(cue_value, active_cue.fade);
         }

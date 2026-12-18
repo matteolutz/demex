@@ -104,15 +104,13 @@ impl Executor {
         }
 
         self.runtime.go(preset_pool, at);
-        // if let Some(events) = events {
-        //     ctx.emit_all_executor(events, self.id);
-        // }
 
         //         if should_stop {
         //             self.stop(ctx, pipeline, preset_pool);
         //             return;
         //         }
         //
+
         ctx.emit(DemexEvent::ExecutorGo(self.id))
     }
 
@@ -167,8 +165,6 @@ impl Executor {
         self.set_fader_value(ctx, 1.0);
         self.runtime.start(preset_pool, at);
 
-        // self.started_at = Some(time::Instant::now() - time::Duration::from_secs_f32(time_offset));
-
         for fixture_path in self.fixtures(preset_pool) {
             if let Ok(fixture_state) = pipeline.fixture_mut(&fixture_path) {
                 fixture_state.push_value_source(AttributeValueSource::executor(self));
@@ -176,9 +172,6 @@ impl Executor {
         }
 
         ctx.emit(DemexEvent::ExecutorGo(self.id));
-        // if let Some(event) = event {
-        //     ctx.emit_executor(event, self.id);
-        // }
     }
 
     pub fn go_to_out(&mut self, at: std::time::Instant) {
@@ -250,7 +243,7 @@ impl Executor {
 
     pub fn update(
         &mut self,
-        _ctx: &mut UpdateCtx,
+        ctx: &mut UpdateCtx,
         _patch: &Patch,
         _pipeline: &mut Pipeline,
         preset_pool: &PresetPool,
@@ -268,14 +261,13 @@ impl Executor {
         //             timing_handler,
         //         );
         //
-        //         if let Some(events) = events {
-        //             ctx.emit_all_executor(events, self.id);
-        //         }
         //
         //         if should_stop {
         //             self.stop(ctx, pipeline, preset_pool);
         //         }
-        self.runtime.update(preset_pool, at);
+
+        self.runtime
+            .update(ctx.executor_ctx(self.id), preset_pool, at);
     }
 }
 

@@ -182,7 +182,7 @@ impl<D: TableDelegate + 'static> RenderOnce for Table<D> {
 }
 
 impl<D: TableDelegate + 'static> TableState<D> {
-    fn row_height(&self, window: &Window) -> Pixels {
+    fn row_height(&self, _window: &Window) -> Pixels {
         // window.line_height()
         px(40.0)
     }

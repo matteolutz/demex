@@ -121,21 +121,18 @@ impl SequenceEditorPanel {
                             });
                         }
                         DemexEvent::ExecutorUpdateEvent { id, event } if *id == executor_id => {
-                            log::debug!("got executor update event: {:?}", event);
                             match event {
-                                DemexExecutorUpdateEvent::CueActivate(cue_ix, at) => {
+                                &DemexExecutorUpdateEvent::CueActivate(cue_ix, at) => {
                                     this.table_state.update(cx, |state, cx| {
-                                        // TODO
-                                        // state.delegate_mut().cue_activated(*cue_ix, *at);
+                                        state.delegate_mut().cue_activated(cue_ix, at);
                                         cx.notify();
                                         // state.refresh(cx);
                                     });
                                     // cx.notify();
                                 }
-                                DemexExecutorUpdateEvent::CueDeactivate(cue_ix) => {
+                                &DemexExecutorUpdateEvent::CueDeactivate(cue_ix) => {
                                     this.table_state.update(cx, |state, cx| {
-                                        // TODO
-                                        // state.delegate_mut().cue_deactivated(cue_ix);
+                                        state.delegate_mut().cue_deactivated(cue_ix);
                                         cx.notify();
                                     });
                                 }

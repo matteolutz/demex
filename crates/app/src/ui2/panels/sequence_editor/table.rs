@@ -1,7 +1,7 @@
 use std::{collections::HashMap, rc::Rc, time::Duration};
 
 use demex_core::{
-    Action, ActiveCue, Object, PoolType,
+    Action, Object, PoolType,
     functions::set_function::ObjectSetPropertyArgs,
     sequence::{
         cue::{CueFadingFunction, CueIdx, CueOut, CueProperty},
@@ -52,7 +52,7 @@ impl SequenceEditorTableData {
 pub struct SequenceEditorTable {
     data: Option<SequenceEditorTableData>,
 
-    active_cues: HashMap<usize, ActiveCue>,
+    active_cues: HashMap<usize, std::time::Instant>,
 
     next_render: Option<Task<()>>,
 
@@ -85,16 +85,19 @@ impl SequenceEditorTable {
         self.active_cues.clear();
     }
 
-    pub fn update_active_cues(&mut self, active_cues: Option<Vec<ActiveCue>>) {
+    pub fn update_active_cues(&mut self, active_cues: Option<Vec<demex_core::ActiveCue>>) {
         if let Some(active_cues) = active_cues {
-            self.active_cues = active_cues.into_iter().map(|a| (a.cue_idx, a)).collect();
+            self.active_cues = active_cues
+                .into_iter()
+                .map(|a| (a.cue_idx, a.activated_at))
+                .collect();
         } else {
             self.active_cues.clear();
         }
     }
 
-    pub fn cue_activated(&mut self, cue: ActiveCue) {
-        self.active_cues.insert(cue.cue_idx, cue);
+    pub fn cue_activated(&mut self, cue_idx: usize, at: std::time::Instant) {
+        self.active_cues.insert(cue_idx, at);
     }
 
     pub fn cue_deactivated(&mut self, cue_idx: usize) {
@@ -193,8 +196,11 @@ impl TableDelegate for SequenceEditorTable {
 
         let cue = &data.cues[row_ix];
 
-        let active = self.active_cues.get(&row_ix);
-        let current_fade = active.map(|a| a.fade).unwrap_or(0.0);
+        let activated_at = self.active_cues.get(&row_ix).copied();
+        let current_fade = activated_at
+            .map(|a| (a.elapsed().as_secs_f32() - cue.in_delay) / cue.in_fade)
+            .map(|f| f.clamp(0.0, 1.0))
+            .unwrap_or(0.0);
 
         let sequence_id = data.sequence_id;
         let cue_idx = cue.cue_idx;

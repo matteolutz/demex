@@ -8,9 +8,15 @@ use crate::{
 
 #[derive(Debug, Default, Copy, Clone, PartialEq, Eq)]
 pub enum ActiveCueState {
-    /// The default state, when the cue
-    /// is activated
+    /// The default state, when the cue is activated
+    /// A call to .clear_activated() will transition
+    /// all cues in this state to `Fading`
     #[default]
+    MarkedFading,
+
+    /// The state a cue is in, while it is
+    /// activated (fading), but was already
+    /// cleared.
     Fading,
 
     /// A flag that is set, once this cue
@@ -21,6 +27,12 @@ pub enum ActiveCueState {
     /// After clearing the `MarkedDone` flag the
     /// active cue will go into this state
     Done,
+}
+
+impl ActiveCueState {
+    fn is_fading(&self) -> bool {
+        matches!(self, Self::MarkedFading | Self::Fading)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -59,7 +71,7 @@ impl ActiveCue {
             return;
         };
 
-        if self.state != ActiveCueState::Fading {
+        if !self.state.is_fading() {
             return;
         }
 
@@ -88,10 +100,21 @@ impl ActiveCue {
     }
 
     pub fn is_fading(&self) -> bool {
-        matches!(self.state, ActiveCueState::Fading)
+        self.state.is_fading()
     }
 
-    /// Clear the `marked_done` flag and return, whether
+    /// Clear the `MarkedFading` flag and return, whether
+    /// this cue was marked as fading
+    pub fn clear_activation(&mut self) -> bool {
+        if matches!(self.state, ActiveCueState::MarkedFading) {
+            self.state = ActiveCueState::Fading;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Clear the `MarkedDone` flag and return, whether
     /// this cue was marked as done
     pub fn clear_done(&mut self) -> bool {
         if matches!(self.state, ActiveCueState::MarkedDone) {
@@ -310,7 +333,26 @@ impl ExecutorState {
         };
     }
 
-    /// Returns an iterator over all cues, that set were flagged `marked_done`
+    /// Returns an iterator over all cues, that set were flagged `MarkedFading`
+    /// in a previous call to `.update()` and also clears this flag
+    pub fn clear_activated_cues(
+        &mut self,
+    ) -> impl Iterator<Item = (usize, std::time::Instant)> + '_ {
+        self.active_cues_mut()
+            .map(|cues| {
+                cues.iter_mut().filter_map(|a| {
+                    if a.clear_activation() {
+                        Some((a.cue_idx, a.activated_at))
+                    } else {
+                        None
+                    }
+                })
+            })
+            .into_iter()
+            .flatten()
+    }
+
+    /// Returns an iterator over all cues, that set were flagged `MarkedDone`
     /// in a previous call to `.update()` and also clears this flag
     pub fn clear_done_cues(&mut self) -> impl Iterator<Item = usize> + '_ {
         self.active_cues_mut()

@@ -1,11 +1,11 @@
 use std::time;
 
-use crate::{event::DemexEvent, sequence::cue::CueIdx};
+use crate::event::DemexEvent;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DemexExecutorUpdateEvent {
-    CueActivate(CueIdx, time::Instant),
-    CueDeactivate(CueIdx),
+    CueActivate(usize, time::Instant),
+    CueDeactivate(usize),
 }
 
 impl DemexExecutorUpdateEvent {
