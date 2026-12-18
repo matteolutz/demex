@@ -35,17 +35,17 @@ jobs:
       - name: cargo test
         run: cargo test --all-features
 
-      - name: cargo build demex_gpui
-        run: cargo build --bin demex_gpui --release
+      - name: cargo build app
+        run: cargo build --bin app --release
 
       - name: cargo bundle
-        run: cargo bundle -p demex_gpui --release
+        run: cargo bundle -p app --release
 
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
           name: demex
-          path: target/release/demex_gpui
+          path: target/release/app
 
       - name: Upload bundles
         uses: actions/upload-artifact@v4
