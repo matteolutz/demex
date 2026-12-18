@@ -30,7 +30,7 @@ impl FixtureTrackingTable {
 
 impl FixtureTrackingTable {
     pub fn clear(&mut self) {
-        self.table.clear();
+        self.clear_cues();
         self.last_current_cue_idx = None;
     }
 
@@ -38,7 +38,11 @@ impl FixtureTrackingTable {
         match self.last_current_cue_idx {
             Some(l) if l == current_cue_idx => {} // do nothing
 
-            Some(l) if l > current_cue_idx => self.remove_cues(current_cue_idx + 1, l),
+            Some(l) if l > current_cue_idx => {
+                // self.remove_cues(current_cue_idx + 1, l);
+                self.clear_cues();
+                self.build_from(0, current_cue_idx, seq);
+            }
             Some(l) => self.build_from(l + 1, current_cue_idx, seq),
 
             None => self.build_from(0, current_cue_idx, seq),
@@ -83,6 +87,17 @@ impl FixtureTrackingTable {
         }
     }
 
+    /// Clear all cues from the tracking table but keep the
+    /// structure of the table intact. This reduces allocations
+    /// when rebuilding the table.
+    fn clear_cues(&mut self) {
+        for fixture_cues in self.table.values_mut() {
+            for attribute_cues in fixture_cues.values_mut() {
+                attribute_cues.clear();
+            }
+        }
+    }
+
     /// Remove all cues from the tracking table that are in the range [from_cue_idx, to_cue_idx]
     fn remove_cues(&mut self, from_cue_idx: usize, to_cue_idx: usize) {
         for fixture_cues in self.table.values_mut() {
@@ -99,8 +114,6 @@ impl FixtureTrackingTable {
                 continue;
             };
 
-            // TODO(block cues): just check for .block() and call cues.clear()
-
             // TODO(MIB): look-a-head into next cue, check for .is_mib() and
             // already add the next cue to the tracking table, for all fixtures, that
             // don't have dimmer values in the current cue (how to check that??)
@@ -109,6 +122,13 @@ impl FixtureTrackingTable {
                 let fixture_tracking = self.table.entry(fixture_path).or_default();
                 for &attribute in values.keys() {
                     let cues = fixture_tracking.entry(attribute).or_default();
+
+                    if cue.block {
+                        // if the cue is a block cue, we clear all cues
+                        // for this fixture and attribute
+                        cues.clear();
+                    }
+
                     cues.push(cue_idx);
                 }
             }

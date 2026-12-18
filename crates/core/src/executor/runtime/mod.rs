@@ -15,6 +15,13 @@ mod state;
 pub use state::ActiveCue;
 use state::ExecutorState;
 
+/*
+ * TODO: Create sort of a double buffering system for the tracking table,
+ * so when going to a cue that is before the current cue, we rebuild the tracking
+ * table for the new cue on the back buffer, and then fade between the values of
+ * the two tracking tables. Once the fade is complete, we can swap the back buffer
+ * to the front buffer and continue from there.
+ */
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ExecutorRuntime {
     /// Id of the sequence that this runtime is for
@@ -149,6 +156,18 @@ impl ExecutorRuntime {
             };
 
             value = value.mix(cue_value, active_cue.fade);
+        }
+
+        // if we are in wrapping, mix in the wrapping value for each attribute
+        if let Some(wrapping) = self.state.wrapping() {
+            value = wrapping.mix_wrapping_value(
+                value,
+                seq,
+                fixture_path,
+                attribute,
+                preset_pool,
+                timing_handler,
+            );
         }
 
         // if we are in CueOut, fade into a `Home` value for each
