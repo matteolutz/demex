@@ -1,164 +1,101 @@
 use demex_core::{
-    fixture::{Fixture, FixturePath, FixturePathMatchLevel, Patch},
+    fixture::{FixturePath, FixturePathMatchLevel},
     gdtf::Attribute,
 };
-use demex_dmx::address::DmxAddress;
-use gpui_kit::{
-    component::{
-        ActiveTheme,
-        table::{Column, ColumnSort, TableDelegate, TableState},
-    },
-    prelude::FluentBuilder,
-    *,
+use gpui_kit::{component::ActiveTheme, prelude::FluentBuilder, *};
+use itertools::Itertools;
+
+use crate::{
+    engine::state::DemexUiState,
+    ui2::components::table::{Column, TableDelegate},
 };
 
-use crate::engine::state::DemexUiState;
-
-pub struct FixtureListTableEntry {
-    pub path: FixturePath,
-    pub address: DmxAddress,
-    pub fixture_type_name: String,
-}
-
-impl FixtureListTableEntry {
-    pub fn from_patch_and_selection(fixture: &Fixture, patch: &Patch) -> Self {
-        let fixture_type_name = patch
-            .fixture_type(fixture.gdtf_fixture_type_id())
-            .map(|ft| {
-                ft.name
-                    .as_ref()
-                    // Try default "name" attributes first..
-                    .map(|name| name.as_ref().to_string())
-                    // ..if not present, use "short_name"
-                    .unwrap_or_else(|| ft.short_name.clone())
-            })
-            .unwrap_or_else(|| "(unknown)".into());
-
-        Self {
-            path: fixture.path(),
-            address: fixture.base_address(),
-            fixture_type_name: fixture_type_name,
-        }
-    }
-}
-
 pub struct FixtureListTable {
-    data: Vec<FixtureListTableEntry>,
     columns: Vec<Column>,
 }
 
-impl FixtureListTable {
-    pub fn new(data: Vec<FixtureListTableEntry>) -> Self {
-        let mut s = Self {
-            data,
+impl Default for FixtureListTable {
+    fn default() -> Self {
+        Self {
             columns: vec![
-                Column::new("id", "Id").width(60.0).ascending(),
-                Column::new("patch", "Patch").width(60.0).sortable(),
-                Column::new("name", "Name").width(150.0),
-                Column::new("fixture_type", "Fixture Type")
-                    .width(150.0)
-                    .sortable(),
-                Column::new("dimmer", "Dimmer").width(100.0),
+                Column::new("id", "Id").with_min_width(100.0),
+                Column::new("patch", "Patch").with_min_width(60.0),
+                Column::new("name", "Name").with_min_width(150.0),
+                Column::new("fixture_type", "Fixture Type").with_min_width(150.0),
+                Column::new("dimmer", "Dimmer").with_min_width(100.0),
             ],
-        };
-
-        s.sort();
-        s
-    }
-
-    pub fn row_fixture_path(&self, row_ix: usize) -> Option<&FixturePath> {
-        self.data.get(row_ix).map(|entry| &entry.path)
-    }
-
-    pub fn update_data(&mut self, data: Vec<FixtureListTableEntry>) {
-        self.data = data;
-        self.sort();
-    }
-
-    pub fn sort(&mut self) {
-        self._perform_sort(0, ColumnSort::Ascending);
-    }
-
-    fn _perform_sort(&mut self, col_ix: usize, sort: gpui_kit::component::table::ColumnSort) {
-        let col = &self.columns[col_ix];
-        match col.key.as_ref() {
-            "id" => match sort {
-                ColumnSort::Ascending => self.data.sort_by(|a, b| a.path.cmp(&b.path)),
-                ColumnSort::Descending => self.data.sort_by(|a, b| b.path.cmp(&a.path)),
-                ColumnSort::Default => {}
-            },
-            "patch" => match sort {
-                ColumnSort::Ascending => self.data.sort_by(|a, b| a.address.cmp(&b.address)),
-                ColumnSort::Descending => self.data.sort_by(|a, b| b.address.cmp(&a.address)),
-                ColumnSort::Default => {}
-            },
-
-            "fixture_type" => match sort {
-                ColumnSort::Ascending => self
-                    .data
-                    .sort_by(|a, b| a.fixture_type_name.cmp(&b.fixture_type_name)),
-                ColumnSort::Descending => self
-                    .data
-                    .sort_by(|a, b| b.fixture_type_name.cmp(&a.fixture_type_name)),
-                ColumnSort::Default => {}
-            },
-            _ => unreachable!(),
         }
     }
 }
 
 impl TableDelegate for FixtureListTable {
-    fn columns_count(&self, _cx: &gpui_kit::App) -> usize {
+    type RowId = FixturePath;
+
+    fn row_height(&self, _window: &Window) -> Pixels {
+        px(30.0)
+    }
+
+    fn column_count(&self, _cx: &gpui_kit::App) -> usize {
         self.columns.len()
     }
 
-    fn rows_count(&self, _cx: &gpui_kit::App) -> usize {
-        self.data.len()
+    fn column(&self, col_ix: usize, _cx: &gpui_kit::App) -> &Column {
+        &self.columns[col_ix]
     }
 
-    fn column(&self, col_ix: usize, _cx: &gpui_kit::App) -> gpui_kit::component::table::Column {
-        self.columns[col_ix].clone()
+    fn root_row_ids(&self, cx: &App) -> impl Iterator<Item = Self::RowId> {
+        log::debug!("called root row ids");
+        DemexUiState::patch(cx)
+            .read(cx)
+            .root_fixtures()
+            .map(|f| f.path())
+            .sorted()
     }
 
-    fn perform_sort(
-        &mut self,
+    fn row_children(&self, row_id: &Self::RowId, cx: &App) -> impl Iterator<Item = Self::RowId> {
+        DemexUiState::patch(cx)
+            .read(cx)
+            .direct_child_fixtures(*row_id)
+            .map(|f| f.path())
+            .sorted()
+    }
+
+    // fn perform_sort(
+    //     &mut self,
+    //     col_ix: usize,
+    //     sort: gpui_kit::component::table::ColumnSort,
+    //     _window: &mut gpui_kit::Window,
+    //     _cx: &mut gpui_kit::Context<gpui_kit::component::table::TableState<Self>>,
+    // ) {
+    //     self._perform_sort(col_ix, sort);
+    // }
+
+    fn render_cell(
+        &self,
+        row_ix: &Self::RowId,
         col_ix: usize,
-        sort: gpui_kit::component::table::ColumnSort,
         _window: &mut gpui_kit::Window,
-        _cx: &mut gpui_kit::Context<gpui_kit::component::table::TableState<Self>>,
-    ) {
-        self._perform_sort(col_ix, sort);
-    }
-
-    fn render_td(
-        &mut self,
-        row_ix: usize,
-        col_ix: usize,
-        _window: &mut gpui_kit::Window,
-        cx: &mut Context<TableState<Self>>,
+        cx: &App,
     ) -> impl gpui_kit::IntoElement {
         let column = &self.columns[col_ix];
-        let entry = &self.data[row_ix];
+        // let entry = &self.data[row_ix];
 
         let patch = DemexUiState::patch(cx).read(cx);
+        let fixture = patch.fixture(row_ix).unwrap();
 
-        let fixture_selection = DemexUiState::fixture_selection(cx).read(cx).as_ref();
         let highlight = DemexUiState::highlight(cx).read(cx).as_ref();
 
         let is_highlighted = highlight.is_some_and(|hl| {
             hl.selection()
-                .has_fixture_with_level(&entry.path, FixturePathMatchLevel::NotSibling)
+                .has_fixture_with_level(&fixture.path(), FixturePathMatchLevel::NotSibling)
         });
-        let is_selected = fixture_selection.is_some_and(|s| s.selection().has_fixture(&entry.path));
-
-        let fixture = patch.fixture(&entry.path).unwrap();
 
         let fixture_values = DemexUiState::fixture_values(cx)
             .read(cx)
             .get(&fixture.path())
             .unwrap();
 
-        match column.key.as_ref() {
+        match column.id().as_ref() {
             "id" => div()
                 .text_sm()
                 .child(fixture.path().to_string())
@@ -169,13 +106,17 @@ impl TableDelegate for FixtureListTable {
                 .into_any_element(),
             "name" => div()
                 .text_sm()
-                .when(is_selected, |div| div.text_color(cx.theme().green))
                 .when(is_highlighted, |div| div.text_color(cx.theme().red))
                 .child(fixture.name().to_string())
                 .into_any_element(),
             "fixture_type" => div()
                 .text_sm()
-                .child(entry.fixture_type_name.clone())
+                .child(
+                    fixture
+                        .gdtf_fixture_type_name(patch)
+                        .unwrap_or_else(|| "(unknown)".to_string())
+                        .clone(),
+                )
                 .into_any_element(),
             "dimmer" => {
                 let dimmer_value = fixture_values.get(&Attribute::Dimmer);

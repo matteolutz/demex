@@ -1,21 +1,11 @@
 use demex_core::Action;
-use gpui_kit::{
-    base::dock::PanelEvent,
-    component::{
-        Sizable,
-        table::{DataTable, TableEvent, TableState},
-    },
-    *,
-};
+use gpui_kit::{base::dock::PanelEvent, *};
 
 use crate::{
     engine::{DemexEngineHandler, state::DemexUiState},
     ui2::{
-        config::AppConfigExt,
-        panels::{
-            DemexPanel,
-            fixture_list::table::{FixtureListTable, FixtureListTableEntry},
-        },
+        components::table::{Table, TableState},
+        panels::{DemexPanel, fixture_list::table::FixtureListTable},
     },
 };
 
@@ -31,44 +21,39 @@ pub struct FixtureListPanel {
 
 impl FixtureListPanel {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let table_state = cx.new(|cx| {
-            TableState::new(FixtureListTable::new(Self::get_table_data(cx)), window, cx)
-                .col_movable(false)
-        });
+        let table_state = cx.new(|cx| TableState::new(FixtureListTable::default(), window, cx));
 
         let refresh_table = |this: &mut FixtureListPanel, cx: &mut Context<Self>| {
-            this.table_state.update(cx, |table, cx| table.refresh(cx));
+            this.table_state
+                .update(cx, |table, cx| table.refresh_rows(cx));
             cx.notify();
         };
 
         let _subscriptions = vec![
             cx.observe(&DemexUiState::patch(cx), move |this, _, cx| {
-                this.table_state.update(cx, |table, cx| {
-                    table.delegate_mut().update_data(Self::get_table_data(cx));
-                    table.refresh(cx);
-                });
-                cx.notify();
-            }),
-            cx.observe(&DemexUiState::fixture_values(cx), move |this, _, cx| {
                 refresh_table(this, cx)
             }),
             cx.observe(&DemexUiState::fixture_selection(cx), move |this, _, cx| {
-                refresh_table(this, cx)
+                let selected_fixtures = DemexUiState::fixture_selection(cx)
+                    .read(cx)
+                    .as_ref()
+                    .map(|s| s.selection().fixtures().to_vec())
+                    .unwrap_or_default();
+
+                this.table_state.update(cx, |table, cx| {
+                    table.set_selected_rows_quietly(selected_fixtures, cx);
+                });
+                cx.notify();
             }),
-            cx.observe(&DemexUiState::highlight(cx), move |this, _, cx| {
-                refresh_table(this, cx)
+            cx.observe(&table_state.read(cx).selection(), |_, sel, cx| {
+                let selected_fixtures = sel.read(cx).row_ids();
+                DemexEngineHandler::engine(cx)
+                    .exec_ui(Action::SetSelectedFixtures(selected_fixtures.to_vec()));
             }),
-            cx.subscribe(&table_state, |_, state, evt, cx| match evt {
-                TableEvent::DoubleClickedRow(row_ix) => {
-                    let Some(fixture_path) = state.read(cx).delegate().row_fixture_path(*row_ix)
-                    else {
-                        return;
-                    };
-                    DemexEngineHandler::engine(cx)
-                        .exec_ui(Action::AddFixturesToSelection(vec![*fixture_path]));
-                }
-                _ => {}
+            cx.observe(&DemexUiState::fixture_values(cx), move |_, _, cx| {
+                cx.notify()
             }),
+            cx.observe(&DemexUiState::highlight(cx), move |_, _, cx| cx.notify()),
         ];
 
         Self {
@@ -76,14 +61,6 @@ impl FixtureListPanel {
             table_state,
             _subscriptions,
         }
-    }
-
-    fn get_table_data(cx: &App) -> Vec<FixtureListTableEntry> {
-        let patch = DemexUiState::patch(cx).read(cx);
-        patch
-            .fixtures()
-            .map(|f| FixtureListTableEntry::from_patch_and_selection(f, patch))
-            .collect()
     }
 }
 
@@ -114,12 +91,8 @@ impl Render for FixtureListPanel {
     fn render(
         &mut self,
         _window: &mut gpui_kit::Window,
-        cx: &mut gpui_kit::Context<Self>,
+        _cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
-        div().w_full().h_full().child(
-            DataTable::new(&self.table_state)
-                .bordered(false)
-                .with_size(cx.ui_config().ui_size()),
-        )
+        div().w_full().h_full().child(Table::new(&self.table_state))
     }
 }

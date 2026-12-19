@@ -74,6 +74,17 @@ impl Fixture {
         self.gdtf_fixture_type_id
     }
 
+    pub fn gdtf_fixture_type_name(&self, patch: &Patch) -> Option<String> {
+        patch.fixture_type(self.gdtf_fixture_type_id).map(|ft| {
+            ft.name
+                .as_ref()
+                // Try default "name" attributes first..
+                .map(|name| name.as_ref().to_string())
+                // ..if not present, use "short_name"
+                .unwrap_or_else(|| ft.short_name.clone())
+        })
+    }
+
     /// Returns the GDTF DMX mode used by this fixture instance.
     pub fn gdtf_dmx_mode(&self) -> &str {
         &self.gdtf_dmx_mode

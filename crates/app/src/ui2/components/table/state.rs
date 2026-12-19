@@ -2,11 +2,42 @@ use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 use gpui_kit::{
-    App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels,
-    UniformListScrollHandle, Window,
+    App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, Point,
+    UniformListScrollHandle, Window, point,
 };
 
 use crate::ui2::components::table::{TableDelegate, TableSelection};
+
+#[derive(Default, Copy, Clone)]
+enum TableSelectionState {
+    #[default]
+    NotSelecting,
+
+    Selecting {
+        anchor: Point<Pixels>,
+    },
+}
+
+impl TableSelectionState {
+    pub fn is_selecting(&self) -> bool {
+        matches!(self, TableSelectionState::Selecting { .. })
+    }
+
+    pub fn anchor(&self) -> Option<Point<Pixels>> {
+        match self {
+            TableSelectionState::Selecting { anchor } => Some(*anchor),
+            _ => None,
+        }
+    }
+
+    pub fn start_selecting(&mut self, anchor: Point<Pixels>) {
+        *self = TableSelectionState::Selecting { anchor };
+    }
+
+    pub fn stop_selecting(&mut self) {
+        *self = TableSelectionState::NotSelecting;
+    }
+}
 
 pub struct TableState<D: TableDelegate> {
     delegate: D,
@@ -14,8 +45,8 @@ pub struct TableState<D: TableDelegate> {
     pub(crate) rows: RowRegistry<D>,
 
     selection: Entity<TableSelection<D>>,
+    selection_state: TableSelectionState,
 
-    pub(crate) is_selecting: bool,
     pub(crate) is_subtracting: bool,
     pub(crate) range_selection_anchor: Option<D::RowId>,
     pub(crate) range_selection_head: Option<D::RowId>,
@@ -55,7 +86,8 @@ impl<D: TableDelegate + 'static> TableState<D> {
             rows,
 
             selection,
-            is_selecting: false,
+            selection_state: TableSelectionState::default(),
+
             is_subtracting: false,
             range_selection_anchor: None,
             range_selection_head: None,
@@ -65,6 +97,12 @@ impl<D: TableDelegate + 'static> TableState<D> {
             bounds: Bounds::default(),
             column_widths,
         }
+    }
+
+    pub fn refresh_rows(&mut self, cx: &mut Context<Self>) {
+        self.rows = RowRegistry::from_delegate(&self.delegate, cx);
+        self.clear_selection(cx);
+        cx.notify();
     }
 
     pub fn delegate(&self) -> &D {
@@ -108,6 +146,18 @@ impl<D: TableDelegate + 'static> TableState<D> {
         self.selection.update(cx, move |selection, cx| {
             *selection = new_selection.into();
             cx.notify();
+        });
+        cx.notify();
+    }
+
+    /// Set the selection without notifying the observers of `TableSelection`
+    pub fn set_selected_rows_quietly(
+        &mut self,
+        new_rows: impl IntoIterator<Item = D::RowId>,
+        cx: &mut Context<Self>,
+    ) {
+        self.selection.update(cx, move |selection, _| {
+            selection.set_selected_rows(new_rows);
         });
         cx.notify();
     }
@@ -340,7 +390,7 @@ impl<D: TableDelegate + 'static> TableState<D> {
     }
 
     fn end_range_selection(&mut self, cx: &mut Context<Self>) {
-        self.is_selecting = false;
+        self.selection_state.stop_selecting();
         self.range_selection_anchor = None;
         self.range_selection_head = None;
         self.is_subtracting = false;
@@ -379,13 +429,14 @@ impl<D: TableDelegate + 'static> TableState<D> {
         row_id: D::RowId,
         col_ix: usize,
         expand_selection: bool,
+        mouse_pos: Point<Pixels>,
         cx: &mut Context<Self>,
     ) {
         self.selection.update(cx, |selection, _| {
             selection.set_selected_column_ix(col_ix);
         });
 
-        self.is_selecting = true;
+        self.selection_state.start_selecting(mouse_pos);
         self.range_selection_anchor = Some(row_id.clone());
         self.range_selection_head = Some(row_id.clone());
 
@@ -403,7 +454,7 @@ impl<D: TableDelegate + 'static> TableState<D> {
         expand_selection: bool,
         cx: &mut Context<Self>,
     ) {
-        if !self.is_selecting {
+        if !self.selection_state.is_selecting() {
             return;
         }
 
@@ -429,6 +480,20 @@ impl<D: TableDelegate + 'static> TableState<D> {
 
     pub(crate) fn on_cell_mouse_up_out(&mut self, cx: &mut Context<Self>) {
         self.end_range_selection(cx);
+    }
+
+    pub(crate) fn is_selecting(&self) -> bool {
+        self.selection_state.is_selecting()
+    }
+
+    pub(crate) fn selection_bounds(&self, window: &mut Window) -> Option<Bounds<Pixels>> {
+        let anchor = self.selection_state.anchor()?;
+        let to_point = window.mouse_position();
+
+        let top_left = point(anchor.x.min(to_point.x), anchor.y.min(to_point.y));
+        let bottom_right = point(anchor.x.max(to_point.x), anchor.y.max(to_point.y));
+
+        Some(Bounds::from_corners(top_left, bottom_right))
     }
 }
 
@@ -512,11 +577,11 @@ impl<D: TableDelegate> RowRegistry<D> {
         }
 
         let roots = delegate.root_row_ids(cx);
-        for root in roots.iter() {
+        for root in roots {
             add_subtree::<D>(
                 delegate,
                 cx,
-                root,
+                &root,
                 None,
                 0,
                 &mut nodes,

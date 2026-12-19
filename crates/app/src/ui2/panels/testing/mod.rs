@@ -1,21 +1,13 @@
 use gpui_kit::{
-    AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, IntoElement, ParentElement,
-    Render, Styled, Subscription, Window,
+    Context, EventEmitter, FocusHandle, Focusable, IntoElement, Render, Styled, Subscription,
+    Window,
     base::{dock::PanelEvent, v_flex},
 };
 
-use crate::ui2::{
-    components::table::{Table, TableState},
-    panels::{DemexPanel, testing::table::TestingTable},
-};
-
-mod table;
+use crate::ui2::panels::DemexPanel;
 
 pub struct TestingPanel {
     focus_handle: FocusHandle,
-
-    test_table: Entity<TableState<TestingTable>>,
-
     _subscriptions: Vec<Subscription>,
 }
 
@@ -43,12 +35,11 @@ impl DemexPanel for TestingPanel {
 }
 
 impl TestingPanel {
-    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(_window: &mut Window, cx: &mut Context<Self>) -> Self {
         let _subscriptions = vec![];
 
         Self {
             focus_handle: cx.focus_handle(),
-            test_table: cx.new(|cx| TableState::new(TestingTable::default(), window, cx)),
             _subscriptions,
         }
     }
@@ -60,8 +51,6 @@ impl Render for TestingPanel {
         _window: &mut gpui_kit::Window,
         _cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
-        v_flex()
-            .size_full()
-            .child(Table::new(self.test_table.clone()))
+        v_flex().size_full()
     }
 }

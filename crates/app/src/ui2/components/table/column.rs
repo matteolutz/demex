@@ -28,8 +28,8 @@ impl Column {
         self.min_width
     }
 
-    pub fn with_min_width(mut self, min_width: Pixels) -> Self {
-        self.min_width = min_width;
+    pub fn with_min_width(mut self, min_width: impl Into<Pixels>) -> Self {
+        self.min_width = min_width.into();
         self
     }
 }

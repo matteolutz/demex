@@ -71,8 +71,10 @@ pub struct Table<D: TableDelegate + 'static> {
 }
 
 impl<D: TableDelegate + 'static> Table<D> {
-    pub fn new(state: Entity<TableState<D>>) -> Self {
-        Self { state }
+    pub fn new(state: &Entity<TableState<D>>) -> Self {
+        Self {
+            state: state.clone(),
+        }
     }
 }
 
@@ -91,6 +93,7 @@ impl<D: TableDelegate + 'static> RenderOnce for Table<D> {
             .id("table")
             .track_focus(focus_handle)
             .key_context(action::KEY_CONTEXT)
+            .relative()
             .flex()
             .flex_col()
             .size_full()
@@ -186,9 +189,8 @@ impl<D: TableDelegate + 'static> RenderOnce for Table<D> {
 }
 
 impl<D: TableDelegate + 'static> TableState<D> {
-    fn row_height(&self, _window: &Window) -> Pixels {
-        // window.line_height()
-        px(40.0)
+    fn row_height(&self, window: &Window) -> Pixels {
+        self.delegate().row_height(window)
     }
 
     fn column_width(&self, col_ix: usize) -> Pixels {
@@ -231,7 +233,6 @@ impl<D: TableDelegate + 'static> TableState<D> {
             .border_b_1()
             .when(!self.is_last_column(col_ix, cx), |e| e.border_r_1())
             .border_color(cx.theme().table_row_border)
-            .font_weight(FontWeight::BOLD)
             /*.hover(|e| e.bg(cx.theme().table_head.hover()))
             .active(|e| e.bg(cx.theme().table_head.active()))*/
             .on_mouse_down(
@@ -326,6 +327,8 @@ impl<D: TableDelegate + 'static> TableState<D> {
             .flex_shrink_0()
             .overflow_hidden()
             .whitespace_nowrap()
+            .flex()
+            .items_center()
             .when(!self.is_last_column(col_ix, cx), |e| {
                 e.border_r_1().border_color(cx.theme().table_row_border)
             })
@@ -347,6 +350,7 @@ impl<D: TableDelegate + 'static> TableState<D> {
                             row_id.clone(),
                             col_ix,
                             event.modifiers.secondary(cx),
+                            event.position,
                             cx,
                         );
                     }
@@ -401,15 +405,14 @@ impl<D: TableDelegate + 'static> TableState<D> {
         base: AnyElement,
         row_id: &D::RowId,
         depth: usize,
-        window: &Window,
+        _window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let row_height = self.row_height(window);
         let is_collapsible = self.is_collapsible(row_id);
         let is_expanded = self.is_expanded(row_id);
 
         let prefix = self
-            .render_tree_prefix(row_id, depth, row_height, is_collapsible, is_expanded, cx)
+            .render_tree_prefix(row_id, depth, is_collapsible, is_expanded, cx)
             .into_any_element();
 
         h_flex()
@@ -425,20 +428,21 @@ impl<D: TableDelegate + 'static> TableState<D> {
         &self,
         row_id: &D::RowId,
         depth: usize,
-        row_height: Pixels,
         is_collapsible: bool,
         is_expanded: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let mut items = Vec::with_capacity(depth + 1);
+        let indent = px(20.0);
 
         for level in 0..=depth {
             let item = if level == 0 && is_collapsible {
-                self.render_expand_button(row_id.clone(), is_expanded, row_height, cx)
+                self.render_expand_button(row_id.clone(), is_expanded, indent, cx)
                     .into_any_element()
             } else {
-                div().w(row_height).h_full().into_any_element()
+                div().w(indent).h_full().into_any_element()
             };
+
             items.push(item);
         }
 

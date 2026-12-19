@@ -46,6 +46,11 @@ impl Default for FixtureSelection {
 }
 
 impl FixtureSelection {
+    pub fn with_fixtures(mut self, fixtures: impl IntoIterator<Item = FixturePath>) -> Self {
+        self.fixtures = fixtures.into_iter().collect();
+        self
+    }
+
     pub fn get_attributes(&self, patch: &Patch) -> HashSet<Attribute> {
         self.fixtures
             .iter()

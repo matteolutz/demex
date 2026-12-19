@@ -206,6 +206,7 @@ pub enum Action {
     GrandEtc,
 
     SetFixtureSelection(Option<FixtureSelection>),
+    SetSelectedFixtures(Vec<FixturePath>),
     AddFixturesToSelection(Vec<FixturePath>),
     SetFixtureSelectionWing(usize),
 
@@ -322,6 +323,18 @@ impl Action {
             Self::SetFixtureSelection(selection) => Ok(ActionRunResult::UpdateFixtureSelection(
                 selection.clone().map(|sel| sel.into()),
             )),
+            Self::SetSelectedFixtures(fixtures) => {
+                let new_fixture_selection = args
+                    .fixture_selector_context
+                    .current_fixture()
+                    .cloned()
+                    .unwrap_or_default()
+                    .with_fixtures(fixtures.iter().copied());
+
+                Ok(ActionRunResult::UpdateFixtureSelection(Some(
+                    new_fixture_selection.into(),
+                )))
+            }
             Self::AddFixturesToSelection(fixtures) => {
                 if fixtures.is_empty() {
                     Ok(ActionRunResult::new())

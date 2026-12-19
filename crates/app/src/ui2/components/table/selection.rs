@@ -101,6 +101,17 @@ impl<D: TableDelegate> TableSelection<D> {
         }
     }
 
+    pub fn set_selected_rows(&mut self, rows: impl IntoIterator<Item = D::RowId>) {
+        match self {
+            TableSelection::Rows(current_rows)
+            | TableSelection::Columns {
+                rows: current_rows, ..
+            } => {
+                *current_rows = rows.into_iter().collect();
+            }
+        }
+    }
+
     pub fn selected_column_ix(&self) -> Option<usize> {
         match self {
             Self::Columns { column_ix, .. } => Some(*column_ix),

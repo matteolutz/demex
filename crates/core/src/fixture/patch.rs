@@ -126,6 +126,19 @@ impl Patch {
         self.fixtures.values()
     }
 
+    pub fn root_fixtures(&self) -> impl Iterator<Item = &Fixture> {
+        self.fixtures.values().filter(|f| f.path.is_root_fixture())
+    }
+
+    pub fn direct_child_fixtures(
+        &self,
+        parent_path: FixturePath,
+    ) -> impl Iterator<Item = &Fixture> {
+        self.fixtures.values().filter(move |f| {
+            f.path.starts_with(&parent_path) && f.path.len() == parent_path.len() + 1
+        })
+    }
+
     pub fn fixture(&self, path: &FixturePath) -> Result<&Fixture, FixtureError> {
         self.fixtures.get(path).ok_or(FixtureError::NotFound(*path))
     }
