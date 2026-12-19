@@ -10,7 +10,7 @@ icon = ["assets/icons/32x32.png", "assets/icons/128x128.png", "assets/icons/128x
 copyright = "Copyright (c) Matteo Lutz 2026. All rights reserved."
 category = "public.app-category.utilities"
 # deb_depends = ["build-essential", "pkg-config", "libasound2-dev", "libudev-dev", "libx11-dev", "libxkbcommon-dev", "libxkbcommon-x11-0", "libxkbcommon-x11-dev"]
-deb_depends = ["gcc", "g++", "clang", "libfontconfig-dev", "libwayland-dev", "libwebkit2gtk-4.1-dev", "libxkbcommon-x11-dev", "libx11-xcb-dev", "libssl-dev", "libzstd-dev", "libasound2-dev", "vulkan-validationlayers", "libvulkan1"]
+deb_depends = ["gcc", "g++", "clang", "libudev-dev", "libfontconfig-dev", "libwayland-dev", "libwebkit2gtk-4.1-dev", "libxkbcommon-x11-dev", "libx11-xcb-dev", "libssl-dev", "libzstd-dev", "libasound2-dev", "vulkan-validationlayers", "libvulkan1"]
 
 [package.metadata.bundle.osx]
 frameworks = ["Metal"]
