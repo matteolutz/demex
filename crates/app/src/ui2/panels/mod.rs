@@ -2,10 +2,12 @@ use std::sync::Arc;
 
 use gpui_kit::{
     assets::IconName,
-    base::dock::{
-        DockArea, PanelEvent, PanelInfo, PanelState, PanelView, TabGroup, register_panel,
+    component::{
+        button::Button,
+        dock::{
+            DockArea, PanelEvent, PanelInfo, PanelState, TabGroup, panel_handle, register_panel,
+        },
     },
-    component::button::Button,
     *,
 };
 use itertools::Itertools;
@@ -113,41 +115,47 @@ impl DockWindowPanelType {
         Self::iter().filter(|panel_type| panel_type.allow_creating())
     }
 
-    pub fn build_panel_view(self, window: &mut Window, cx: &mut App) -> Arc<dyn PanelView> {
+    pub fn build_panel_view(
+        self,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Arc<dyn gpui_kit::base::dock::PanelView> {
         match self {
             DockWindowPanelType::AttributeEditor => {
-                Arc::new(cx.new_panel(|cx| AttributeEditorPanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| AttributeEditorPanel::new(window, cx)))
             }
             DockWindowPanelType::FixtureList => {
-                Arc::new(cx.new_panel(|cx| FixtureListPanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| FixtureListPanel::new(window, cx)))
             }
             DockWindowPanelType::FixtureSelection => {
-                Arc::new(cx.new_panel(|cx| FixtureSelectionPanel::new(cx)))
+                panel_handle(cx.new_panel(|cx| FixtureSelectionPanel::new(cx)))
             }
             DockWindowPanelType::Multipool => {
-                Arc::new(cx.new_panel(|cx| MultiPoolPanel::new(MultiPoolConfig::default(), cx)))
+                panel_handle(cx.new_panel(|cx| MultiPoolPanel::new(MultiPoolConfig::default(), cx)))
             }
             DockWindowPanelType::LayoutView => {
-                Arc::new(cx.new_panel(|cx| LayoutViewPanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| LayoutViewPanel::new(window, cx)))
             }
             DockWindowPanelType::SequenceEditor => {
-                Arc::new(cx.new_panel(|cx| SequenceEditorPanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| SequenceEditorPanel::new(window, cx)))
             }
             DockWindowPanelType::ColorPicker => {
-                Arc::new(cx.new_panel(|cx| ColorPickerPanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| ColorPickerPanel::new(window, cx)))
             }
-            DockWindowPanelType::Clock => Arc::new(cx.new_panel(|cx| ClockPanel::new(window, cx))),
+            DockWindowPanelType::Clock => {
+                panel_handle(cx.new_panel(|cx| ClockPanel::new(window, cx)))
+            }
             DockWindowPanelType::Speedmaster => {
-                Arc::new(cx.new_panel(|cx| SpeedmasterPanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| SpeedmasterPanel::new(window, cx)))
             }
             DockWindowPanelType::CommandPanel => {
-                Arc::new(cx.new_panel(|cx| CommandPanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| CommandPanel::new(window, cx)))
             }
             DockWindowPanelType::PerformancePanel => {
-                Arc::new(cx.new_panel(|cx| PerformancePanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| PerformancePanel::new(window, cx)))
             }
             DockWindowPanelType::TestingPanel => {
-                Arc::new(cx.new_panel(|cx| TestingPanel::new(window, cx)))
+                panel_handle(cx.new_panel(|cx| TestingPanel::new(window, cx)))
             }
         }
     }
@@ -178,17 +186,15 @@ pub trait DemexPanel: EventEmitter<PanelEvent> + Render + Focusable {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self;
+
     fn serialize(&self, state: &mut PanelState, cx: &App) {}
 
     fn register(cx: &mut App) {
         register_panel(cx, Self::panel_type().panel_name(), |ctx, window, cx| {
-            Arc::new(Self::deserialize(
-                ctx.dock_area(),
-                ctx.state(),
-                ctx.info(),
-                window,
-                cx,
-            ))
+            let panel = cx.new_panel(|cx| {
+                Self::deserialize(ctx.dock_area(), ctx.state(), ctx.info(), window, cx)
+            });
+            panel_handle(panel)
         });
     }
 
@@ -213,8 +219,7 @@ impl<T: DemexPanel> Render for DemexPanelView<T> {
     }
 }
 
-#[allow(unused_variables)]
-impl<T: DemexPanel> gpui_kit::base::dock::Panel for DemexPanelView<T> {
+impl<T: DemexPanel> gpui_kit::component::dock::BasePanel for DemexPanelView<T> {
     fn panel_name(&self) -> &'static str {
         T::panel_type().panel_name()
     }
@@ -240,6 +245,10 @@ impl<T: DemexPanel> gpui_kit::base::dock::Panel for DemexPanelView<T> {
 }
 
 impl<T: DemexPanel> gpui_kit::component::dock::Panel for DemexPanelView<T> {
+    fn tab_name(&self, _cx: &App) -> Option<SharedString> {
+        Some(T::panel_type().to_string().into())
+    }
+
     fn title(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl gpui_kit::IntoElement {
         T::panel_type().to_string()
     }
@@ -255,14 +264,14 @@ impl<T: DemexPanel> gpui_kit::component::dock::Panel for DemexPanelView<T> {
         })
     }
 
-    fn inner_padding(&self, cx: &App) -> bool {
+    fn inner_padding(&self, _cx: &App) -> bool {
         false
     }
 
     fn toolbar_buttons(
         &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
     ) -> Option<Vec<Button>> {
         let current_parent = self.parent.clone();
 
@@ -285,17 +294,19 @@ impl<T: DemexPanel> gpui_kit::component::dock::Panel for DemexPanelView<T> {
                                         let current_parent = current_parent.clone();
 
                                         let window_handle = window.window_handle();
-                                        window.defer(cx, move |window, cx| {
+                                        window.defer(cx, move |_window, cx| {
                                             if let Some(current_parent) = current_parent {
-                                                let _ = current_parent.update(cx, |parent, cx| {
-                                                    parent.add_panel(
-                                                        panel_type.build_panel_view(window, cx),
-                                                        window,
-                                                        cx,
-                                                    );
-                                                });
+                                                let _ =
+                                                    current_parent.update(cx, |_parent, _cx| {
+                                                        // TODO
+                                                        // parent.add_panel(
+                                                        //     panel_type.build_panel_view(window, cx),
+                                                        //     window,
+                                                        //     cx,
+                                                        // );
+                                                    });
                                             } else {
-                                                let _ = WindowManager::update_dock_window_handle(
+                                                let _ = WindowManager::update_dock_window(
                                                     window_handle,
                                                     cx,
                                                     |dw, window, cx| {
@@ -313,14 +324,14 @@ impl<T: DemexPanel> gpui_kit::component::dock::Panel for DemexPanelView<T> {
                     cx.defer(move |cx| {
                         let current_parent = current_parent.clone();
 
-                        let _ = WindowManager::update_dock_window_handle(
+                        let _ = WindowManager::update_dock_window(
                             window_handle,
                             cx,
                             move |dw, _, cx| {
                                 let current_parent = current_parent.clone();
 
                                 dw.context_layer().update(cx, move |context, cx| {
-                                    let current_parent = current_parent.clone();
+                                    let _current_parent = current_parent.clone();
                                     context.context_menu(pos, context_menu_actions, cx);
                                 });
                             },

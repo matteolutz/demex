@@ -21,12 +21,19 @@ use crate::ui2::{
 mod actions {
     use gpui_kit::{App, KeyBinding};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     pub const CONTEXT: &str = "demex-add-pool-window";
 
     gpui_kit::actions!([QuitAddPoolWindow]);
 
     pub fn init(cx: &mut App) {
-        cx.bind_keys([KeyBinding::new("escape", QuitAddPoolWindow, Some(CONTEXT))]);
+        cx.bind_keys([KeyBinding::load_action(
+            "escape",
+            QuitAddPoolWindow,
+            Some(CONTEXT),
+            cx,
+        )]);
     }
 }
 

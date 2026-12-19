@@ -34,12 +34,14 @@ mod add_serial;
 mod actions {
     use gpui_kit::{App, KeyBinding, actions};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     pub const CONTEXT: &str = "demex-output-config";
 
     actions!(output_config, [AddUsbSerial, AddArtNet, AddDebug, Escape]);
 
     pub fn init(cx: &mut App) {
-        cx.bind_keys([KeyBinding::new("escape", Escape, Some(CONTEXT))]);
+        cx.bind_keys([KeyBinding::load_action("escape", Escape, Some(CONTEXT), cx)]);
     }
 }
 

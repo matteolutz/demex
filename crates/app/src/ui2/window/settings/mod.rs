@@ -8,14 +8,16 @@ use crate::ui2::wm::edit_window::EditWindowDelegate;
 mod actions {
     use gpui_kit::{App, KeyBinding};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     pub const CONTEXT: &str = "demex-settings-window";
 
     gpui_kit::actions!([QuitSettings]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([
-            KeyBinding::new("escape", QuitSettings, Some(CONTEXT)),
-            KeyBinding::new("ctrl-m", QuitSettings, Some(CONTEXT)),
+            KeyBinding::load_action("escape", QuitSettings, Some(CONTEXT), cx),
+            KeyBinding::load_action("ctrl-m", QuitSettings, Some(CONTEXT), cx),
         ]);
     }
 }

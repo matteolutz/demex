@@ -25,13 +25,15 @@ use crate::{
 mod actions {
     use gpui_kit::{App, KeyBinding, actions};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     pub const CONTEXT: &str = "demex-command-input";
     actions!(command_input, [PrevCommand, NextCommand]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([
-            KeyBinding::new("up", PrevCommand, Some(CONTEXT)),
-            KeyBinding::new("down", NextCommand, Some(CONTEXT)),
+            KeyBinding::load_action("up", PrevCommand, Some(CONTEXT), cx),
+            KeyBinding::load_action("down", NextCommand, Some(CONTEXT), cx),
         ]);
     }
 }

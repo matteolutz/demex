@@ -1,13 +1,20 @@
 use std::{any::TypeId, collections::HashMap};
 
-use gpui_kit::{base::Root, component::notification::Notification, *};
+use gpui_kit::{
+    base::Root,
+    component::{WindowExt, notification::Notification},
+    *,
+};
 
 use crate::{
     settings::{DemexSettings, DemexWindowSettings},
-    ui2::wm::{
-        app::WindowManagerAppExt,
-        dock_window::{DockWindow, DockWindowConfig},
-        window::{WindowDelegate, WindowWrapper},
+    ui2::{
+        ext::AnyWindowHandleExt,
+        wm::{
+            app::WindowManagerAppExt,
+            dock_window::{DockWindow, DockWindowConfig},
+            window::{WindowDelegate, WindowWrapper},
+        },
     },
 };
 
@@ -20,12 +27,12 @@ pub mod window;
 
 #[derive(Debug, Copy, Clone)]
 pub struct SingletonWindow {
-    pub handle: WindowHandle<Root>,
+    pub handle: AnyWindowHandle,
     pub is_edited: bool,
 }
 
 impl SingletonWindow {
-    pub fn new(handle: WindowHandle<Root>) -> Self {
+    pub fn new(handle: AnyWindowHandle) -> Self {
         Self {
             handle,
             is_edited: false,
@@ -35,7 +42,7 @@ impl SingletonWindow {
 
 pub struct WindowManager {
     /// The "main" windows of the application
-    dock_windows: Vec<WindowHandle<Root>>,
+    dock_windows: Vec<AnyWindowHandle>,
 
     /// Collection of all "singleton" windows
     /// (i.e. settings, ...)
@@ -51,14 +58,13 @@ impl WindowManager {
                 wm.dock_windows
                     .iter()
                     // why ever this thing needs &mut App??
-                    .any(|h| h.is_active(cx).is_none())
+                    .any(|h| h.is_active(cx))
             });
 
             // check if singleton windows are open
             // on_window_should_close is not being called on X11
             cx.update_wm(|wm, cx| {
-                wm.singleton_windows
-                    .retain(|_, w| w.handle.is_active(cx).is_some());
+                wm.singleton_windows.retain(|_, w| w.handle.is_active(cx));
             });
 
             if dock_window_closed && cx.wm().auto_quit {
@@ -67,7 +73,7 @@ impl WindowManager {
                         .dock_windows
                         .iter()
                         .enumerate()
-                        .filter(|(_, h)| h.is_active(cx).is_some())
+                        .filter(|(_, h)| h.is_active(cx))
                         .collect::<Vec<_>>()
                     {
                         let _ = window.update(cx, |_, window, cx| {
@@ -107,13 +113,7 @@ impl WindowManager {
         if let Some(window) = cx.wm().singleton_windows.get(&type_id) {
             let window_delegate = window
                 .handle
-                .read_with(cx, |handle, _| {
-                    handle
-                        .view()
-                        .clone()
-                        .downcast::<WindowWrapper<D>>()
-                        .unwrap()
-                })
+                .read(cx, |view: Entity<WindowWrapper<D>>, _| view)
                 .unwrap();
 
             if window_delegate.read(cx).matches_data(&data) {
@@ -143,7 +143,7 @@ impl WindowManager {
             return;
         }
 
-        let handle = WindowWrapper::open(cx, |window, cx| {
+        let window_task = WindowWrapper::open(cx, |window, cx| {
             window.on_window_should_close(cx, move |_, cx| {
                 cx.update_wm(|wm, cx| wm.request_close_singleton_window::<D>(cx, false, true))
             });
@@ -151,10 +151,19 @@ impl WindowManager {
             D::create(window, cx, data)
         });
 
-        cx.update_wm(|wm, _| {
-            wm.singleton_windows
-                .insert(type_id, SingletonWindow::new(handle))
-        });
+        cx.spawn(async move |cx| -> gpui_kit::Result<()> {
+            let (window_handle, _) = window_task.await?;
+
+            cx.update(|cx| {
+                cx.update_wm(|wm, _| {
+                    wm.singleton_windows
+                        .insert(type_id, SingletonWindow::new(window_handle))
+                });
+            });
+
+            Ok(())
+        })
+        .detach_and_log_err(cx);
     }
 
     pub fn set_singleton_window_edited<D: WindowDelegate>(&mut self, cx: &mut App, edited: bool) {
@@ -217,8 +226,6 @@ impl WindowManager {
                     .handle
                     .update(cx, |root, window, cx| {
                         let delegate = root
-                            .view()
-                            .clone()
                             .downcast::<WindowWrapper<D>>()
                             .expect("Root view should be a WindowWrapper");
 
@@ -256,8 +263,6 @@ impl WindowManager {
                         .handle
                         .update(cx, move |view, window, cx| {
                             let wrapper: Entity<WindowWrapper<D>> = view
-                                .view()
-                                .clone()
                                 .downcast()
                                 .expect("Root view should be a WindowWrapper");
 
@@ -294,129 +299,123 @@ impl WindowManager {
     }
 
     // Dock windows
-    pub fn add_dock_window(
-        config: (Option<DockWindowConfig>, Option<DemexWindowSettings>),
-        cx: &mut App,
-    ) {
-        let is_main = cx.wm().dock_windows.is_empty();
-        let window_idx = cx.wm().dock_windows.len();
+    pub fn add_dock_windows(
+        configs: Vec<(Option<DockWindowConfig>, Option<DemexWindowSettings>)>,
+        cx: &AsyncApp,
+    ) -> gpui_kit::Task<()> {
+        cx.spawn(async move |cx| {
+            for (config_idx, config) in configs.into_iter().enumerate() {
+                let window_idx = cx.read_global(|this: &Self, _| this.dock_windows.len());
+                let is_main = window_idx == 0 && config_idx == 0;
 
-        let (config, settings) = config;
+                let (config, settings) = config;
 
-        let window_handle = cx
-            .open_window(
-                DockWindowConfig::gpui_window_options(settings),
-                move |window, cx| {
-                    window.set_window_title(format!("demex - {}", window_idx + 1).as_str());
-                    window.on_window_should_close(cx, move |window, cx| {
-                        let bounds = window.window_bounds();
-                        cx.update_global(|settings: &mut DemexSettings, cx| {
-                            settings.update_window_bounds(window_idx, bounds);
-
-                            if let Some(display_id) = window.display(cx).map(|d| d.id()) {
-                                settings.update_window_display_id(window_idx, display_id);
-                            }
-                        });
-                        true
-                    });
-
-                    cx.new(|cx| {
-                        Root::new(
-                            cx.new(|cx| DockWindow::new(config, is_main, window, cx)),
-                            window,
+                let (window_handle, _) = cx
+                    .update(|cx| {
+                        gpui_kit::open_window(
+                            DockWindowConfig::gpui_window_options(settings),
                             cx,
+                            move |window, cx| {
+                                window.set_window_title(
+                                    format!("demex - {}", window_idx + 1).as_str(),
+                                );
+                                window.on_window_should_close(cx, move |window, cx| {
+                                    let bounds = window.window_bounds();
+                                    cx.update_global(|settings: &mut DemexSettings, cx| {
+                                        settings.update_window_bounds(window_idx, bounds);
+
+                                        if let Some(display_id) = window.display(cx).map(|d| d.id())
+                                        {
+                                            settings
+                                                .update_window_display_id(window_idx, display_id);
+                                        }
+                                    });
+                                    true
+                                });
+
+                                cx.new(|cx| DockWindow::new(config, is_main, window, cx))
+                            },
                         )
                     })
-                },
-            )
-            .expect("Dock window should be opened");
+                    .await
+                    .expect("Failed to open dock window");
 
-        cx.update_wm(|wm, _| {
-            wm.dock_windows.push(window_handle);
+                cx.update(|cx| {
+                    cx.update_wm(|wm, _| {
+                        wm.dock_windows.push(window_handle);
+                    });
+                });
+            }
         })
     }
 
-    pub fn add_dock_windows(
-        configs: impl IntoIterator<Item = (Option<DockWindowConfig>, Option<DemexWindowSettings>)>,
-        cx: &mut App,
-    ) {
-        configs
-            .into_iter()
-            .for_each(|config| Self::add_dock_window(config, cx));
-    }
-
     pub fn reset_dock_window_configs(&mut self, cx: &mut App) {
-        for handle in &self.dock_windows {
-            let _ = Self::update_dock_window(
-                handle,
-                |dock_window, window, cx| {
-                    dock_window.reset_config(window, cx);
-                },
-                cx,
-            );
+        for &handle in self.dock_windows.iter() {
+            let _ = Self::update_dock_window(handle, cx, |dock_window, window, cx| {
+                dock_window.reset_config(window, cx);
+            });
         }
     }
 
     pub fn update_dock_window_configs(
         &mut self,
-        configs: impl IntoIterator<Item = DockWindowConfig>,
         cx: &mut App,
+        configs: impl IntoIterator<Item = DockWindowConfig>,
     ) {
         let mut configs = configs.into_iter();
 
-        for handle in &self.dock_windows {
+        for &handle in self.dock_windows.iter() {
             let config = configs.next();
 
-            let _ = Self::update_dock_window(
-                handle,
-                |dock_window, window, cx| {
-                    if let Some(config) = config {
-                        dock_window.update_config(config, window, cx);
-                    } else {
-                        dock_window.reset_config(window, cx);
-                    }
-                },
-                cx,
-            );
+            let _ = Self::update_dock_window(handle, cx, |dock_window, window, cx| {
+                if let Some(config) = config {
+                    dock_window.update_config(config, window, cx);
+                } else {
+                    dock_window.reset_config(window, cx);
+                }
+            });
         }
     }
 
-    fn dock_window_entity(handle: &WindowHandle<Root>, cx: &App) -> Entity<DockWindow> {
-        handle
+    fn dock_window_entity(handle: AnyWindowHandle, cx: &App) -> Option<Entity<DockWindow>> {
+        let root_entity = handle.read(cx, |view: Entity<Root>, _| view).ok()?;
+        root_entity
             .read(cx)
-            .expect("Should read window Root")
             .view()
             .clone()
             .downcast::<DockWindow>()
-            .expect("Root view should be a DockWindow")
+            .ok()
     }
 
-    fn read_dock_window<'a>(handle: &'a WindowHandle<Root>, cx: &'a App) -> &'a DockWindow {
-        Self::dock_window_entity(handle, cx).read(cx)
+    fn read_dock_window<'a>(handle: AnyWindowHandle, cx: &'a App) -> Option<&'a DockWindow> {
+        Self::dock_window_entity(handle, cx).map(|v| v.read(cx))
     }
 
-    fn update_dock_window<'a, R>(
-        handle: &'a WindowHandle<Root>,
+    pub fn update_dock_window<R>(
+        handle: AnyWindowHandle,
+        cx: &mut App,
         update: impl FnOnce(&mut DockWindow, &mut Window, &mut Context<DockWindow>) -> R,
-        cx: &'a mut App,
     ) -> gpui_kit::Result<R> {
-        let dock_window = Self::dock_window_entity(handle, cx);
+        let dock_window = Self::dock_window_entity(handle, cx)
+            .ok_or_else(|| anyhow::anyhow!("Dock window entity not found"))?;
         handle.update(cx, |_, window, cx| {
             dock_window.update(cx, |dock_window, cx| update(dock_window, window, cx))
         })
     }
 
-    pub fn main_dock_window<'a>(&'a self, cx: &'a App) -> (&'a WindowHandle<Root>, &'a DockWindow) {
-        let handle = &self.dock_windows[0];
-        (handle, Self::read_dock_window(handle, cx))
+    pub fn main_dock_window<'a>(&'a self, cx: &'a App) -> (AnyWindowHandle, &'a DockWindow) {
+        let handle = self.dock_windows[0];
+        (
+            handle,
+            Self::read_dock_window(handle, cx).expect("Main dock window should exist"),
+        )
     }
 
     pub fn dock_window_for<'a>(window: AnyWindowHandle, cx: &'a App) -> Option<Entity<DockWindow>> {
-        let window_handle: WindowHandle<Root> = window.downcast()?;
-        Some(Self::dock_window_entity(&window_handle, cx))
+        Self::dock_window_entity(window, cx)
     }
 
-    pub fn main_dock_window_handle_mut(&mut self) -> &mut WindowHandle<Root> {
+    pub fn main_dock_window_handle_mut(&mut self) -> &mut AnyWindowHandle {
         &mut self.dock_windows[0]
     }
 
@@ -425,31 +424,20 @@ impl WindowManager {
         cx: &'a mut App,
         update: impl FnOnce(&mut DockWindow, &mut Window, &mut Context<DockWindow>) -> R,
     ) -> gpui_kit::Result<R> {
-        let handle = &self.dock_windows[0];
-        Self::update_dock_window(handle, update, cx)
-    }
-
-    pub fn read_dock_window_handle<'a>(handle: AnyWindowHandle, cx: &'a App) -> &'a DockWindow {
-        let handle = handle.downcast::<Root>().unwrap();
-        Self::dock_window_entity(&handle, cx).read(cx)
-    }
-
-    pub fn update_dock_window_handle<'a, R>(
-        window_handle: AnyWindowHandle,
-        cx: &'a mut App,
-        update: impl FnOnce(&mut DockWindow, &mut Window, &mut Context<DockWindow>) -> R,
-    ) -> gpui_kit::Result<R> {
-        let handle = window_handle.downcast::<Root>().unwrap();
-        Self::update_dock_window(&handle, update, cx)
+        let handle = self.dock_windows[0];
+        Self::update_dock_window(handle, cx, update)
     }
 
     pub fn dock_windows<'a>(
         &'a self,
         cx: &'a App,
-    ) -> impl Iterator<Item = (&'a WindowHandle<Root>, &'a DockWindow)> {
-        self.dock_windows
-            .iter()
-            .map(|handle| (handle, Self::read_dock_window(handle, cx)))
+    ) -> impl Iterator<Item = (AnyWindowHandle, &'a DockWindow)> {
+        self.dock_windows.iter().map(|&handle| {
+            (
+                handle,
+                Self::read_dock_window(handle, cx).expect("Dock window should exist"),
+            )
+        })
     }
 
     pub fn dock_window_configs<'a>(
@@ -461,16 +449,12 @@ impl WindowManager {
 
     pub fn focus_panel(&mut self, panel_name: &str, cx: &mut App) -> bool {
         self.dock_windows
-            .iter_mut()
-            .find(|dw| {
-                dw.update(cx, |root, window, cx| {
-                    root.view()
-                        .clone()
-                        .downcast::<DockWindow>()
-                        .expect("Root view should be a DockWindow")
-                        .update(cx, |dw, cx| dw.focus_panel(panel_name, window, cx))
+            .iter()
+            .find(|&&handle| {
+                Self::update_dock_window(handle, cx, |dw, window, cx| {
+                    dw.focus_panel(panel_name, window, cx)
                 })
-                .unwrap()
+                .is_ok()
             })
             .is_some()
     }
@@ -482,9 +466,8 @@ impl WindowManager {
         let notification = notification.into();
 
         cx.defer(move |cx| {
-            wh.update(cx, |root, window, cx| {
-                root.notification
-                    .update(cx, |nl, cx| nl.push(notification, window, cx))
+            wh.update(cx, |_, window, cx| {
+                window.push_notification(notification, cx);
             })
             .inspect_err(|err| log::error!("{}", err))
             .expect("Should push notification");

@@ -22,6 +22,8 @@ pub use selection::*;
 mod action {
     use gpui_kit::{App, KeyBinding, actions};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     actions!(
         root,
         [
@@ -43,18 +45,18 @@ mod action {
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([
-            KeyBinding::new("escape", ClearSelection, Some(KEY_CONTEXT)),
-            KeyBinding::new("enter", EditSelection, Some(KEY_CONTEXT)),
-            KeyBinding::new("delete", DeleteSelection, Some(KEY_CONTEXT)),
-            KeyBinding::new("backspace", DeleteSelection, Some(KEY_CONTEXT)),
-            KeyBinding::new("tab", ToggleExpandSelection, Some(KEY_CONTEXT)),
-            KeyBinding::new("right", NextColumn, Some(KEY_CONTEXT)),
-            KeyBinding::new("left", PrevColumn, Some(KEY_CONTEXT)),
-            KeyBinding::new("down", NextRow, Some(KEY_CONTEXT)),
-            KeyBinding::new("up", PrevRow, Some(KEY_CONTEXT)),
-            KeyBinding::new("secondary-down", ExtendSelectionNext, Some(KEY_CONTEXT)),
-            KeyBinding::new("secondary-up", ExtendSelectionPrev, Some(KEY_CONTEXT)),
-            KeyBinding::new("secondary-a", SelectAll, Some(KEY_CONTEXT)),
+            KeyBinding::load_action("escape", ClearSelection, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("enter", EditSelection, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("delete", DeleteSelection, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("backspace", DeleteSelection, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("tab", ToggleExpandSelection, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("right", NextColumn, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("left", PrevColumn, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("down", NextRow, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("up", PrevRow, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("secondary-down", ExtendSelectionNext, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("secondary-up", ExtendSelectionPrev, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("secondary-a", SelectAll, Some(KEY_CONTEXT), cx),
         ]);
     }
 }

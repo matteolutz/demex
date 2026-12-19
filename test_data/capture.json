@@ -13,13 +13,13 @@
             "reverse": false
           }
         },
-        "1": {
-          "id": 1,
-          "name": "Stg Washes Back Front",
+        "4": {
+          "id": 4,
+          "name": "Stg Washes LR",
           "fixture_selection": {
-            "fixtures": ["1", "2", "3", "10", "9", "8", "4", "5", "7", "6"],
+            "fixtures": ["1", "2", "3", "4", "5", "7", "6", "10", "9", "8"],
             "group": 1,
-            "block": 1,
+            "block": 5,
             "wings": 1,
             "reverse": false
           }
@@ -29,17 +29,6 @@
           "name": "Spots",
           "fixture_selection": {
             "fixtures": ["301", "302", "303", "304", "305"],
-            "group": 1,
-            "block": 1,
-            "wings": 1,
-            "reverse": false
-          }
-        },
-        "0": {
-          "id": 0,
-          "name": "Stg Washes Lin",
-          "fixture_selection": {
-            "fixtures": ["1", "2", "3", "4", "5", "7", "6", "10", "9", "8"],
             "group": 1,
             "block": 1,
             "wings": 1,
@@ -57,13 +46,24 @@
             "reverse": false
           }
         },
-        "4": {
-          "id": 4,
-          "name": "Stg Washes LR",
+        "0": {
+          "id": 0,
+          "name": "Stg Washes Lin",
           "fixture_selection": {
             "fixtures": ["1", "2", "3", "4", "5", "7", "6", "10", "9", "8"],
             "group": 1,
-            "block": 5,
+            "block": 1,
+            "wings": 1,
+            "reverse": false
+          }
+        },
+        "1": {
+          "id": 1,
+          "name": "Stg Washes Back Front",
+          "fixture_selection": {
+            "fixtures": ["1", "2", "3", "10", "9", "8", "4", "5", "7", "6"],
+            "group": 1,
+            "block": 1,
             "wings": 1,
             "reverse": false
           }
@@ -81,244 +81,25 @@
               "name": "Cue 1.0",
               "data": {
                 "Default": {
-                  "6": {
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.74500006 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    }
-                  },
-                  "3": {
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.74500006 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    }
-                  },
-                  "2": {
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.74500006 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    }
-                  },
-                  "5": {
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.74500006 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    }
-                  },
-                  "1": {
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.74500006 } }
-                    },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    }
-                  },
                   "4": {
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
                     "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
                     "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.74500006 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    }
-                  },
-                  "7": {
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel2Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel2Spin": {
@@ -327,87 +108,19 @@
                     "Tilt": {
                       "Discrete": { "Discrete": { "value": 0.74500006 } }
                     },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } }
-                  },
-                  "9": {
                     "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
                     "Pan": {
                       "Discrete": { "Discrete": { "value": 0.66400003 } }
                     },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
                     "ColorWheel1Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.74500006 } }
-                    },
                     "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_C": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     }
                   },
                   "10": {
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 1.0 } }
-                    },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.9922843 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
                     "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.74500006 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel1Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel2Spin": {
@@ -420,15 +133,160 @@
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    }
+                  },
+                  "3": {
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     }
                   },
                   "8": {
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    },
                     "ColorSub_Y": {
                       "Discrete": { "Discrete": { "value": 0.9922843 } }
                     },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } }
+                  },
+                  "9": {
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
                     "ColorSub_M": {
                       "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    }
+                  },
+                  "1": {
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
+                    },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
                     },
                     "ColorWheel1Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
@@ -436,8 +294,9 @@
                     "ColorWheel2Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
                     "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel2Spin": {
+                    "ColorSub_C": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel1Spin": {
@@ -446,19 +305,160 @@
                     "ColorWheel1Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    }
+                  },
+                  "5": {
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
                     },
                     "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    },
+                    "ColorWheel1Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
                     "ColorWheel2Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    }
+                  },
+                  "7": {
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
                     "Tilt": {
                       "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } }
+                  },
+                  "6": {
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } }
+                  },
+                  "2": {
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 1.0 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.9922843 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.74500006 } }
+                    },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
                     }
                   }
                 }
@@ -484,147 +484,128 @@
               "name": "Cue 2.0",
               "data": {
                 "Default": {
-                  "7": {
+                  "6": {
                     "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.65300006 } }
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel1Audio": {
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.8031487 } }
+                    },
+                    "ColorWheel2Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel2Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.8031487 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.84199923 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
                     "ColorWheel2Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel1Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "ColorSub_M": {
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.65300006 } }
+                    },
+                    "ColorWheel1Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.84199923 } }
                     }
                   },
                   "8": {
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.65300006 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.84199923 } }
-                    },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
                     "ColorSub_C": {
                       "Discrete": { "Discrete": { "value": 0.8031487 } }
                     },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } }
-                  },
-                  "10": {
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.65300006 } }
                     },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.84199923 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
                     "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.84199923 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
                     "ColorWheel1Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel1Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
+                    }
+                  },
+                  "10": {
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.84199923 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "Tilt": {
                       "Discrete": { "Discrete": { "value": 0.65300006 } }
                     },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
                     "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
                     "ColorSub_C": {
                       "Discrete": { "Discrete": { "value": 0.8031487 } }
-                    },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } }
                   },
                   "2": {
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
                     "Pan": {
                       "Discrete": { "Discrete": { "value": 0.66400003 } }
                     },
                     "ColorWheel1Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.65300006 } }
-                    },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
                     "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
                     "ColorWheel2Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
@@ -632,185 +613,40 @@
                     "ColorSub_Y": {
                       "Discrete": { "Discrete": { "value": 0.84199923 } }
                     },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.8031487 } }
-                    }
-                  },
-                  "6": {
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.84199923 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.8031487 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
                     "ColorWheel2Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.65300006 } }
                     },
                     "ColorWheel1Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    }
-                  },
-                  "5": {
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
                     "ColorSub_C": {
                       "Discrete": { "Discrete": { "value": 0.8031487 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.84199923 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.65300006 } }
-                    },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    }
-                  },
-                  "4": {
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.65300006 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorSub_M": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "ColorWheel1Audio": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.8031487 } }
-                    },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.84199923 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    }
-                  },
-                  "1": {
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.8031487 } }
-                    },
-                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "ColorSub_M": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Pan": {
-                      "Discrete": { "Discrete": { "value": 0.66400003 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.84199923 } }
-                    },
-                    "ColorWheel2Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel1Random": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
                     "Tilt": {
                       "Discrete": { "Discrete": { "value": 0.65300006 } }
                     },
-                    "ColorWheel1Audio": {
+                    "ColorWheel2Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "ColorWheel2Audio": {
+                    "ColorWheel1Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     }
                   },
                   "9": {
-                    "ColorSub_Y": {
-                      "Discrete": { "Discrete": { "value": 0.84199923 } }
-                    },
-                    "ColorWheel1Spin": {
-                      "Discrete": { "Discrete": { "value": 0.0 } }
-                    },
-                    "ColorWheel2Audio": {
+                    "ColorWheel2Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel2Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "ColorWheel2Spin": {
+                    "ColorWheel1Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "ColorSub_C": {
-                      "Discrete": { "Discrete": { "value": 0.8031487 } }
-                    },
-                    "Tilt": {
-                      "Discrete": { "Discrete": { "value": 0.65300006 } }
-                    },
-                    "ColorWheel1Random": {
+                    "ColorWheel2Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "Pan": {
@@ -819,42 +655,148 @@
                     "ColorWheel1Audio": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "ColorSub_M": {
+                    "ColorWheel1Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.8031487 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.84199923 } }
+                    },
                     "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
-                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } }
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.65300006 } }
+                    }
                   },
-                  "3": {
+                  "5": {
                     "Pan": {
                       "Discrete": { "Discrete": { "value": 0.66400003 } }
                     },
-                    "ColorSub_M": {
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorWheel1Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.84199923 } }
+                    },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.65300006 } }
                     },
                     "ColorWheel2Random": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "ColorWheel1Random": {
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel1Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.8031487 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    }
+                  },
+                  "1": {
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
                     },
                     "ColorSub_Y": {
                       "Discrete": { "Discrete": { "value": 0.84199923 } }
                     },
                     "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
                     "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.65300006 } }
+                    },
                     "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorSub_C": {
                       "Discrete": { "Discrete": { "value": 0.8031487 } }
                     },
                     "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    }
+                  },
+                  "3": {
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.8031487 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.65300006 } }
+                    },
                     "ColorWheel1Spin": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
-                    "ColorWheel2Audio": {
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.84199923 } }
+                    }
+                  },
+                  "4": {
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorSub_M": {
                       "Discrete": { "Discrete": { "value": 0.0 } }
                     },
                     "ColorWheel2Spin": {
@@ -862,6 +804,64 @@
                     },
                     "Tilt": {
                       "Discrete": { "Discrete": { "value": 0.65300006 } }
+                    },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.84199923 } }
+                    },
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.8031487 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } }
+                  },
+                  "7": {
+                    "ColorSub_C": {
+                      "Discrete": { "Discrete": { "value": 0.8031487 } }
+                    },
+                    "ColorWheel1Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorSub_Y": {
+                      "Discrete": { "Discrete": { "value": 0.84199923 } }
+                    },
+                    "Color1": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "Pan": {
+                      "Discrete": { "Discrete": { "value": 0.66400003 } }
+                    },
+                    "Dimmer": { "Discrete": { "Discrete": { "value": 1.0 } } },
+                    "ColorWheel2Random": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel1Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "ColorWheel2Audio": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Color2": { "Discrete": { "Discrete": { "value": 0.0 } } },
+                    "ColorWheel2Spin": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
+                    },
+                    "Tilt": {
+                      "Discrete": { "Discrete": { "value": 0.65300006 } }
+                    },
+                    "ColorSub_M": {
+                      "Discrete": { "Discrete": { "value": 0.0 } }
                     }
                   }
                 }
@@ -959,38 +959,6 @@
             }
           }
         },
-        "Position.0": {
-          "id": "Position.0",
-          "name": "Musicians",
-          "display_colors": [],
-          "fade_up": 0.0,
-          "data": {
-            "Default": {
-              "data": {
-                "304": {
-                  "Tilt": { "Discrete": { "value": 0.541 } },
-                  "Pan": { "Discrete": { "value": 0.27 } }
-                },
-                "305": {
-                  "Tilt": { "Discrete": { "value": 0.58100003 } },
-                  "Pan": { "Discrete": { "value": 0.27 } }
-                },
-                "303": {
-                  "Tilt": { "Discrete": { "value": 0.381 } },
-                  "Pan": { "Discrete": { "value": 0.674 } }
-                },
-                "302": {
-                  "Pan": { "Discrete": { "value": 0.33200002 } },
-                  "Tilt": { "Discrete": { "value": 0.559 } }
-                },
-                "301": {
-                  "Tilt": { "Discrete": { "value": 0.74600005 } },
-                  "Pan": { "Discrete": { "value": 0.5000076 } }
-                }
-              }
-            }
-          }
-        },
         "Position.7": {
           "id": "Position.7",
           "name": "Preset Position.7",
@@ -1060,6 +1028,38 @@
               }
             }
           }
+        },
+        "Position.0": {
+          "id": "Position.0",
+          "name": "Musicians",
+          "display_colors": [],
+          "fade_up": 0.0,
+          "data": {
+            "Default": {
+              "data": {
+                "304": {
+                  "Tilt": { "Discrete": { "value": 0.541 } },
+                  "Pan": { "Discrete": { "value": 0.27 } }
+                },
+                "305": {
+                  "Pan": { "Discrete": { "value": 0.27 } },
+                  "Tilt": { "Discrete": { "value": 0.58100003 } }
+                },
+                "301": {
+                  "Pan": { "Discrete": { "value": 0.5000076 } },
+                  "Tilt": { "Discrete": { "value": 0.74600005 } }
+                },
+                "302": {
+                  "Tilt": { "Discrete": { "value": 0.559 } },
+                  "Pan": { "Discrete": { "value": 0.33200002 } }
+                },
+                "303": {
+                  "Pan": { "Discrete": { "value": 0.674 } },
+                  "Tilt": { "Discrete": { "value": 0.381 } }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1076,15 +1076,15 @@
     },
     "timing_handler": {
       "speed_master_values": {
-        "5": { "bpm": 120.0 },
-        "8": { "bpm": 120.0 },
-        "3": { "bpm": 15.0 },
-        "2": { "bpm": 60.0 },
         "9": { "bpm": 120.0 },
-        "1": { "bpm": 115.74803 },
-        "0": { "bpm": 128.1806 },
-        "6": { "bpm": 120.0 },
         "4": { "bpm": 120.0 },
+        "2": { "bpm": 60.0 },
+        "6": { "bpm": 120.0 },
+        "1": { "bpm": 115.74803 },
+        "5": { "bpm": 120.0 },
+        "3": { "bpm": 15.0 },
+        "0": { "bpm": 128.1806 },
+        "8": { "bpm": 120.0 },
         "7": { "bpm": 120.0 }
       },
       "timecodes": {}
@@ -1459,22 +1459,12 @@
                         "panel_name": "TabPanel",
                         "children": [
                           {
-                            "panel_name": "demex-sequence-editor",
-                            "children": [],
-                            "info": { "panel": null }
-                          },
-                          {
                             "panel_name": "demex-fixture-selection",
                             "children": [],
                             "info": { "panel": null }
                           },
                           {
-                            "panel_name": "demex-color-picker",
-                            "children": [],
-                            "info": { "panel": null }
-                          },
-                          {
-                            "panel_name": "demex-speedmaster",
+                            "panel_name": "demex-sequence-editor",
                             "children": [],
                             "info": { "panel": null }
                           }
@@ -1485,7 +1475,12 @@
                         "panel_name": "TabPanel",
                         "children": [
                           {
-                            "panel_name": "demex-clock",
+                            "panel_name": "demex-fixture-list",
+                            "children": [],
+                            "info": { "panel": null }
+                          },
+                          {
+                            "panel_name": "layout-view",
                             "children": [],
                             "info": { "panel": null }
                           }
@@ -1494,19 +1489,25 @@
                       }
                     ],
                     "info": {
-                      "stack": { "sizes": [394.68774, 79.31226], "axis": 1 }
+                      "stack": { "sizes": [622.5, 623.00006], "axis": 0 }
                     }
                   },
                   {
                     "panel_name": "TabPanel",
                     "children": [
                       {
-                        "panel_name": "demex-fixture-list",
+                        "panel_name": "demex-attribute-editor",
                         "children": [],
                         "info": { "panel": null }
-                      },
+                      }
+                    ],
+                    "info": { "tabs": { "active_index": 0 } }
+                  },
+                  {
+                    "panel_name": "TabPanel",
+                    "children": [
                       {
-                        "panel_name": "layout-view",
+                        "panel_name": "demex-command",
                         "children": [],
                         "info": { "panel": null }
                       }
@@ -1515,14 +1516,14 @@
                   }
                 ],
                 "info": {
-                  "stack": { "sizes": [803.9878, 432.01224], "axis": 0 }
+                  "stack": { "sizes": [509.42578, 169.57422, 127.5], "axis": 1 }
                 }
               },
               {
                 "panel_name": "TabPanel",
                 "children": [
                   {
-                    "panel_name": "demex-attribute-editor",
+                    "panel_name": "demex-performance",
                     "children": [],
                     "info": { "panel": null }
                   }
@@ -1530,39 +1531,7 @@
                 "info": { "tabs": { "active_index": 0 } }
               }
             ],
-            "info": { "stack": { "sizes": [474.07422, 202.42578], "axis": 1 } }
-          },
-          "right_dock": {
-            "panel": {
-              "panel_name": "TabPanel",
-              "children": [
-                {
-                  "panel_name": "demex-performance",
-                  "children": [],
-                  "info": { "panel": null }
-                }
-              ],
-              "info": { "tabs": { "active_index": 0 } }
-            },
-            "placement": "right",
-            "size": 300.0,
-            "open": true
-          },
-          "bottom_dock": {
-            "panel": {
-              "panel_name": "TabPanel",
-              "children": [
-                {
-                  "panel_name": "demex-command",
-                  "children": [],
-                  "info": { "panel": null }
-                }
-              ],
-              "info": { "tabs": { "active_index": 0 } }
-            },
-            "placement": "bottom",
-            "size": 130.0,
-            "open": true
+            "info": { "stack": { "sizes": [1245.2744, 290.72556], "axis": 0 } }
           }
         }
       },
@@ -1576,36 +1545,21 @@
                 "panel_name": "TabPanel",
                 "children": [
                   {
+                    "panel_name": "demex-fixture-selection",
+                    "children": [],
+                    "info": { "panel": null }
+                  },
+                  {
+                    "panel_name": "demex-fixture-list",
+                    "children": [],
+                    "info": { "panel": null }
+                  },
+                  {
                     "panel_name": "demex-multipool",
                     "children": [],
                     "info": {
                       "panel": {
-                        "pools": [
-                          {
-                            "pool_type": "Group",
-                            "start_cell": [0, 0],
-                            "size": [7, 4],
-                            "start_id": 0
-                          },
-                          {
-                            "pool_type": { "Preset": "Dimmer" },
-                            "start_cell": [7, 0],
-                            "size": [10, 4],
-                            "start_id": 0
-                          },
-                          {
-                            "pool_type": "Executor",
-                            "start_cell": [0, 4],
-                            "size": [7, 7],
-                            "start_id": 0
-                          },
-                          {
-                            "pool_type": { "Preset": "Position" },
-                            "start_cell": [7, 4],
-                            "size": [8, 3],
-                            "start_id": 0
-                          }
-                        ],
+                        "pools": [],
                         "element_size": 80.0,
                         "size": [40, 40]
                       }
@@ -1615,28 +1569,33 @@
                     "panel_name": "layout-view",
                     "children": [],
                     "info": { "panel": null }
+                  },
+                  {
+                    "panel_name": "demex-sequence-editor",
+                    "children": [],
+                    "info": { "panel": null }
+                  },
+                  {
+                    "panel_name": "demex-attribute-editor",
+                    "children": [],
+                    "info": { "panel": null }
+                  }
+                ],
+                "info": { "tabs": { "active_index": 2 } }
+              },
+              {
+                "panel_name": "TabPanel",
+                "children": [
+                  {
+                    "panel_name": "demex-performance",
+                    "children": [],
+                    "info": { "panel": null }
                   }
                 ],
                 "info": { "tabs": { "active_index": 0 } }
               }
             ],
-            "info": { "stack": { "sizes": [1236.0], "axis": 0 } }
-          },
-          "right_dock": {
-            "panel": {
-              "panel_name": "TabPanel",
-              "children": [
-                {
-                  "panel_name": "demex-performance",
-                  "children": [],
-                  "info": { "panel": null }
-                }
-              ],
-              "info": { "tabs": { "active_index": 0 } }
-            },
-            "placement": "right",
-            "size": 300.0,
-            "open": true
+            "info": { "stack": { "sizes": [1245.2744, 290.72556], "axis": 0 } }
           }
         }
       }

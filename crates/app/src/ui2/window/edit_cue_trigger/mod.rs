@@ -21,14 +21,16 @@ use crate::{engine::DemexEngineHandler, ui2::wm::edit_window::EditWindowDelegate
 mod actions {
     use gpui_kit::{App, KeyBinding};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     pub const CONTEXT: &str = "demex-edit-cue-trigger-window";
 
     gpui_kit::actions!([QuitEditCueTrigger, SubmitEditCueTrigger]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([
-            KeyBinding::new("escape", QuitEditCueTrigger, Some(CONTEXT)),
-            KeyBinding::new("enter", SubmitEditCueTrigger, Some(CONTEXT)),
+            KeyBinding::load_action("escape", QuitEditCueTrigger, Some(CONTEXT), cx),
+            KeyBinding::load_action("enter", SubmitEditCueTrigger, Some(CONTEXT), cx),
         ]);
     }
 }

@@ -35,12 +35,19 @@ use crate::{
 mod actions {
     use gpui_kit::{App, KeyBinding};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     pub const CONTEXT: &str = "demex-set-attribute-window";
 
     gpui_kit::actions!([QuitSetAttribute]);
 
     pub fn init(cx: &mut App) {
-        cx.bind_keys([KeyBinding::new("escape", QuitSetAttribute, Some(CONTEXT))]);
+        cx.bind_keys([KeyBinding::load_action(
+            "escape",
+            QuitSetAttribute,
+            Some(CONTEXT),
+            cx,
+        )]);
     }
 }
 

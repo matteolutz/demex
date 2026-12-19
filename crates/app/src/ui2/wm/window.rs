@@ -1,6 +1,6 @@
 use std::ops::{Deref, DerefMut};
 
-use gpui_kit::base::{Root, v_flex};
+use gpui_kit::base::v_flex;
 use gpui_kit::*;
 
 use crate::ui2::titlebar::titlebar_options;
@@ -77,9 +77,9 @@ pub struct WindowWrapper<D: WindowDelegate> {
 }
 
 impl<D: WindowDelegate> WindowWrapper<D> {
-    pub fn open<F>(cx: &mut App, f: F) -> WindowHandle<Root>
+    pub fn open<F>(cx: &mut App, f: F) -> Task<gpui_kit::Result<(AnyWindowHandle, Entity<Self>)>>
     where
-        F: FnOnce(&mut Window, &mut App) -> D,
+        F: FnOnce(&mut Window, &mut App) -> D + 'static,
     {
         let window_bounds = D::window_bounds(cx);
         let window_kind = D::window_kind(cx);
@@ -93,15 +93,14 @@ impl<D: WindowDelegate> WindowWrapper<D> {
                 let window_title = delegate.window_title(window, cx).into();
                 window.set_window_title(window_title.as_str());
 
-                cx.new(|cx| Root::new(cx.new(|_| Self { delegate }), window, cx))
+                cx.new(|_| Self { delegate })
             },
         )
-        .detach_and_log_err(cx);
     }
 }
 
 impl<D: WindowDelegate> Render for WindowWrapper<D> {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         v_flex().relative().size_full().child(self.delegate.view())
     }
 }

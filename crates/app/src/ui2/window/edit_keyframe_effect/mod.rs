@@ -46,15 +46,18 @@ mod preset;
 mod actions {
     use gpui_kit::{App, KeyBinding};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     pub const CONTEXT: &str = "demex-edit-keyframe-effect-window";
 
     gpui_kit::actions!([QuitEditKeyframeEffect]);
 
     pub fn init(cx: &mut App) {
-        cx.bind_keys([KeyBinding::new(
+        cx.bind_keys([KeyBinding::load_action(
             "escape",
             QuitEditKeyframeEffect,
             Some(CONTEXT),
+            cx,
         )]);
     }
 }

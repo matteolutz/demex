@@ -131,7 +131,7 @@ impl DemexShowFileManager {
                     ui_state.load_frontend_state(frontend_state, cx)
                 });
 
-                cx.update_wm(|wm, cx| wm.update_dock_window_configs(ui_show.ui.dock_windows, cx));
+                cx.update_wm(|wm, cx| wm.update_dock_window_configs(cx, ui_show.ui.dock_windows));
             });
         });
     }

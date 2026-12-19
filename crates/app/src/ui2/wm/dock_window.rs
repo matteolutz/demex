@@ -1,11 +1,10 @@
 use demex_core::utils::version::VERSION_STR;
 use gpui_kit::{
-    base::{
-        Root,
-        dock::{DockArea, DockAreaState, DockPlacement},
-        h_flex, v_flex,
+    base::{h_flex, v_flex},
+    component::{
+        ActiveTheme,
+        dock::{DockArea, DockAreaState, DockLayout, DockPlacement, DockSkin},
     },
-    component::{ActiveTheme, dock::PanelStyle},
     prelude::FluentBuilder,
     *,
 };
@@ -16,7 +15,6 @@ use crate::{
     settings::DemexWindowSettings,
     ui2::{
         components::context::DemexContextLayer,
-        config::AppConfigExt,
         ext::GpuiContextExtension,
         panels::DockWindowPanelType,
         titlebar::{DemexTitleBar, titlebar_options},
@@ -62,87 +60,79 @@ impl DockWindow {
         window: &mut Window,
         cx: &mut Context<DockArea>,
     ) {
-        da.add_panel(
-            DockWindowPanelType::FixtureSelection.build_panel_view(window, cx),
-            DockPlacement::Center,
-            None,
-            window,
-            cx,
-        );
-        da.add_panel(
-            DockWindowPanelType::FixtureList.build_panel_view(window, cx),
-            DockPlacement::Center,
-            None,
-            window,
-            cx,
-        );
+        let mut layout = DockLayout::v_split();
 
-        da.add_panel(
-            DockWindowPanelType::Multipool.build_panel_view(window, cx),
-            DockPlacement::Center,
-            None,
-            window,
-            cx,
-        );
-        da.add_panel(
-            DockWindowPanelType::LayoutView.build_panel_view(window, cx),
-            DockPlacement::Center,
-            None,
-            window,
-            cx,
-        );
-        da.add_panel(
-            DockWindowPanelType::SequenceEditor.build_panel_view(window, cx),
-            DockPlacement::Center,
-            None,
-            window,
-            cx,
-        );
-        da.add_panel(
-            DockWindowPanelType::AttributeEditor.build_panel_view(window, cx),
-            DockPlacement::Center,
-            None,
-            window,
-            cx,
-        );
+        let center_layout = DockLayout::tabs()
+            .panel_view(
+                DockWindowPanelType::FixtureSelection.build_panel_view(window, cx),
+                cx,
+            )
+            .panel_view(
+                DockWindowPanelType::FixtureList.build_panel_view(window, cx),
+                cx,
+            )
+            .panel_view(
+                DockWindowPanelType::Multipool.build_panel_view(window, cx),
+                cx,
+            )
+            .panel_view(
+                DockWindowPanelType::LayoutView.build_panel_view(window, cx),
+                cx,
+            )
+            .panel_view(
+                DockWindowPanelType::SequenceEditor.build_panel_view(window, cx),
+                cx,
+            )
+            .panel_view(
+                DockWindowPanelType::AttributeEditor.build_panel_view(window, cx),
+                cx,
+            );
+
+        layout = layout.child(center_layout, None);
 
         if is_main {
-            da.add_panel(
-                DockWindowPanelType::CommandPanel.build_panel_view(window, cx),
-                DockPlacement::Bottom,
+            layout = layout.child(
+                DockLayout::tabs().panel_view(
+                    DockWindowPanelType::CommandPanel.build_panel_view(window, cx),
+                    cx,
+                ),
                 Some(130.0.into()),
-                window,
-                cx,
             );
         }
 
         if cfg!(debug_assertions) {
-            da.set_right_dock(
-                DockWindowPanelType::PerformancePanel.build_panel_view(window, cx),
-                DockPlacement::Bottom,
+            layout = DockLayout::h_split().child(layout, None).child(
+                DockLayout::tabs().panel_view(
+                    DockWindowPanelType::PerformancePanel.build_panel_view(window, cx),
+                    cx,
+                ),
                 Some(300.0.into()),
-                window,
-                cx,
             );
         }
+
+        da.set_center(layout, window, cx);
     }
 
     fn init_dockarea(
         config: Option<DockWindowConfig>,
         is_main: bool,
         window: &mut Window,
-        cx: &mut Context<DockArea>,
-    ) -> DockArea {
-        let mut da = DockArea::new("dock-area", Some(5), window, cx)
-            .panel_style(PanelStyle::TabBar)
-            .with_size(cx.ui_config().ui_size());
+        cx: &mut App,
+    ) -> Entity<DockArea> {
+        let (da, _skin) = DockSkin::dock_area("dock-area", Some(5), window, cx);
 
         let should_load_default = config
-            .map(|config| da.load(config.dock_area_state, window, cx).ok())
+            .map(|config| {
+                da.update(cx, |da, cx| {
+                    da.load(config.dock_area_state, window, cx).ok()
+                })
+            })
             .is_none();
 
         if should_load_default {
-            Self::apply_default_dock_area(&mut da, is_main, window, cx);
+            da.update(cx, |da, cx| {
+                Self::apply_default_dock_area(da, is_main, window, cx)
+            });
         }
 
         da
@@ -156,7 +146,7 @@ impl DockWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let dock_area = cx.new(|cx| Self::init_dockarea(config, is_main, window, cx));
+        let dock_area = Self::init_dockarea(config, is_main, window, cx);
 
         let _subscriptions = vec![
             cx.observe_and_notify(&DemexShowFileManager::last_autosave(cx)),
@@ -174,14 +164,16 @@ impl DockWindow {
 
     pub fn update_config(&self, config: DockWindowConfig, window: &mut Window, cx: &mut App) {
         self.dock_area.update(cx, |dock_area, cx| {
-            let _ = dock_area.load(config.dock_area_state, window, cx);
+            let _ = dock_area
+                .load(config.dock_area_state, window, cx)
+                .inspect_err(|err| log::warn!("Failed to load dock area state: {}", err));
             cx.notify();
         });
     }
 
     pub fn reset_config(&self, window: &mut Window, cx: &mut App) {
         self.dock_area.update(cx, |dock_area, cx| {
-            *dock_area = Self::init_dockarea(None, self.is_main, window, cx);
+            Self::apply_default_dock_area(dock_area, self.is_main, window, cx);
             cx.notify();
         });
     }
@@ -196,7 +188,7 @@ impl DockWindow {
         self.context_layer.clone()
     }
 
-    pub fn focus_panel(&mut self, panel_name: &str, window: &mut Window, cx: &mut App) -> bool {
+    pub fn focus_panel(&mut self, _panel_name: &str, _window: &mut Window, _cx: &mut App) -> bool {
         // TODO: focus the panel
         false
     }
@@ -208,7 +200,7 @@ impl DockWindow {
         cx: &mut Context<Self>,
     ) {
         self.dock_area.update(cx, |da, cx| {
-            da.add_panel(
+            da.add_panel_view(
                 panel_type.build_panel_view(window, cx),
                 DockPlacement::Center,
                 None,

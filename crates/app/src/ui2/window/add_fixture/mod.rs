@@ -37,12 +37,19 @@ use crate::{
 mod actions {
     use gpui_kit::{App, KeyBinding};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     pub const CONTEXT: &str = "demex-add-fixture-window";
 
     gpui_kit::actions!([QuitAddFixture]);
 
     pub fn init(cx: &mut App) {
-        cx.bind_keys([KeyBinding::new("escape", QuitAddFixture, Some(CONTEXT))]);
+        cx.bind_keys([KeyBinding::load_action(
+            "escape",
+            QuitAddFixture,
+            Some(CONTEXT),
+            cx,
+        )]);
     }
 }
 

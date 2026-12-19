@@ -41,14 +41,16 @@ const ELEMENT_PADDING: f32 = 5.0;
 mod actions {
     use gpui_kit::{App, KeyBinding};
 
+    use crate::ui2::ext::KeyBindingExt;
+
     gpui_kit::actions!([MultiPoolZoomOut, MultiPoolZoomIn]);
 
     pub const KEY_CONTEXT: &str = "demex-mutlipool";
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([
-            KeyBinding::new("secondary-k", MultiPoolZoomOut, Some(KEY_CONTEXT)),
-            KeyBinding::new("secondary-l", MultiPoolZoomIn, Some(KEY_CONTEXT)),
+            KeyBinding::load_action("secondary-k", MultiPoolZoomOut, Some(KEY_CONTEXT), cx),
+            KeyBinding::load_action("secondary-l", MultiPoolZoomIn, Some(KEY_CONTEXT), cx),
         ]);
     }
 }
@@ -405,7 +407,7 @@ impl MultiPoolPanel {
         let this_pool = cx.entity();
 
         cx.defer(move |cx| {
-            let _ = WindowManager::update_dock_window_handle(window, cx, |dw, _, cx| {
+            let _ = WindowManager::update_dock_window(window, cx, |dw, _, cx| {
                 dw.context_layer().update(cx, |context_layer, cx| {
                     context_layer.context_menu(
                         mouse_pos,
@@ -437,7 +439,7 @@ impl MultiPoolPanel {
         let this_pool = cx.entity();
 
         cx.defer(move |cx| {
-            let _ = WindowManager::update_dock_window_handle(window, cx, |dw, _, cx| {
+            let _ = WindowManager::update_dock_window(window, cx, |dw, _, cx| {
                 dw.context_layer().update(cx, |context_layer, cx| {
                     context_layer.context_menu(
                         mouse_pos,

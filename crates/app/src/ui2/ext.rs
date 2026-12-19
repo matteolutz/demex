@@ -1,7 +1,7 @@
 use demex_core::ClampedValue;
 use gpui_kit::{
-    App, Bounds, Context, Entity, EventEmitter, Pixels, Point, Size, Subscription, Window, point,
-    px, size,
+    Action, AnyWindowHandle, App, Bounds, Context, Entity, EventEmitter, KeyBinding,
+    KeyBindingContextPredicate, Pixels, Point, Size, Subscription, Window, point, px, size,
 };
 
 pub trait GpuiContextExtension<T> {
@@ -172,5 +172,41 @@ impl BoundsExt for Bounds<Pixels> {
             (Some(x), Some(y)) => Some(point(x, y)),
             _ => None,
         }
+    }
+}
+
+pub trait AnyWindowHandleExt {
+    fn is_active(&self, cx: &mut App) -> bool;
+}
+impl AnyWindowHandleExt for AnyWindowHandle {
+    fn is_active(&self, cx: &mut App) -> bool {
+        self.update(cx, |_, window, _| window.is_window_active())
+            .unwrap_or(false)
+    }
+}
+
+pub trait KeyBindingExt {
+    fn load_action<A>(keystrokes: &'static str, action: A, context: Option<&str>, cx: &App) -> Self
+    where
+        A: Action;
+}
+
+impl KeyBindingExt for KeyBinding {
+    fn load_action<A>(keystrokes: &'static str, action: A, context: Option<&str>, cx: &App) -> Self
+    where
+        A: Action,
+    {
+        let context_predicate =
+            context.map(|context| KeyBindingContextPredicate::parse(context).unwrap().into());
+
+        KeyBinding::load(
+            keystrokes,
+            Box::new(action),
+            context_predicate,
+            false,
+            None,
+            cx,
+        )
+        .expect("Failed to load key binding")
     }
 }

@@ -43,7 +43,10 @@ pub mod actions {
             showfile::{self, DemexShowFileManager},
             state::DemexUiState,
         },
-        ui2::wm::{WindowManager, app::WindowManagerAppExt},
+        ui2::{
+            ext::KeyBindingExt,
+            wm::{WindowManager, app::WindowManagerAppExt},
+        },
     };
     use demex_core::{FrontendStateQuery, syntax::Token};
     use gpui_kit::{App, KeyBinding, Menu, MenuItem, SystemMenuType};
@@ -70,24 +73,34 @@ pub mod actions {
     );
 
     pub(super) fn init(cx: &mut App) {
-        cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
+        cx.bind_keys([KeyBinding::load_action("cmd-q", Quit, None, cx)]);
 
-        cx.bind_keys([KeyBinding::new("secondary-s", Save, None)]);
-        cx.bind_keys([KeyBinding::new("secondary-shift-s", SaveAs, None)]);
-        cx.bind_keys([KeyBinding::new("secondary-o", Open, None)]);
+        cx.bind_keys([KeyBinding::load_action("secondary-s", Save, None, cx)]);
+        cx.bind_keys([KeyBinding::load_action(
+            "secondary-shift-s",
+            SaveAs,
+            None,
+            cx,
+        )]);
+        cx.bind_keys([KeyBinding::load_action("secondary-o", Open, None, cx)]);
 
-        cx.bind_keys([KeyBinding::new("secondary-i", FocusCommand, None)]);
+        cx.bind_keys([KeyBinding::load_action(
+            "secondary-i",
+            FocusCommand,
+            None,
+            cx,
+        )]);
 
         /*
         // TEST "command wing" keybindings
-        cx.bind_keys([KeyBinding::new("delete", TokenClear, None)]);
-        cx.bind_keys([KeyBinding::new("home", TokenRec, None)]);
-        cx.bind_keys([KeyBinding::new("end", TokenUpdate, None)]);
-        cx.bind_keys([KeyBinding::new("pageup", TokenAssign, None)]);
-        cx.bind_keys([KeyBinding::new("pagedown", TokenRecall, None)]);
-        cx.bind_keys([KeyBinding::new("f13", TokenExec, None)]);
-        cx.bind_keys([KeyBinding::new("f16", TokenSequence, None)]);
-        cx.bind_keys([KeyBinding::new("f17", TokenCue, None)]);
+        cx.bind_keys([KeyBinding::load_action("delete", TokenClear, None)]);
+        cx.bind_keys([KeyBinding::load_action("home", TokenRec, None)]);
+        cx.bind_keys([KeyBinding::load_action("end", TokenUpdate, None)]);
+        cx.bind_keys([KeyBinding::load_action("pageup", TokenAssign, None)]);
+        cx.bind_keys([KeyBinding::load_action("pagedown", TokenRecall, None)]);
+        cx.bind_keys([KeyBinding::load_action("f13", TokenExec, None)]);
+        cx.bind_keys([KeyBinding::load_action("f16", TokenSequence, None)]);
+        cx.bind_keys([KeyBinding::load_action("f17", TokenCue, None)]);
         // TEST END
         */
 
@@ -308,29 +321,35 @@ impl DemexApp {
                 )
                 .expect("Failed to initialize show file manager");
 
-                WindowManager::add_dock_windows(
-                    (0..(args.additional_viewports + 1))
-                        .map(|idx| {
-                            (
-                                None,
-                                cx.global::<DemexSettings>()
-                                    .window_settings(idx)
-                                    .map(|bounds| bounds.into()),
-                            )
-                        })
-                        .collect::<Vec<_>>(),
-                    cx,
-                );
+                cx.spawn(async move |cx| {
+                    WindowManager::add_dock_windows(
+                        (0..(args.additional_viewports + 1))
+                            .map(|idx| {
+                                (
+                                    None,
+                                    cx.read_global(|this: &DemexSettings, _| {
+                                        this.window_settings(idx).map(|bounds| bounds.into())
+                                    }),
+                                )
+                            })
+                            .collect::<Vec<_>>(),
+                        cx,
+                    )
+                    .await;
+
+                    cx.update(|cx| {
+                        let load_default = args.showfile_path.is_none_or(|showfile| {
+                            DemexShowFileManager::load_showfile(showfile, cx).is_err()
+                        });
+
+                        if load_default {
+                            DemexShowFileManager::load_empty_show(cx);
+                        }
+                    });
+                })
+                .detach();
 
                 cx.activate(true);
-
-                let load_default = args.showfile_path.is_none_or(|showfile| {
-                    DemexShowFileManager::load_showfile(showfile, cx).is_err()
-                });
-
-                if load_default {
-                    DemexShowFileManager::load_empty_show(cx)
-                }
 
                 DemexUiState::start_performance_thread(cx);
             });

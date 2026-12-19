@@ -138,7 +138,7 @@ impl DemexTitleBarConfig {
                                     let window_handle = window.window_handle();
 
                                     cx.defer(move |cx| {
-                                        let _ = WindowManager::update_dock_window_handle(
+                                        let _ = WindowManager::update_dock_window(
                                             window_handle,
                                             cx,
                                             |dw, window, cx| {

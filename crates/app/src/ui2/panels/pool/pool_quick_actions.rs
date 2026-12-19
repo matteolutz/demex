@@ -61,7 +61,7 @@ impl PoolQuickActionsStateEntityExtension for Entity<PoolQuickActionsState> {
         let state = self.clone();
 
         cx.defer(move |cx| {
-            let _ = WindowManager::update_dock_window_handle(window_handle, cx, |dw, _, cx| {
+            let _ = WindowManager::update_dock_window(window_handle, cx, |dw, _, cx| {
                 dw.context_layer().update(cx, |layer, cx| {
                     layer.set_content(
                         DemexContextLayerContent {
@@ -77,7 +77,7 @@ impl PoolQuickActionsStateEntityExtension for Entity<PoolQuickActionsState> {
 
     fn clear_context(&self, window_handle: AnyWindowHandle, cx: &mut App) {
         cx.defer(move |cx| {
-            let _ = WindowManager::update_dock_window_handle(window_handle, cx, |dw, _, cx| {
+            let _ = WindowManager::update_dock_window(window_handle, cx, |dw, _, cx| {
                 dw.context_layer().update(cx, |layer, cx| {
                     layer.clear(cx);
                 })
