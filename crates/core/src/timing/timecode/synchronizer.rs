@@ -54,7 +54,7 @@ impl TimecodeSynchronizer {
             let new_tc_millis = packet.packet.millis();
 
             let current_drift =
-                (self.current_estimated_millis as i64 - new_tc_millis as i64).abs() as u64;
+                (self.current_estimated_millis as i64 - new_tc_millis as i64).unsigned_abs();
 
             if current_drift > MAX_TIME_DIFF_FOR_RESYNC_MS {
                 // Large jump or significant drift, resync

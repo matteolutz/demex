@@ -23,7 +23,7 @@ impl PoolType {
     pub fn all() -> Vec<PoolType> {
         [Self::Executor, Self::Sequence, Self::Group, Self::Macro]
             .into_iter()
-            .chain(FeatureGroup::iter().map(|fg| Self::Preset(fg)))
+            .chain(FeatureGroup::iter().map(Self::Preset))
             .collect()
     }
 

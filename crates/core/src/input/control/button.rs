@@ -100,7 +100,7 @@ impl DemexInputButton {
                     Action::SetFixturePreset(SetFixturePresetArgs {
                         selection_or_selector: selection
                             .clone()
-                            .map(|sel| SelectionOrSelector::Selection(sel))
+                            .map(SelectionOrSelector::Selection)
                             .unwrap_or(SelectionOrSelector::Current),
                         preset_id: (*preset_id).into(),
                     }),
@@ -134,27 +134,24 @@ impl DemexInputButton {
         &self,
         action_queue: &mut ActionQueue,
     ) -> Result<(), DemexInputDeviceError> {
-        match self {
-            &Self::ExecutorFlash {
+        if let &Self::ExecutorFlash {
                 id: executor_id,
                 stomp,
-            } => {
+            } = self {
+            action_queue.enqueue_now(
+                Action::ExecutorGoOut(ExecutorGoOutArgs { executor_id }),
+                ActionIssuer::InputDevice,
+            );
+
+            if stomp {
                 action_queue.enqueue_now(
-                    Action::ExecutorGoOut(ExecutorGoOutArgs { executor_id }),
+                    Action::ExecutorStomp(ExecutorStompArgs {
+                        executor_id,
+                        stomped: false,
+                    }),
                     ActionIssuer::InputDevice,
                 );
-
-                if stomp {
-                    action_queue.enqueue_now(
-                        Action::ExecutorStomp(ExecutorStompArgs {
-                            executor_id,
-                            stomped: false,
-                        }),
-                        ActionIssuer::InputDevice,
-                    );
-                }
             }
-            _ => {}
         };
 
         Ok(())
@@ -346,7 +343,7 @@ impl DemexInputDeviceControlAssignmentDelegate for DemexInputButtonAssignment {
 
                 DemexInputButtonAssignment::ExecutorFlash {
                     executor_id: id,
-                    stomp: stomp,
+                    stomp,
                     is_running,
                 }
             }

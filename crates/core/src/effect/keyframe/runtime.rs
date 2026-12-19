@@ -98,10 +98,9 @@ impl KeyframeEffectRuntime {
             }
         };
 
-        let channel_value =
-            self.effect
-                .value(fixture_path, attribute, phase - phase_offset.to_radians());
+        
 
-        channel_value
+        self.effect
+                .value(fixture_path, attribute, phase - phase_offset.to_radians())
     }
 }

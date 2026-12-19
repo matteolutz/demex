@@ -225,12 +225,12 @@ impl DemexInputDevice {
         self.config.controls = DemexInputDeviceControls::default();
 
         for (button_id, button) in controls.buttons {
-            let assignment = DemexInputButtonAssignment::from_control(button, &args)?;
+            let assignment = DemexInputButtonAssignment::from_control(button, args)?;
             self.assign_button(button_id, assignment)?;
         }
 
         for (fader_id, fader) in controls.faders {
-            let assignment = DemexInputFaderAssignment::from_control(fader, &args)?;
+            let assignment = DemexInputFaderAssignment::from_control(fader, args)?;
             self.assign_fader(fader_id, assignment)?;
         }
 

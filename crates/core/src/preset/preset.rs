@@ -406,11 +406,8 @@ impl From<&FixturePreset> for PoolItem {
     fn from(value: &FixturePreset) -> Self {
         let mut flags = 0;
 
-        match value.data {
-            FixturePresetData::KeyframeEffect { .. } => {
-                flags |= FixturePresetFlags::KeyframeEffect as u32
-            }
-            _ => {}
+        if let FixturePresetData::KeyframeEffect { .. } = value.data {
+            flags |= FixturePresetFlags::KeyframeEffect as u32
         };
 
         PoolItem {
@@ -423,7 +420,7 @@ impl From<&FixturePreset> for PoolItem {
                     .map(|color| color.rgb_f())
                     .collect()
             }),
-            flags: flags,
+            flags,
         }
     }
 }

@@ -22,7 +22,7 @@ macro_rules! implement_set_property {
         mod property {
             use super::*;
             use std::any::Any;
-            use crate::{ActionRunResult, ActionRunError, ObjectSetPropertyDelegate, ObjectError};
+            use $crate::{ActionRunResult, ActionRunError, ObjectSetPropertyDelegate, ObjectError};
 
             impl ObjectSetPropertyDelegate for $object_type {
 

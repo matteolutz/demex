@@ -29,7 +29,7 @@ impl<T: Component> ComponentHandle<T> {
     }
 
     pub(crate) fn new(component: Arc<RwLock<dyn Any + Send + Sync>>) -> Self {
-        Self(component, PhantomData::default())
+        Self(component, PhantomData)
     }
 
     pub fn read<R, F: FnOnce(&T) -> R>(&self, f: F) -> R {
@@ -60,6 +60,6 @@ impl<T: Component> ComponentHandle<T> {
 
 impl<T: Component> Clone for ComponentHandle<T> {
     fn clone(&self) -> Self {
-        Self(self.0.clone(), self.1.clone())
+        Self(self.0.clone(), self.1)
     }
 }

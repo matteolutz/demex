@@ -145,7 +145,7 @@ impl KeyframeEffectLayer {
             .value_at(fixture_path, attribute, keyframe_t)
             .and_then(|(value, fade)| {
                 if is_last_keyframe || fade == 0.0 {
-                    Some(value.clone())
+                    Some(*value)
                 } else {
                     let next_value =
                         self.keyframes[keyframe_idx + 1].value(fixture_path, attribute);

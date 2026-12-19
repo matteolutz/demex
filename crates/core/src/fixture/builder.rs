@@ -180,20 +180,17 @@ impl<'a> FixtureBuilder<'a> {
                         .channel_functions
                         .into_iter()
                         .map(|(attr, mut cf)| {
-                            match &mut cf.kind {
-                                FixtureChannelFunctionKind::Virtual { relations } => {
-                                    relations
-                                        .iter_mut()
-                                        .filter(|rel| {
-                                            rel.fixture_path.starts_with(&sub_fixture.path)
-                                        })
-                                        .for_each(|rel| {
-                                            rel.fixture_path = rel
-                                                .fixture_path
-                                                .replace_parent(&sub_fixture.path, fixture_path)
-                                        });
-                                }
-                                _ => {}
+                            if let FixtureChannelFunctionKind::Virtual { relations } = &mut cf.kind {
+                                relations
+                                    .iter_mut()
+                                    .filter(|rel| {
+                                        rel.fixture_path.starts_with(&sub_fixture.path)
+                                    })
+                                    .for_each(|rel| {
+                                        rel.fixture_path = rel
+                                            .fixture_path
+                                            .replace_parent(&sub_fixture.path, fixture_path)
+                                    });
                             };
                             (attr, cf)
                         }),
@@ -209,13 +206,13 @@ impl<'a> FixtureBuilder<'a> {
                 });
 
             fixtures[idx].sub_fixture_paths =
-                Self::collect_direct_sub_paths(&fixture_path, &fixtures);
+                Self::collect_direct_sub_paths(&fixture_path, fixtures);
         }
     }
 
     fn get_root_geometry(&self) -> Result<&gdtf::geometry::Geometry, FixtureError> {
         self.gdtf_dmx_mode
-            .geometry(&self.gdtf_fixture_type)
+            .geometry(self.gdtf_fixture_type)
             .ok_or_else(|| FixtureError::GdtfFixtureDmxModeGeometryNotFound(self.root_id.as_u32()))
     }
 
@@ -270,7 +267,7 @@ impl<'a> FixtureBuilder<'a> {
             log::warn!("multiple breaks not yet supported!");
         }
 
-        let geometry_address_offset = match reference_geometry.breaks.get(0) {
+        let geometry_address_offset = match reference_geometry.breaks.first() {
             Some(b) => b.dmx_offset.absolute() as i32 - 1,
             None => 0,
         };
@@ -281,8 +278,8 @@ impl<'a> FixtureBuilder<'a> {
         self.create_sub_fixture(
             sub_fixture_path,
             geometry_name.to_string(),
-            &geometry_name,
-            &referenced_geometry_name,
+            geometry_name,
+            referenced_geometry_name,
             geometry_address_offset,
         )
     }
@@ -297,7 +294,7 @@ impl<'a> FixtureBuilder<'a> {
     ) -> Vec<Fixture> {
         // Look up the nested geometry definition in the fixture type.
         let Some(referenced_geometry) =
-            self.gdtf_fixture_type.nested_geometry(&referenced_geometry)
+            self.gdtf_fixture_type.nested_geometry(referenced_geometry)
         else {
             todo!("fixure out what to do with a `None` geometry");
         };
@@ -438,7 +435,7 @@ impl<'a> FixtureBuilder<'a> {
         &self,
         cf: &gdtf::dmx_mode::ChannelFunction,
     ) -> Option<(Option<String>, Attribute)> {
-        let Some(gdtf_attribute) = cf.attribute(&self.gdtf_fixture_type) else {
+        let Some(gdtf_attribute) = cf.attribute(self.gdtf_fixture_type) else {
             return None;
         };
 
@@ -446,7 +443,7 @@ impl<'a> FixtureBuilder<'a> {
             .name
             .as_ref()
             // Unwrapping here is safe, as from_str for Attribute cannot fail.
-            .map(|attribute| Attribute::from_str(&*attribute).unwrap());
+            .map(|attribute| Attribute::from_str(attribute).unwrap());
 
         attribute.map(|attribute| {
             (
@@ -486,7 +483,7 @@ impl<'a> FixtureBuilder<'a> {
                     .channel_functions
                     .iter()
                     .filter(|cf| {
-                        cf.attribute(&self.gdtf_fixture_type).is_some_and(|a| {
+                        cf.attribute(self.gdtf_fixture_type).is_some_and(|a| {
                             a.name.as_ref().is_some_and(|name| &**name != "NoFeature")
                         })
                     })
@@ -662,7 +659,7 @@ impl<'a> FixtureBuilder<'a> {
             }
             None => {
                 // Virtual channel: register for resolution later and return an empty relation set.
-                self.register_virtual_channel(attribute.clone(), cf_id);
+                self.register_virtual_channel(*attribute, cf_id);
                 FixtureChannelFunctionKind::Virtual { relations: vec![] }
             }
         }
@@ -692,7 +689,7 @@ impl<'a> FixtureBuilder<'a> {
             };
 
             let Some(virtual_channel_function) =
-                fixture.channel_functions.get_mut(&virtual_attribute)
+                fixture.channel_functions.get_mut(virtual_attribute)
             else {
                 continue;
             };
@@ -712,13 +709,13 @@ impl<'a> FixtureBuilder<'a> {
 
         let relations = self.gdtf_dmx_mode.relations.iter().filter(|relation| {
             relation
-                .master(&self.gdtf_dmx_mode)
+                .master(self.gdtf_dmx_mode)
                 .is_some_and(|master| master.name() == dmx_channel.name())
         });
 
         for relation in relations {
             let Some((dmx_channel, _, follower_channel_function)) =
-                relation.follower(&self.gdtf_dmx_mode)
+                relation.follower(self.gdtf_dmx_mode)
             else {
                 log::warn!(
                     "could not find follower for relation with master {}",
@@ -746,7 +743,7 @@ impl<'a> FixtureBuilder<'a> {
             };
 
             let Some(fixture_path) =
-                self.fixture_path_for_channel_function(&geometry_name, follower_channel_function)
+                self.fixture_path_for_channel_function(geometry_name, follower_channel_function)
             else {
                 log::warn!(
                     "could not find fixture path for follower channel function {}",

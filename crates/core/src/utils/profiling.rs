@@ -34,7 +34,7 @@ impl std::fmt::Display for Profiler {
             let end_time = if idx < self.start_times.len() - 1 {
                 self.start_times[idx + 1].1
             } else {
-                self.end_time.unwrap_or_else(|| time::Instant::now())
+                self.end_time.unwrap_or_else(time::Instant::now)
             };
 
             writeln!(f, "{}: {:?}", step, end_time - *start_time)?;

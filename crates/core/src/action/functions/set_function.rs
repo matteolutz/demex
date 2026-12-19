@@ -485,7 +485,7 @@ impl FunctionDelegate for CueSetTriggerArgs {
             args.executor_pool,
             args.fixture_selector_context,
             CueProperty::Trigger.to_string(),
-            Box::new(self.trigger.clone()),
+            Box::new(self.trigger),
         )
     }
 }

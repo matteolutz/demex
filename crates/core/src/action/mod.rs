@@ -431,7 +431,7 @@ impl Action {
         // flatten the fixture selector, so we don't have
         // outdated references to the previously selected fixtures
         let mut selection = fixture_selector
-            .get_selection(args.preset_pool, args.fixture_selector_context.clone())
+            .get_selection(args.preset_pool, args.fixture_selector_context)
             .map_err(ActionRunError::FixtureSelectorError)?;
 
         if selection.fixtures().is_empty() {
@@ -454,14 +454,14 @@ impl Action {
     ) -> Result<ActionRunResult, ActionRunError> {
         let fixture_selector = fixture_selector
             .cloned()
-            .unwrap_or_else(|| FixtureSelector::current_fixtures_selected());
+            .unwrap_or_else(FixtureSelector::current_fixtures_selected);
 
         let group_id = fixture_selector.try_as_group_id();
 
         // flatten the fixture selector, so we don't have
         // outdated references to the previously selected fixtures
         let mut selection = fixture_selector
-            .get_selection(args.preset_pool, args.fixture_selector_context.clone())
+            .get_selection(args.preset_pool, args.fixture_selector_context)
             .map_err(ActionRunError::FixtureSelectorError)?;
 
         if selection.fixtures().is_empty() {

@@ -111,7 +111,7 @@ impl Pipeline {
     }
 
     pub fn home_all(&mut self, clear_sources: bool) -> Result<(), FixtureError> {
-        for (_, state) in self.fixture_states.iter_mut() {
+        for state in self.fixture_states.values_mut() {
             state.home(clear_sources)?;
         }
 
@@ -125,7 +125,7 @@ impl Pipeline {
     }
 
     pub fn unhighlight_all(&mut self) -> Result<(), FixtureError> {
-        for (_, state) in self.fixture_states.iter_mut() {
+        for state in self.fixture_states.values_mut() {
             state.remove_value_source(AttributeValueSourceVariant::Highlight);
         }
         Ok(())
@@ -293,14 +293,12 @@ impl Pipeline {
                 if let Some(physical_cache) = cf
                     .physical_channel_ix()
                     .and_then(|ix| state.physical_control_cache_entry(ix))
-                {
-                    if !physical_cache.should_output(attribute) {
+                    && !physical_cache.should_output(attribute) {
                         continue;
                     }
-                }
 
                 // get the cached output value for this attribute
-                let Some(output_value) = state.cached_output_mut().get_mut(&attribute) else {
+                let Some(output_value) = state.cached_output_mut().get_mut(attribute) else {
                     continue;
                 };
 

@@ -183,7 +183,7 @@ impl ExecutorRuntime {
         self.state
             .active_cues()
             .map(|cues| {
-                cues.into_iter()
+                cues.iter()
                     .with_position()
                     .filter(|(pos, a)| {
                         matches!(pos, Position::Last | Position::Only) || a.is_fading()

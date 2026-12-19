@@ -119,7 +119,7 @@ impl TimingHandler {
         preset_pool: &PresetPool,
         executor_pool: &mut ExecutorPool,
     ) {
-        for (_, ts) in self.timecode_slots.iter_mut() {
+        for ts in self.timecode_slots.values_mut() {
             ts.update_estimated();
         }
 

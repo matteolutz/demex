@@ -27,6 +27,7 @@ mod error;
 pub use error::*;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Default)]
 pub struct PresetPool {
     groups: HashMap<u32, Group>,
 
@@ -37,16 +38,6 @@ pub struct PresetPool {
     presets: HashMap<FixturePresetId, FixturePreset>,
 }
 
-impl Default for PresetPool {
-    fn default() -> Self {
-        Self {
-            groups: HashMap::new(),
-            macros: HashMap::new(),
-            sequences: HashMap::new(),
-            presets: HashMap::new(),
-        }
-    }
-}
 
 // Groups
 impl PresetPool {
@@ -486,8 +477,8 @@ impl PresetPool {
         selection: FixtureSelection,
     ) -> Result<(), PresetPoolError> {
         // does this cue already exist?
-        if let Some(cue_idx) = cue_idx {
-            if self
+        if let Some(cue_idx) = cue_idx
+            && self
                 .sequences
                 .get(&sequence_id)
                 .ok_or(PresetPoolError::PresetNotFound(sequence_id))?
@@ -497,7 +488,6 @@ impl PresetPool {
             {
                 return Err(PresetPoolError::CueAlreadyExists(sequence_id, cue_idx));
             }
-        }
 
         let discrete_cue_idx = match cue_idx {
             Some(cue_idx) => cue_idx,

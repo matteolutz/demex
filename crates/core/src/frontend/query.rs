@@ -119,9 +119,7 @@ impl FrontendQueryHandler {
 
     pub fn handle_all(&self, payload: FrontendQueryHandlerPayload) {
         for env in self.rx.try_iter() {
-            let handler = self.handlers.get(&env.type_id).expect(
-                format!("No handler registered for request type {:?}", env.type_id).as_str(),
-            );
+            let handler = self.handlers.get(&env.type_id).unwrap_or_else(|| panic!("No handler registered for request type {:?}", env.type_id));
 
             let res = handler(env.payload, payload);
             let _ = env.responder.send(res);

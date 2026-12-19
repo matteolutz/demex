@@ -2,7 +2,7 @@ use std::process::Command;
 
 fn get_short_commit_hash() -> Result<String, Box<dyn std::error::Error>> {
     let output = Command::new("git")
-        .args(&["rev-parse", "--short", "HEAD"])
+        .args(["rev-parse", "--short", "HEAD"])
         .output()?;
     let commit_hash = String::from_utf8(output.stdout)?;
     Ok(commit_hash)

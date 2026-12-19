@@ -75,7 +75,7 @@ impl From<&Cue> for FrontendCue {
             snap_percent: value.snap_percent,
             block: value.block,
             timing: value.timing.clone(),
-            trigger: value.trigger.clone(),
+            trigger: value.trigger,
             fading_function: value.fading_function,
             move_in_black: value.move_in_black,
         }

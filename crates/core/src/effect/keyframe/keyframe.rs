@@ -259,9 +259,7 @@ impl Keyframe {
                 .get(attribute)
                 .map(|value| vec![*value])
                 .unwrap_or_default(),
-            KeyframeData::Selective(values) => values
-                .iter()
-                .filter_map(|(_, values)| values.get(attribute).copied())
+            KeyframeData::Selective(values) => values.values().filter_map(|values| values.get(attribute).copied())
                 .dedup()
                 .collect(),
         }
@@ -270,9 +268,7 @@ impl Keyframe {
     pub fn attributes(&self) -> HashSet<Attribute> {
         match &self.data {
             KeyframeData::Global(values) => values.keys().copied().collect(),
-            KeyframeData::Selective(values) => values
-                .iter()
-                .flat_map(|(_, values)| values.keys().copied())
+            KeyframeData::Selective(values) => values.values().flat_map(|values| values.keys().copied())
                 .collect(),
         }
     }

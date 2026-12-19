@@ -15,6 +15,12 @@ impl UpdateCtx {
     }
 }
 
+impl Default for UpdateCtx {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl UpdateCtx {
     pub fn executor_ctx<'a>(&'a mut self, executor_id: u32) -> ExecutorUpdateCtx<'a> {
         ExecutorUpdateCtx {
@@ -48,7 +54,7 @@ impl UpdateCtx {
     }
 
     pub fn events(&self) -> &[DemexEvent] {
-        &self.event_list.events()
+        self.event_list.events()
     }
 
     pub fn drain_events(&mut self) -> impl Iterator<Item = DemexEvent> + '_ {

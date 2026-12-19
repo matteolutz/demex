@@ -115,17 +115,14 @@ impl Fixture {
             *p = p.replace_parent(old_parent, new_parent);
         });
         self.channel_functions.iter_mut().for_each(|(_, cf)| {
-            match &mut cf.kind {
-                FixtureChannelFunctionKind::Virtual { relations } => {
-                    relations
-                        .iter_mut()
-                        .filter(|rel| rel.fixture_path.starts_with(old_parent))
-                        .for_each(|rel| {
-                            rel.fixture_path =
-                                rel.fixture_path.replace_parent(old_parent, new_parent)
-                        });
-                }
-                _ => {}
+            if let FixtureChannelFunctionKind::Virtual { relations } = &mut cf.kind {
+                relations
+                    .iter_mut()
+                    .filter(|rel| rel.fixture_path.starts_with(old_parent))
+                    .for_each(|rel| {
+                        rel.fixture_path =
+                            rel.fixture_path.replace_parent(old_parent, new_parent)
+                    });
             };
         });
     }
@@ -386,7 +383,7 @@ impl FixtureId {
     /// Returns `Err(Error::InvalidFixtureId)` if `id` is zero.
     pub fn new(id: u32) -> Result<Self, FixtureError> {
         NonZeroU32::new(id)
-            .map(|id| Self(id))
+            .map(Self)
             .ok_or(FixtureError::FixtureIdIsZero)
     }
 
@@ -528,7 +525,7 @@ impl FixturePath {
             "FixturePath is too long"
         );
 
-        for (ix, id) in other.into_iter().enumerate() {
+        for (ix, id) in other.iter().enumerate() {
             self.ids[self.len as usize + ix] = *id;
         }
         self.len += other.len() as u8;

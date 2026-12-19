@@ -72,10 +72,10 @@ impl ExecutorPool {
             .ok_or(ExecutorPoolError::UpdatableNotFound(id))
     }
 
-    pub fn executors_for_sequence<'a>(
-        &'a self,
+    pub fn executors_for_sequence(
+        &self,
         sequence_id: u32,
-    ) -> impl Iterator<Item = &'a Executor> {
+    ) -> impl Iterator<Item = &Executor> {
         self.executors
             .values()
             .filter(move |exec| exec.runtime().sequence_id == sequence_id)
@@ -97,7 +97,7 @@ impl ExecutorPool {
         pipeline: &mut Pipeline,
         preset_pool: &PresetPool,
     ) {
-        for (_, fader) in self.executors.iter_mut() {
+        for fader in self.executors.values_mut() {
             fader.stop(ctx, pipeline, preset_pool);
         }
     }

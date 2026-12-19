@@ -10,13 +10,13 @@ impl FrontendQuery for FrontendStateQuery {
 
     fn respond(self, payload: super::FrontendQueryHandlerPayload) -> Self::Response {
         // TODO
-        let state = FrontendState {
+        
+        FrontendState {
             patch: payload.patch.clone(),
             fixture_selection: None,
             fixture_states: HashMap::new(),
             pools: HashMap::new(),
             speedmasters: payload.show.timing_handler.speed_master_values().clone(),
-        };
-        state
+        }
     }
 }

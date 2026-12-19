@@ -208,12 +208,12 @@ impl DemexThreadDelegate for UpdateThread {
                         ActionRunResult::UpdateFixtureSelection(selection) => {
                             self.state.fixture_selection =
                                 selection.clone().map(|sel| sel.selection);
-                            let _ = self.frontend_handle.send(FrontendEvent::DemexEvent(
+                            self.frontend_handle.send(FrontendEvent::DemexEvent(
                                 DemexEvent::FixtureSelectionChanged(selection),
                             ));
                         }
                         ActionRunResult::UpdateHighlight(highlight) => {
-                            let _ = self.frontend_handle.send(FrontendEvent::DemexEvent(
+                            self.frontend_handle.send(FrontendEvent::DemexEvent(
                                 DemexEvent::HighlightChanged(highlight),
                             ));
                         }
@@ -224,13 +224,13 @@ impl DemexThreadDelegate for UpdateThread {
                             // make the fixture state handler generate default states for the new fixtures
                             self.pipeline.insert_new_fixtures(&patch);
 
-                            let _ = self
+                            self
                                 .frontend_handle
                                 .send(FrontendEvent::PatchUpdate(new_patch));
                         }
                         ActionRunResult::Assign(assignment) => {
                             if let Err(err) = self.input_device_handler.assign(assignment) {
-                                let _ = self
+                                self
                                     .frontend_handle
                                     .send(FrontendEvent::Error(err.to_string()));
                             }
@@ -238,7 +238,7 @@ impl DemexThreadDelegate for UpdateThread {
                         ActionRunResult::AssignMultiple(assignments) => {
                             for assignment in assignments {
                                 if let Err(err) = self.input_device_handler.assign(assignment) {
-                                    let _ = self
+                                    self
                                         .frontend_handle
                                         .send(FrontendEvent::Error(err.to_string()));
                                 }
@@ -246,7 +246,7 @@ impl DemexThreadDelegate for UpdateThread {
                         }
                         ActionRunResult::Unassign(unassignment) => {
                             if let Err(err) = self.input_device_handler.unassign(unassignment) {
-                                let _ = self
+                                self
                                     .frontend_handle
                                     .send(FrontendEvent::Error(err.to_string()));
                             }
@@ -260,23 +260,23 @@ impl DemexThreadDelegate for UpdateThread {
                             self.state.visible_encoder_attributes = encoder_attributes;
                         }
                         ActionRunResult::Info(info) => {
-                            let _ = self.frontend_handle.send(FrontendEvent::Info(info));
+                            self.frontend_handle.send(FrontendEvent::Info(info));
                         }
                         ActionRunResult::Warn(warn) => {
-                            let _ = self.frontend_handle.send(FrontendEvent::Warn(warn));
+                            self.frontend_handle.send(FrontendEvent::Warn(warn));
                         }
                         ActionRunResult::Lock => {
-                            let _ = self.frontend_handle.send(FrontendEvent::Lock);
+                            self.frontend_handle.send(FrontendEvent::Lock);
                         }
                         ActionRunResult::Save => {
-                            let _ = self.frontend_handle.send(FrontendEvent::Save);
+                            self.frontend_handle.send(FrontendEvent::Save);
                         }
 
                         ActionRunResult::Default => {}
                     }
                 }
                 Err(err) => {
-                    let _ = self
+                    self
                         .frontend_handle
                         .send(FrontendEvent::Error(err.to_string()));
                     log::warn!("Failed to run action: {}", err);
@@ -350,7 +350,7 @@ impl DemexThreadDelegate for UpdateThread {
             .update(
                 &mut self.update_ctx,
                 &patch,
-                FixtureSelectorContext::new(&mut self.state.fixture_selection),
+                FixtureSelectorContext::new(&self.state.fixture_selection),
                 &mut self.action_queue.lock_write(),
                 |str_to_append| {
                     // optimistically update the command input.
@@ -358,7 +358,7 @@ impl DemexThreadDelegate for UpdateThread {
                     // We also update the command input locally to avoid e.g. double insertion of fader ids
                     self.command_input.swap(Arc::new(str_to_append.clone()));
 
-                    let _ = self
+                    self
                         .frontend_handle
                         .send(FrontendEvent::AppendToCommandInput(str_to_append));
                 },
@@ -376,7 +376,7 @@ impl DemexThreadDelegate for UpdateThread {
             .send_many(self.update_ctx.drain_events());
 
         if !updated_output_values.is_empty() {
-            let _ = self
+            self
                 .frontend_handle
                 .send(FrontendEvent::FixtureValuesUpdate(updated_output_values));
         }

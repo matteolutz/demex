@@ -19,6 +19,12 @@ impl DebugDeviceProfile {
     }
 }
 
+impl Default for DebugDeviceProfile {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DemexInputDeviceProfile for DebugDeviceProfile {
     fn handle_events(
         &mut self,

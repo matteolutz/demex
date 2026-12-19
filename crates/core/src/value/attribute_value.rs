@@ -295,7 +295,7 @@ impl AttributeValue {
                 state: state.map(|state| state.with_started(started)),
             },
             Self::Mix { a, b, mix } => Self::Mix {
-                a: Box::new(a.with_started(started.clone())),
+                a: Box::new(a.with_started(started)),
                 b: Box::new(b.with_started(started)),
                 mix,
             },

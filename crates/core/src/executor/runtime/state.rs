@@ -390,41 +390,38 @@ impl ExecutorState {
     }
 
     pub fn update(&mut self, seq: &Sequence, at: std::time::Instant) {
-        match self {
-            Self::Running {
+        if let Self::Running {
                 active_cues,
                 cue_out,
                 wrapping,
                 ..
-            } => {
-                for a in active_cues.iter_mut() {
-                    a.update(seq, at);
-                }
-
-                if let Some(cue_out) = cue_out {
-                    cue_out.update(seq, at);
-
-                    if cue_out.is_done() {
-                        *self = Self::Stopped;
-                    }
-                } else if let Some(wrapping) = wrapping {
-                    wrapping.update(seq, at);
-
-                    if wrapping.is_done() {
-                        let mut a = ActiveCue::new(0, wrapping.activated_at);
-                        a.update(seq, at);
-
-                        *self = Self::Running {
-                            active_cues: vec![a],
-                            cue_out: None,
-                            wrapping: None,
-                        };
-                    }
-                } else {
-                    self.check_for_next_cue(seq, at);
-                }
+            } = self {
+            for a in active_cues.iter_mut() {
+                a.update(seq, at);
             }
-            _ => {}
+
+            if let Some(cue_out) = cue_out {
+                cue_out.update(seq, at);
+
+                if cue_out.is_done() {
+                    *self = Self::Stopped;
+                }
+            } else if let Some(wrapping) = wrapping {
+                wrapping.update(seq, at);
+
+                if wrapping.is_done() {
+                    let mut a = ActiveCue::new(0, wrapping.activated_at);
+                    a.update(seq, at);
+
+                    *self = Self::Running {
+                        active_cues: vec![a],
+                        cue_out: None,
+                        wrapping: None,
+                    };
+                }
+            } else {
+                self.check_for_next_cue(seq, at);
+            }
         }
     }
 
@@ -550,9 +547,9 @@ impl ExecutorState {
         }
     }
 
-    pub fn current_and_next_cue<'a, 'b>(
+    pub fn current_and_next_cue<'a>(
         &'a self,
-        seq: &'b Sequence,
+        seq: &Sequence,
     ) -> Option<(&'a ActiveCue, NextCue)> {
         match self {
             Self::Running { active_cues, .. } => active_cues.last().map(|curr| {

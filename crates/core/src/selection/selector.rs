@@ -92,7 +92,7 @@ impl AtomicFixtureSelector {
                 let mut paths = vec![begin];
 
                 for i in (begin.last().as_u32() + 1)..=end.as_u32() {
-                    let mut path = begin.clone();
+                    let mut path = begin;
                     path.replace_last(FixtureId::new(i).unwrap());
                     paths.push(path);
                 }
@@ -186,12 +186,12 @@ impl FixtureSelector {
         match self {
             Self::Atomic(f) => f.get_selection(preset_pool, context),
             Self::Additive(a, b) => {
-                let mut fixtures = a.get_selection(preset_pool, context.clone())?;
+                let mut fixtures = a.get_selection(preset_pool, context)?;
                 fixtures.extend_from(&b.get_selection(preset_pool, context)?);
                 Ok(fixtures)
             }
             Self::Subtractive(a, b) => {
-                let mut fixtures = a.get_selection(preset_pool, context.clone())?;
+                let mut fixtures = a.get_selection(preset_pool, context)?;
                 let fixtures_b = b.get_selection(preset_pool, context)?;
                 fixtures.subtract(&fixtures_b);
                 Ok(fixtures)
@@ -205,7 +205,7 @@ impl FixtureSelector {
                         .offset_idx(fixture_path)
                         .ok_or_else(|| FixtureSelectorError::NoOffsetForFixture(*fixture_path))?;
 
-                    if (fixture_idx as u32 % d == 0) == *invert {
+                    if (fixture_idx as u32).is_multiple_of(*d) == *invert {
                         continue;
                     }
 
