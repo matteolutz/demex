@@ -2,8 +2,6 @@ use std::path::PathBuf;
 
 #[allow(unused_variables)]
 fn storage_dir(app_id: &str, path: &str) -> PathBuf {
-    
-
     let dir = std::env::current_dir().unwrap().join("demex").join(path);
 
     if !dir.exists() {

@@ -4,7 +4,6 @@ use message::DemexInputDeviceMessage;
 
 use crate::{
     ActionQueue, FixtureSelectorContext, UpdateCtx,
-    syntax::{ExpectedParseSlice, ParseError},
     fixture::Patch,
     gdtf::Attribute,
     input::{
@@ -14,6 +13,7 @@ use crate::{
         },
         event::{DemexInputDeviceConfigExt, DemexInputDeviceControlUpdate},
     },
+    syntax::{ExpectedParseSlice, ParseError},
 };
 
 pub mod control;

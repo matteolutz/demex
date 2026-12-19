@@ -77,8 +77,6 @@ impl FrontendQuery for ExecutorSequenceQuery {
         let executor = payload.show.executor_pool.executor(self.executor_id).ok();
         let sequence_id = executor.map(|exec| exec.runtime().sequence_id);
 
-        
-
         sequence_id
             .and_then(|id| payload.show.preset_pool.get_sequence(id).ok())
             .map(|seq| seq.into())

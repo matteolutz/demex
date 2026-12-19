@@ -180,12 +180,11 @@ impl<'a> FixtureBuilder<'a> {
                         .channel_functions
                         .into_iter()
                         .map(|(attr, mut cf)| {
-                            if let FixtureChannelFunctionKind::Virtual { relations } = &mut cf.kind {
+                            if let FixtureChannelFunctionKind::Virtual { relations } = &mut cf.kind
+                            {
                                 relations
                                     .iter_mut()
-                                    .filter(|rel| {
-                                        rel.fixture_path.starts_with(&sub_fixture.path)
-                                    })
+                                    .filter(|rel| rel.fixture_path.starts_with(&sub_fixture.path))
                                     .for_each(|rel| {
                                         rel.fixture_path = rel
                                             .fixture_path
@@ -293,8 +292,7 @@ impl<'a> FixtureBuilder<'a> {
         geometry_address_offset: i32,
     ) -> Vec<Fixture> {
         // Look up the nested geometry definition in the fixture type.
-        let Some(referenced_geometry) =
-            self.gdtf_fixture_type.nested_geometry(referenced_geometry)
+        let Some(referenced_geometry) = self.gdtf_fixture_type.nested_geometry(referenced_geometry)
         else {
             todo!("fixure out what to do with a `None` geometry");
         };

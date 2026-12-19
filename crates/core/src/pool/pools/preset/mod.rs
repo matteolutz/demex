@@ -26,8 +26,7 @@ use crate::{
 mod error;
 pub use error::*;
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-#[derive(Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct PresetPool {
     groups: HashMap<u32, Group>,
 
@@ -37,7 +36,6 @@ pub struct PresetPool {
 
     presets: HashMap<FixturePresetId, FixturePreset>,
 }
-
 
 // Groups
 impl PresetPool {
@@ -485,9 +483,9 @@ impl PresetPool {
                 .cues()
                 .iter()
                 .any(|c| c.cue_idx() == cue_idx)
-            {
-                return Err(PresetPoolError::CueAlreadyExists(sequence_id, cue_idx));
-            }
+        {
+            return Err(PresetPoolError::CueAlreadyExists(sequence_id, cue_idx));
+        }
 
         let discrete_cue_idx = match cue_idx {
             Some(cue_idx) => cue_idx,

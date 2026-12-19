@@ -72,10 +72,7 @@ impl ExecutorPool {
             .ok_or(ExecutorPoolError::UpdatableNotFound(id))
     }
 
-    pub fn executors_for_sequence(
-        &self,
-        sequence_id: u32,
-    ) -> impl Iterator<Item = &Executor> {
+    pub fn executors_for_sequence(&self, sequence_id: u32) -> impl Iterator<Item = &Executor> {
         self.executors
             .values()
             .filter(move |exec| exec.runtime().sequence_id == sequence_id)

@@ -120,8 +120,7 @@ impl Fixture {
                     .iter_mut()
                     .filter(|rel| rel.fixture_path.starts_with(old_parent))
                     .for_each(|rel| {
-                        rel.fixture_path =
-                            rel.fixture_path.replace_parent(old_parent, new_parent)
+                        rel.fixture_path = rel.fixture_path.replace_parent(old_parent, new_parent)
                     });
             };
         });

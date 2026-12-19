@@ -154,10 +154,7 @@ impl FixtureSelection {
             .filter_map(|fixture| self.offset_idx(fixture).map(|offset| (fixture, offset)))
     }
 
-    pub fn fixtures_for_offset_idx(
-        &self,
-        offset: usize,
-    ) -> impl Iterator<Item = &FixturePath> {
+    pub fn fixtures_for_offset_idx(&self, offset: usize) -> impl Iterator<Item = &FixturePath> {
         self.fixtures.iter().filter(move |fixture| {
             self.offset_idx(fixture)
                 .is_some_and(|fixture_offset| fixture_offset == offset)

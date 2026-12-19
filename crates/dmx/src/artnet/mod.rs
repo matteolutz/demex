@@ -98,12 +98,13 @@ pub fn start_broadcast_artnet_output_thread(
                 .ok()
                 .and_then(|(length, _)| ArtCommand::from_buffer(&input_buffer[..length]).ok())
                 && let ArtCommand::OpTimeCode(timecode) = art_cmd
-                    && let Some(timecode_slot) = config.timecode_slot {
-                        let _ = event_tx.send(DemexDmxInputEvent::Timecode {
-                            packet: TimecodePacket::from_artnet_timecode(timecode).now(),
-                            timecode_slot,
-                        });
-                    }
+                && let Some(timecode_slot) = config.timecode_slot
+            {
+                let _ = event_tx.send(DemexDmxInputEvent::Timecode {
+                    packet: TimecodePacket::from_artnet_timecode(timecode).now(),
+                    timecode_slot,
+                });
+            }
         }
     });
 }

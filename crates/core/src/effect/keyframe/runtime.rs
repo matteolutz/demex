@@ -98,9 +98,7 @@ impl KeyframeEffectRuntime {
             }
         };
 
-        
-
         self.effect
-                .value(fixture_path, attribute, phase - phase_offset.to_radians())
+            .value(fixture_path, attribute, phase - phase_offset.to_radians())
     }
 }

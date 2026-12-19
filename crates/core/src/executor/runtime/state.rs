@@ -391,11 +391,12 @@ impl ExecutorState {
 
     pub fn update(&mut self, seq: &Sequence, at: std::time::Instant) {
         if let Self::Running {
-                active_cues,
-                cue_out,
-                wrapping,
-                ..
-            } = self {
+            active_cues,
+            cue_out,
+            wrapping,
+            ..
+        } = self
+        {
             for a in active_cues.iter_mut() {
                 a.update(seq, at);
             }
@@ -547,10 +548,7 @@ impl ExecutorState {
         }
     }
 
-    pub fn current_and_next_cue<'a>(
-        &'a self,
-        seq: &Sequence,
-    ) -> Option<(&'a ActiveCue, NextCue)> {
+    pub fn current_and_next_cue<'a>(&'a self, seq: &Sequence) -> Option<(&'a ActiveCue, NextCue)> {
         match self {
             Self::Running { active_cues, .. } => active_cues.last().map(|curr| {
                 let next_cue = self.next_cue(seq);

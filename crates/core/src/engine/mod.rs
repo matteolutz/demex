@@ -58,8 +58,6 @@ impl DemexEngine {
     ) -> Self {
         let stats = ComponentHandle::create_default();
 
-        
-
         Self {
             debug_thread: start_debug
                 .then(|| DemexThread::start(DebugThread::default(), stats.clone())),

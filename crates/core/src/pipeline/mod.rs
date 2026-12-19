@@ -293,9 +293,10 @@ impl Pipeline {
                 if let Some(physical_cache) = cf
                     .physical_channel_ix()
                     .and_then(|ix| state.physical_control_cache_entry(ix))
-                    && !physical_cache.should_output(attribute) {
-                        continue;
-                    }
+                    && !physical_cache.should_output(attribute)
+                {
+                    continue;
+                }
 
                 // get the cached output value for this attribute
                 let Some(output_value) = state.cached_output_mut().get_mut(attribute) else {

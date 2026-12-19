@@ -135,9 +135,10 @@ impl DemexInputButton {
         action_queue: &mut ActionQueue,
     ) -> Result<(), DemexInputDeviceError> {
         if let &Self::ExecutorFlash {
-                id: executor_id,
-                stomp,
-            } = self {
+            id: executor_id,
+            stomp,
+        } = self
+        {
             action_queue.enqueue_now(
                 Action::ExecutorGoOut(ExecutorGoOutArgs { executor_id }),
                 ActionIssuer::InputDevice,

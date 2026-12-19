@@ -73,9 +73,7 @@ impl std::fmt::Display for DemexDmxOutputConfigData {
                 write!(
                     f,
                     "Bound to {} with universes [{}] (Broadcast: {})",
-                    artnet_config
-                        .bind_ip.as_deref()
-                        .unwrap_or("::0"),
+                    artnet_config.bind_ip.as_deref().unwrap_or("::0"),
                     artnet_config.universes.iter().join(", "),
                     artnet_config.broadcast
                 )

@@ -10,7 +10,7 @@ impl FrontendQuery for FrontendStateQuery {
 
     fn respond(self, payload: super::FrontendQueryHandlerPayload) -> Self::Response {
         // TODO
-        
+
         FrontendState {
             patch: payload.patch.clone(),
             fixture_selection: None,
