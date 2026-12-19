@@ -1,4 +1,4 @@
-use gpui::{Pixels, SharedString, px};
+use gpui_kit::{Pixels, SharedString, px};
 
 #[derive(Clone)]
 pub struct Column {

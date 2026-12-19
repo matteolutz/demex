@@ -7,18 +7,15 @@ use demex_core::{
     functions::effect_function::KeyframeEffectApplyPresetArgs,
     preset::FixturePresetId,
 };
-use gpui::{
-    AppContext, Bounds, ClickEvent, Context, Edges, Entity, PaintQuad, ParentElement, Render, Size,
-    Styled, Subscription, Window, WindowBounds, div, prelude::FluentBuilder, px, size,
-    transparent_black,
-};
-use gpui_component::{
-    IndexPath,
-    button::Button,
-    h_flex,
-    select::{Select, SelectItem, SelectState},
-    slider::{Slider, SliderState},
-    v_flex, white,
+use gpui_kit::{
+    base::{IndexPath, h_flex, slider::SliderState, v_flex},
+    component::{
+        button::Button,
+        select::{Select, SelectItem, SelectState},
+        slider::Slider,
+    },
+    prelude::FluentBuilder,
+    *,
 };
 use itertools::Itertools;
 use strum::IntoEnumIterator;
@@ -44,7 +41,7 @@ impl From<PanTiltSingleOriginEffectPresetType> for PanTiltSingleOriginEffectPres
 impl SelectItem for PanTiltSingleOriginEffectPresetTypeSelectItem {
     type Value = PanTiltSingleOriginEffectPresetType;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         self.0.to_string().into()
     }
 
@@ -195,9 +192,9 @@ impl PresetPanTiltSingleOriginWindow {
 impl Render for PresetPanTiltSingleOriginWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .p_4()
             .gap_4()
@@ -238,7 +235,7 @@ impl Render for PresetPanTiltSingleOriginWindow {
                                                     background: transparent_black().into(),
                                                     border_widths: Edges::all(px(1.0)),
                                                     border_color: white(),
-                                                    border_style: gpui::BorderStyle::Solid,
+                                                    border_style: gpui_kit::BorderStyle::Solid,
                                                 });
                                             }
 
@@ -252,7 +249,7 @@ impl Render for PresetPanTiltSingleOriginWindow {
                                                     background: transparent_black().into(),
                                                     border_widths: Edges::all(px(1.0)),
                                                     border_color: white(),
-                                                    border_style: gpui::BorderStyle::Solid,
+                                                    border_style: gpui_kit::BorderStyle::Solid,
                                                 });
                                             }
                                             PanTiltSingleOriginEffectPresetType::Figure8 => {
@@ -301,17 +298,21 @@ impl Render for PresetPanTiltSingleOriginWindow {
 impl EditWindowDelegate for PresetPanTiltSingleOriginWindow {
     fn window_title(
         &self,
-        _window: &mut gpui::Window,
-        _cx: &gpui::App,
-    ) -> impl Into<gpui::SharedString> {
+        _window: &mut gpui_kit::Window,
+        _cx: &gpui_kit::App,
+    ) -> impl Into<gpui_kit::SharedString> {
         "Pan/Tilt Single Origin"
     }
 
-    fn window_bounds(cx: &mut gpui::App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(800.0.into(), 400.0.into()), cx))
+    fn window_bounds(cx: &mut gpui_kit::App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(800.0.into(), 400.0.into()),
+            cx,
+        ))
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 }

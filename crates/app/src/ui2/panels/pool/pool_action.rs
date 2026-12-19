@@ -11,7 +11,7 @@ use demex_core::{
     sequence::{SequenceProperty, frontend::FrontendSequence},
     syntax::{ExpectedParseSlice, Token},
 };
-use gpui::{App, PromptButton, prelude::FluentBuilder};
+use gpui_kit::{App, PromptButton, prelude::FluentBuilder};
 
 use crate::{
     engine::{DemexEngineHandler, state::DemexUiState},
@@ -139,7 +139,7 @@ pub fn apply_pool_type_to_button(
                     })
                     .action_at(4, "Del", move |window, cx| {
                         let answer = window.prompt(
-                            gpui::PromptLevel::Warning,
+                            gpui_kit::PromptLevel::Warning,
                             format!("Delete Executor {}", pool_item_id).as_str(),
                             Some("Do you really want to delete this executor?"),
                             &[PromptButton::ok("Yes"), PromptButton::cancel("No")],
@@ -210,7 +210,7 @@ pub fn apply_pool_type_to_button(
                     };
 
                     let answer = window.prompt(
-                        gpui::PromptLevel::Warning,
+                        gpui_kit::PromptLevel::Warning,
                         format!("Delete {}", preset_id).as_str(),
                         Some("Do you really want to delete this preset?"),
                         &[PromptButton::ok("Yes"), PromptButton::cancel("No")],
@@ -292,7 +292,7 @@ pub fn apply_pool_type_to_button(
             })
             .action_at(4, "Del", move |window, cx| {
                 let answer = window.prompt(
-                    gpui::PromptLevel::Warning,
+                    gpui_kit::PromptLevel::Warning,
                     format!("Delete Group {}", pool_item_id).as_str(),
                     Some("Do you really want to delete this group?"),
                     &[PromptButton::ok("Yes"), PromptButton::cancel("No")],

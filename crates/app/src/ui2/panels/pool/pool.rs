@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use demex_core::{PoolItem, PoolType, event::DemexEvent};
-use gpui::{
+use gpui_kit::{
     App, AppContext, Bounds, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled,
     Subscription, Window, div, prelude::FluentBuilder, px,
 };
@@ -224,9 +224,9 @@ impl Pool {
 impl Render for Pool {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         div().size_full().p_8().child(
             div()
                 .size_full()

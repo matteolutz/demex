@@ -6,7 +6,7 @@ use std::{
 
 use demex_core::{ShowQuery, show::DemexShow, utils::version::VERSION_STR};
 use gdtf::fixture_type::FixtureType;
-use gpui::{App, AppContext, AsyncApp, BorrowAppContext, Entity, Global, Task};
+use gpui_kit::{App, AppContext, AsyncApp, BorrowAppContext, Entity, Global, Task};
 use serde::{Deserialize, Serialize};
 
 use crate::{

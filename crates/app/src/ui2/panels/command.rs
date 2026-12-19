@@ -1,16 +1,17 @@
-use gpui::{
-    App, AppContext, BoxShadow, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement, IntoElement, ParentElement, Render, Styled, Subscription,
-    UniformListScrollHandle, Window, div, point, prelude::FluentBuilder, uniform_list,
-};
-use gpui_component::{
-    ActiveTheme, Icon, IconName, Sizable,
-    dock::PanelEvent,
-    h_flex,
-    input::{Input, InputEvent, InputState, Position},
-    notification::Notification,
-    scroll::ScrollableElement,
-    v_flex,
+use gpui_kit::{
+    assets::IconName,
+    base::{
+        dock::PanelEvent,
+        h_flex,
+        input::{InputEvent, InputState, Position},
+        v_flex,
+    },
+    component::{
+        ActiveTheme, Icon, Sizable, input::Input, notification::Notification,
+        scroll::ScrollableElement,
+    },
+    prelude::FluentBuilder,
+    *,
 };
 
 use crate::{
@@ -22,7 +23,7 @@ use crate::{
 };
 
 mod actions {
-    use gpui::{App, KeyBinding, actions};
+    use gpui_kit::{App, KeyBinding, actions};
 
     pub const CONTEXT: &str = "demex-command-input";
     actions!(command_input, [PrevCommand, NextCommand]);
@@ -54,7 +55,7 @@ pub struct CommandPanel {
 
 impl EventEmitter<PanelEvent> for CommandPanel {}
 impl Focusable for CommandPanel {
-    fn focus_handle(&self, _cx: &gpui::App) -> FocusHandle {
+    fn focus_handle(&self, _cx: &gpui_kit::App) -> FocusHandle {
         self.focus_handle.clone()
     }
 }
@@ -65,9 +66,9 @@ impl DemexPanel for CommandPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -142,7 +143,7 @@ impl CommandPanel {
 
             if history_length > 0 {
                 self.command_history_scroll_handle
-                    .scroll_to_item(history_length - 1, gpui::ScrollStrategy::Bottom);
+                    .scroll_to_item(history_length - 1, gpui_kit::ScrollStrategy::Bottom);
             }
 
             // don't notify
@@ -174,7 +175,7 @@ impl CommandPanel {
             self.command_input_state
                 .update(cx, |input, cx| input.set_value("", window, cx));
             self.command_history_scroll_handle
-                .scroll_to_item(command_history_len - 1, gpui::ScrollStrategy::Bottom);
+                .scroll_to_item(command_history_len - 1, gpui_kit::ScrollStrategy::Bottom);
             return;
         };
 
@@ -192,7 +193,7 @@ impl CommandPanel {
 
         let rev_idx = command_history_len - idx - 1;
         self.command_history_scroll_handle
-            .scroll_to_item(rev_idx, gpui::ScrollStrategy::Bottom);
+            .scroll_to_item(rev_idx, gpui_kit::ScrollStrategy::Bottom);
 
         cx.notify();
     }
@@ -332,6 +333,7 @@ impl CommandPanel {
                         offset: point((0.0).into(), (10.0).into()),
                         blur_radius: (40.0).into(),
                         spread_radius: (20.0).into(),
+                        inset: false,
                     }]),
             )
     }
@@ -340,8 +342,8 @@ impl CommandPanel {
 impl Render for CommandPanel {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         v_flex()
             .size_full()

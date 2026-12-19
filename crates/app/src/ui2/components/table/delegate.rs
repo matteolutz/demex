@@ -1,6 +1,6 @@
 use std::hash::Hash;
 
-use gpui::{App, Window, prelude::*};
+use gpui_kit::{App, Window, prelude::*};
 
 use crate::ui2::components::table::{Column, TableSelection};
 

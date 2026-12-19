@@ -7,7 +7,7 @@ use demex_core::{
     show::DemexShow,
 };
 use gdtf::fixture_type::FixtureType;
-use gpui::{App, AppContext, AsyncApp, AsyncWindowContext, Context, Entity, Global, Window};
+use gpui_kit::{App, AppContext, AsyncApp, AsyncWindowContext, Context, Entity, Global, Window};
 
 use crate::engine::event::DemexEventHandler;
 

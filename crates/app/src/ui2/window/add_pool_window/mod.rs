@@ -1,13 +1,15 @@
 use demex_core::PoolType;
-use gpui::{
-    App, AppContext, Context, Entity, InteractiveElement, ParentElement, Render, SharedString,
-    Styled, Subscription, Window, WindowBounds, size,
-};
-use gpui_component::{
-    button::Button,
-    input::{InputEvent, InputState, NumberInput},
-    select::{Select, SelectEvent, SelectItem, SelectState},
-    v_flex,
+use gpui_kit::{
+    base::{
+        input::{InputEvent, InputState},
+        v_flex,
+    },
+    component::{
+        button::Button,
+        input::NumberInput,
+        select::{Select, SelectEvent, SelectItem, SelectState},
+    },
+    *,
 };
 use itertools::Itertools;
 
@@ -17,11 +19,11 @@ use crate::ui2::{
 };
 
 mod actions {
-    use gpui::{App, KeyBinding};
+    use gpui_kit::{App, KeyBinding};
 
     pub const CONTEXT: &str = "demex-add-pool-window";
 
-    gpui::actions!([QuitAddPoolWindow]);
+    gpui_kit::actions!([QuitAddPoolWindow]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([KeyBinding::new("escape", QuitAddPoolWindow, Some(CONTEXT))]);
@@ -32,7 +34,7 @@ pub(super) fn init(cx: &mut App) {
     actions::init(cx);
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 struct PoolTypeSelectItem {
     title: SharedString,
     value: PoolType,
@@ -50,7 +52,7 @@ impl From<PoolType> for PoolTypeSelectItem {
 impl SelectItem for PoolTypeSelectItem {
     type Value = PoolType;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         self.title.clone()
     }
 
@@ -121,9 +123,9 @@ impl AddPoolWindow {
 impl Render for AddPoolWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
+        _window: &mut gpui_kit::Window,
         cx: &mut Context<Self>,
-    ) -> impl gpui::IntoElement {
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .key_context(actions::CONTEXT)
             .on_action(cx.listener(|this, _: &actions::QuitAddPoolWindow, _, cx| {
@@ -155,13 +157,13 @@ impl Render for AddPoolWindow {
 impl EditWindowDelegate for AddPoolWindow {
     fn window_title(
         &self,
-        _window: &mut gpui::Window,
-        _cx: &gpui::App,
-    ) -> impl Into<gpui::SharedString> {
+        _window: &mut gpui_kit::Window,
+        _cx: &gpui_kit::App,
+    ) -> impl Into<gpui_kit::SharedString> {
         "Add Pool"
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, cx: &mut gpui::App) {
+    fn handle_save(&self, _window: &mut gpui_kit::Window, cx: &mut gpui_kit::App) {
         if let Some((pool_type, start_id)) = self
             .select_state
             .read(cx)
@@ -175,9 +177,13 @@ impl EditWindowDelegate for AddPoolWindow {
         }
     }
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 
-    fn window_bounds(cx: &mut App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(600.0.into(), 400.0.into()), cx))
+    fn window_bounds(cx: &mut App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(600.0.into(), 400.0.into()),
+            cx,
+        ))
     }
 }

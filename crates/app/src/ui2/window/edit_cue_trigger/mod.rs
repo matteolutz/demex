@@ -5,25 +5,25 @@ use demex_core::{
     functions::set_function::CueSetTriggerArgs,
     sequence::cue::{CueIdx, CueTrigger},
 };
-use gpui::{
-    App, AppContext, Context, Entity, InteractiveElement, ParentElement, Render, SharedString,
-    Styled, Subscription, Window, WindowBounds, prelude::FluentBuilder, size,
-};
-use gpui_component::{
-    input::{InputState, NumberInput},
-    select::{Select, SelectEvent, SelectItem, SelectState},
-    v_flex,
+use gpui_kit::{
+    base::{input::InputState, v_flex},
+    component::{
+        input::NumberInput,
+        select::{Select, SelectEvent, SelectItem, SelectState},
+    },
+    prelude::FluentBuilder,
+    *,
 };
 use strum::IntoEnumIterator;
 
 use crate::{engine::DemexEngineHandler, ui2::wm::edit_window::EditWindowDelegate};
 
 mod actions {
-    use gpui::{App, KeyBinding};
+    use gpui_kit::{App, KeyBinding};
 
     pub const CONTEXT: &str = "demex-edit-cue-trigger-window";
 
-    gpui::actions!([QuitEditCueTrigger, SubmitEditCueTrigger]);
+    gpui_kit::actions!([QuitEditCueTrigger, SubmitEditCueTrigger]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([
@@ -37,7 +37,7 @@ pub(super) fn init(cx: &mut App) {
     actions::init(cx);
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CueTriggerItem {
     trigger: CueTrigger,
     name: SharedString,
@@ -55,7 +55,7 @@ impl From<CueTrigger> for CueTriggerItem {
 impl SelectItem for CueTriggerItem {
     type Value = CueTrigger;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         self.name.clone()
     }
 
@@ -148,7 +148,7 @@ impl EditCueTriggerWindow {
             Some(CueTrigger::Time(time)) => {
                 self.input_state.update(cx, |state, cx| {
                     state.set_value(time.to_string(), window, cx);
-                    state.select_all_content(cx);
+                    state.select_all(window, cx);
                     state.focus(window, cx);
                 });
                 cx.notify();
@@ -190,27 +190,31 @@ impl EditCueTriggerWindow {
 impl EditWindowDelegate for EditCueTriggerWindow {
     fn window_title(
         &self,
-        _window: &mut gpui::Window,
-        _cx: &gpui::App,
-    ) -> impl Into<gpui::SharedString> {
+        _window: &mut gpui_kit::Window,
+        _cx: &gpui_kit::App,
+    ) -> impl Into<gpui_kit::SharedString> {
         format!("Seq {} Cue {} Trigger", self.sequence_id, self.cue_idx)
     }
 
-    fn window_bounds(cx: &mut App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(500.0.into(), 180.0.into()), cx))
+    fn window_bounds(cx: &mut App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(500.0.into(), 180.0.into()),
+            cx,
+        ))
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 }
 
 impl Render for EditCueTriggerWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .size_full()
             .key_context(actions::CONTEXT)

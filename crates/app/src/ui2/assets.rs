@@ -1,12 +1,12 @@
-use gpui::App;
+use gpui_kit::App;
 
-pub fn init(cx: &mut App) -> gpui::Result<()> {
+pub fn init(cx: &mut App) -> gpui_kit::Result<()> {
     load_fonts(cx)?;
     Ok(())
 }
 
 use anyhow::anyhow;
-use gpui::*;
+use gpui_kit::*;
 use rust_embed::RustEmbed;
 use std::borrow::Cow;
 
@@ -35,7 +35,7 @@ impl AssetSource for Assets {
     }
 }
 
-fn load_fonts(cx: &mut App) -> gpui::Result<()> {
+fn load_fonts(cx: &mut App) -> gpui_kit::Result<()> {
     let font_paths = cx.asset_source().list("fonts")?;
 
     let embedded_fonts = font_paths

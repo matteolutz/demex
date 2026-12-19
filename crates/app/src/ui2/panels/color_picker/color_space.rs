@@ -1,6 +1,5 @@
 use demex_core::color::color_space::RgbColorSpace;
-use gpui::SharedString;
-use gpui_component::select::SelectItem;
+use gpui_kit::{SharedString, component::select::SelectItem};
 
 #[derive(Debug, Clone)]
 pub struct ColorSpaceSelectItem {

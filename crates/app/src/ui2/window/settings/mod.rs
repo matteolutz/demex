@@ -1,14 +1,16 @@
-use gpui::{App, Context, InteractiveElement, ParentElement, Render, Styled, div};
-use gpui_component::setting::{SettingField, SettingGroup, SettingItem, SettingPage, Settings};
+use gpui_kit::{
+    component::setting::{SettingField, SettingGroup, SettingItem, SettingPage, Settings},
+    *,
+};
 
 use crate::ui2::wm::edit_window::EditWindowDelegate;
 
 mod actions {
-    use gpui::{App, KeyBinding};
+    use gpui_kit::{App, KeyBinding};
 
     pub const CONTEXT: &str = "demex-settings-window";
 
-    gpui::actions!([QuitSettings]);
+    gpui_kit::actions!([QuitSettings]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([
@@ -33,9 +35,9 @@ impl SettingsWindow {
 impl EditWindowDelegate for SettingsWindow {
     fn window_title(
         &self,
-        _window: &mut gpui::Window,
-        _cx: &gpui::App,
-    ) -> impl Into<gpui::SharedString> {
+        _window: &mut gpui_kit::Window,
+        _cx: &gpui_kit::App,
+    ) -> impl Into<gpui_kit::SharedString> {
         "Settings"
     }
 
@@ -43,11 +45,11 @@ impl EditWindowDelegate for SettingsWindow {
         true
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {
         todo!()
     }
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {
         todo!()
     }
 }
@@ -55,9 +57,9 @@ impl EditWindowDelegate for SettingsWindow {
 impl Render for SettingsWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         div()
             .key_context(actions::CONTEXT)
             .on_action(cx.listener(|this, _: &actions::QuitSettings, _, cx| {

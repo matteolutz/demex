@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
-use gpui::{
-    App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div,
+use gpui_kit::{
+    assets::IconName,
+    component::{
+        ActiveTheme,
+        button::{Button, ButtonVariants},
+    },
     prelude::FluentBuilder,
-};
-use gpui_component::{
-    ActiveTheme, IconName,
-    button::{Button, ButtonVariants},
+    *,
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -126,7 +127,11 @@ impl NumberInputGrid {
 }
 
 impl RenderOnce for NumberInputGrid {
-    fn render(self, _window: &mut gpui::Window, cx: &mut gpui::App) -> impl gpui::IntoElement {
+    fn render(
+        self,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::App,
+    ) -> impl gpui_kit::IntoElement {
         div()
             .size_full()
             .grid()

@@ -1,12 +1,11 @@
 use std::rc::Rc;
 
-use gpui::{
-    App, Bounds, ClickEvent, Div, ElementId, Entity, Hsla, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, PathBuilder, RenderOnce, Rgba, SharedString, Stateful,
-    StatefulInteractiveElement, StyleRefinement, Styled, Window, canvas, div, fill, point,
-    prelude::FluentBuilder, px, rems, size,
+use gpui_kit::{
+    base::{Disableable, StyledExt, v_flex},
+    component::{ActiveTheme, Colorize, tooltip::Tooltip},
+    prelude::FluentBuilder,
+    *,
 };
-use gpui_component::{ActiveTheme, Colorize, Disableable, StyledExt, tooltip::Tooltip, v_flex};
 use itertools::Itertools;
 
 use crate::ui2::panels::pool::pool_quick_actions::{
@@ -219,7 +218,11 @@ impl PoolButton {
 }
 
 impl RenderOnce for PoolButton {
-    fn render(self, _window: &mut gpui::Window, cx: &mut gpui::App) -> impl gpui::IntoElement {
+    fn render(
+        self,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::App,
+    ) -> impl gpui_kit::IntoElement {
         let lighten_factor = 0.5;
 
         // let colors = self.colors;

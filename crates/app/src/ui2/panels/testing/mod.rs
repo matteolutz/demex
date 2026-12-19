@@ -1,8 +1,8 @@
-use gpui::{
+use gpui_kit::{
     AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, IntoElement, ParentElement,
     Render, Styled, Subscription, Window,
+    base::{dock::PanelEvent, v_flex},
 };
-use gpui_component::{dock::PanelEvent, v_flex};
 
 use crate::ui2::{
     components::table::{Table, TableState},
@@ -21,7 +21,7 @@ pub struct TestingPanel {
 
 impl EventEmitter<PanelEvent> for TestingPanel {}
 impl Focusable for TestingPanel {
-    fn focus_handle(&self, _cx: &gpui::App) -> FocusHandle {
+    fn focus_handle(&self, _cx: &gpui_kit::App) -> FocusHandle {
         self.focus_handle.clone()
     }
 }
@@ -32,9 +32,9 @@ impl DemexPanel for TestingPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -57,8 +57,8 @@ impl TestingPanel {
 impl Render for TestingPanel {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<Self>,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         v_flex()
             .size_full()

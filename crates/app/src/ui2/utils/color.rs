@@ -1,5 +1,5 @@
 use demex_core::gdtf::Attribute;
-use gpui::Rgba;
+use gpui_kit::Rgba;
 
 pub fn additive_attribute_to_rgba(attr: Attribute, value: f32, use_white: bool) -> Option<Rgba> {
     match attr {

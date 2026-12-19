@@ -1,9 +1,11 @@
 use demex_core::uuid::Uuid;
-use gpui::{ParentElement, SharedString};
-use gpui_component::{
-    IndexPath,
-    label::Label,
-    list::{ListDelegate, ListItem},
+use gpui_kit::{
+    base::IndexPath,
+    component::{
+        label::Label,
+        list::{ListDelegate, ListItem},
+    },
+    *,
 };
 use itertools::Itertools;
 
@@ -32,15 +34,15 @@ impl FixtureTypeListDelegate {
 impl ListDelegate for FixtureTypeListDelegate {
     type Item = ListItem;
 
-    fn items_count(&self, _section: usize, _cx: &gpui::App) -> usize {
+    fn items_count(&self, _section: usize, _cx: &gpui_kit::App) -> usize {
         self.items.len()
     }
 
     fn render_item(
         &mut self,
         ix: IndexPath,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<gpui_component::list::ListState<Self>>,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<gpui_kit::component::list::ListState<Self>>,
     ) -> Option<Self::Item> {
         self.items.get(ix.row).map(|item| {
             ListItem::new(ix)
@@ -52,8 +54,8 @@ impl ListDelegate for FixtureTypeListDelegate {
     fn set_selected_index(
         &mut self,
         ix: Option<IndexPath>,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<gpui_component::list::ListState<Self>>,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<gpui_kit::component::list::ListState<Self>>,
     ) {
         self.selected_index = ix;
         cx.notify();

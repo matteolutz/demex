@@ -1,16 +1,15 @@
 use std::{collections::HashMap, time};
 
 use demex_core::{Action, functions::speedmaster_functions::SpeedMasterTapArgs};
-use gpui::{
-    AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, ParentElement, Render,
-    Styled, Subscription, Window,
-};
-use gpui_component::{
-    button::Button,
-    dock::PanelEvent,
-    h_flex,
-    input::{InputEvent, InputState, NumberInput},
-    v_flex,
+use gpui_kit::{
+    base::{
+        dock::PanelEvent,
+        h_flex,
+        input::{InputEvent, InputState},
+        v_flex,
+    },
+    component::{button::Button, input::NumberInput},
+    *,
 };
 use itertools::Itertools;
 
@@ -97,7 +96,7 @@ impl SpeedmasterPanel {
 
 impl EventEmitter<PanelEvent> for SpeedmasterPanel {}
 impl Focusable for SpeedmasterPanel {
-    fn focus_handle(&self, _cx: &gpui::App) -> gpui::FocusHandle {
+    fn focus_handle(&self, _cx: &gpui_kit::App) -> gpui_kit::FocusHandle {
         self.focus_handle.clone()
     }
 }
@@ -108,11 +107,11 @@ impl DemexPanel for SpeedmasterPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> Self {
         Self::new(window, cx)
     }
@@ -121,9 +120,9 @@ impl DemexPanel for SpeedmasterPanel {
 impl Render for SpeedmasterPanel {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex().size_full().p_4().gap_2().children(
             self.input_states
                 .iter()

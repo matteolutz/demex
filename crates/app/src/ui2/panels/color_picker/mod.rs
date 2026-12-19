@@ -8,20 +8,15 @@ use demex_core::{
     color::color_space::{RgbColorSpace, RgbValue},
     functions::set_function::{SetFeatureValue, SetFeatureValueArgs},
 };
-use gpui::{
-    App, AppContext, Bounds, ClickEvent, Context, Corners, Edges, Entity, EventEmitter,
-    FocusHandle, Focusable, Image, InteractiveElement, ParentElement, PathBuilder, Pixels, Render,
-    Rgba, StatefulInteractiveElement, Styled, StyledImage, Subscription, Task, Window, canvas, div,
-    img, point, px, quad, size, transparent_black,
-};
-use gpui_component::{
-    IndexPath, Sizable, black,
-    checkbox::Checkbox,
-    color_picker::{ColorPicker, ColorPickerEvent, ColorPickerState},
-    dock::PanelEvent,
-    h_flex,
-    select::{Select, SelectState},
-    v_flex,
+use gpui_kit::{
+    base::{ColorPickerEvent, ColorPickerState, IndexPath, dock::PanelEvent, h_flex, v_flex},
+    component::{
+        Sizable,
+        checkbox::Checkbox,
+        color_picker::ColorPicker,
+        select::{Select, SelectState},
+    },
+    *,
 };
 use itertools::Itertools;
 use strum::IntoEnumIterator;
@@ -129,7 +124,7 @@ impl ColorPickerPanel {
 
             use_white,
 
-            cie_image: Arc::new(Image::from_bytes(gpui::ImageFormat::Png, CIE.to_vec())),
+            cie_image: Arc::new(Image::from_bytes(gpui_kit::ImageFormat::Png, CIE.to_vec())),
             cie_bounds: cx.new(|_| None),
 
             color_space_select_state,
@@ -290,18 +285,22 @@ impl DemexPanel for ColorPickerPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> Self {
         Self::new(window, cx)
     }
 }
 
 impl Render for ColorPickerPanel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
+    fn render(
+        &mut self,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .p_4()
             .gap_2()
@@ -339,7 +338,7 @@ impl Render for ColorPickerPanel {
                             .top_0()
                             .left_0()
                             .size_full()
-                            .object_fit(gpui::ObjectFit::Fill),
+                            .object_fit(gpui_kit::ObjectFit::Fill),
                     )
                     .child(
                         bounds(&self.cie_bounds)
@@ -413,7 +412,7 @@ impl Render for ColorPickerPanel {
                                     },
                                     Edges::all(px(0.0)),
                                     transparent_black(),
-                                    gpui::BorderStyle::Solid,
+                                    gpui_kit::BorderStyle::Solid,
                                 ));
                             }),
                         )

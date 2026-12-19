@@ -1,12 +1,13 @@
 use demex_core::utils::version::VERSION_STR;
-use gpui::{
-    App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription,
-    Window, WindowOptions, div, prelude::FluentBuilder,
-};
-use gpui_component::{
-    ActiveTheme, Root, Sizable,
-    dock::{DockArea, DockAreaState, DockItem, DockPlacement, PanelStyle},
-    h_flex, v_flex,
+use gpui_kit::{
+    base::{
+        Root,
+        dock::{DockArea, DockAreaState, DockPlacement},
+        h_flex, v_flex,
+    },
+    component::{ActiveTheme, dock::PanelStyle},
+    prelude::FluentBuilder,
+    *,
 };
 use serde::{Deserialize, Serialize};
 
@@ -106,10 +107,10 @@ impl DockWindow {
         );
 
         if is_main {
-            da.set_bottom_dock(
-                DockItem::panel(DockWindowPanelType::CommandPanel.build_panel_view(window, cx)),
+            da.add_panel(
+                DockWindowPanelType::CommandPanel.build_panel_view(window, cx),
+                DockPlacement::Bottom,
                 Some(130.0.into()),
-                true,
                 window,
                 cx,
             );
@@ -117,9 +118,9 @@ impl DockWindow {
 
         if cfg!(debug_assertions) {
             da.set_right_dock(
-                DockItem::panel(DockWindowPanelType::PerformancePanel.build_panel_view(window, cx)),
+                DockWindowPanelType::PerformancePanel.build_panel_view(window, cx),
+                DockPlacement::Bottom,
                 Some(300.0.into()),
-                true,
                 window,
                 cx,
             );
@@ -195,21 +196,9 @@ impl DockWindow {
         self.context_layer.clone()
     }
 
-    fn _focus_panel(_dock_item: &mut DockItem, _panel_name: &str) -> bool {
-        todo!("focus panel")
-    }
-
     pub fn focus_panel(&mut self, panel_name: &str, window: &mut Window, cx: &mut App) -> bool {
-        self.dock_area.update(cx, |da, cx| {
-            let mut center_item = da.center().clone();
-
-            if Self::_focus_panel(&mut center_item, panel_name) {
-                da.set_center(center_item, window, cx);
-                true
-            } else {
-                false
-            }
-        })
+        // TODO: focus the panel
+        false
     }
 
     pub fn add_panel(
@@ -273,9 +262,9 @@ impl DockWindow {
 impl Render for DockWindow {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .relative()
             .size_full()
@@ -283,8 +272,5 @@ impl Render for DockWindow {
             .child(self.dock_area.clone())
             .child(self.render_status_bar(window, cx))
             .child(self.context_layer.clone())
-            .children(Root::render_dialog_layer(window, cx))
-            .children(Root::render_sheet_layer(window, cx))
-            .children(Root::render_notification_layer(window, cx))
     }
 }

@@ -1,10 +1,12 @@
 use demex_core::fixture::FixturePath;
 use demex_dmx::address::DmxAddress;
-use gpui::{
-    InteractiveElement, IntoElement, ParentElement, RenderOnce, StatefulInteractiveElement, Styled,
-    div, prelude::FluentBuilder, px, rems,
+use gpui_kit::{
+    base::{StyledExt, h_flex, v_flex},
+    component::{ActiveTheme, tooltip::Tooltip},
+    prelude::FluentBuilder,
+    *,
 };
-use gpui_component::{ActiveTheme, StyledExt, h_flex, tooltip::Tooltip, v_flex};
+
 use itertools::Itertools;
 
 use crate::engine::state::DemexUiState;
@@ -21,7 +23,11 @@ impl DmxUniverseOverview {
 }
 
 impl RenderOnce for DmxUniverseOverview {
-    fn render(self, _window: &mut gpui::Window, cx: &mut gpui::App) -> impl gpui::IntoElement {
+    fn render(
+        self,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::App,
+    ) -> impl gpui_kit::IntoElement {
         div()
             .grid()
             .grid_cols_max_content(32)

@@ -4,18 +4,21 @@ use demex_core::{
     effect::{KeyframeCurve, KeyframeEffectLayer},
     gdtf::Attribute,
 };
-use gpui::{
-    AppContext, Context, Entity, EventEmitter, ParentElement, Render, Styled, Subscription, Window,
-    div, prelude::FluentBuilder,
-};
-use gpui_component::{
-    IconName, StyledExt,
-    button::{Button, ButtonVariants},
-    h_flex,
-    input::{InputEvent, InputState, NumberInput},
-    menu::DropdownMenu,
-    tab::{Tab, TabBar},
-    v_flex,
+use gpui_kit::{
+    base::{
+        StyledExt, h_flex,
+        input::{InputEvent, InputState},
+        v_flex,
+    },
+    component::{
+        IconName,
+        button::{Button, ButtonVariants},
+        input::NumberInput,
+        menu::DropdownMenu,
+        tab::{Tab, TabBar},
+    },
+    prelude::FluentBuilder,
+    *,
 };
 use itertools::Itertools;
 
@@ -183,9 +186,9 @@ impl EditKeyframeEffectLayer {
 impl Render for EditKeyframeEffectLayer {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .w_full()
             .gap_2()

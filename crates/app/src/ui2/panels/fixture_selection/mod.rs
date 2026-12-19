@@ -2,13 +2,11 @@ use demex_core::{
     Action, FixtureSelectionProperty, FixtureSelectionWithGroup, HomeableObject, Object,
     functions::set_function::ObjectSetPropertyArgs,
 };
-use gpui::{
-    App, Context, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, Styled, Subscription, Window, div, prelude::FluentBuilder,
-};
-use gpui_component::{
-    ActiveTheme, button::Button, checkbox::Checkbox, dock::PanelEvent, h_flex,
-    scroll::ScrollableElement, v_flex,
+use gpui_kit::{
+    base::{dock::PanelEvent, h_flex, v_flex},
+    component::{ActiveTheme, button::Button, checkbox::Checkbox, scroll::ScrollableElement},
+    prelude::FluentBuilder,
+    *,
 };
 use strum::IntoEnumIterator;
 
@@ -62,9 +60,9 @@ impl DemexPanel for FixtureSelectionPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -153,8 +151,8 @@ impl FixtureSelectionPanel {
 impl Render for FixtureSelectionPanel {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         div()
             .w_full()

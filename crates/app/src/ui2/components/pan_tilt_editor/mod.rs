@@ -1,10 +1,5 @@
 use demex_core::ClampedValue;
-use gpui::{
-    App, Bounds, Context, Corners, Edges, Entity, InteractiveElement, IntoElement, MouseButton,
-    PaintQuad, ParentElement, Pixels, Point, RenderOnce, Styled, Window, canvas, div, fill,
-    outline, point, px, size, transparent_black,
-};
-use gpui_component::{ActiveTheme, black, white};
+use gpui_kit::{component::ActiveTheme, *};
 
 use crate::ui2::ext::BoundsExt;
 
@@ -84,7 +79,11 @@ impl PanTiltEditor {
 }
 
 impl RenderOnce for PanTiltEditor {
-    fn render(self, _window: &mut gpui::Window, _cx: &mut gpui::App) -> impl gpui::IntoElement {
+    fn render(
+        self,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::App,
+    ) -> impl gpui_kit::IntoElement {
         div()
             .size_full()
             .child(
@@ -103,7 +102,11 @@ impl RenderOnce for PanTiltEditor {
                             let [x, y] = state.read(cx).value;
 
                             window.paint_quad(fill(bounds, black()));
-                            window.paint_quad(outline(bounds, white(), gpui::BorderStyle::Solid));
+                            window.paint_quad(outline(
+                                bounds,
+                                white(),
+                                gpui_kit::BorderStyle::Solid,
+                            ));
 
                             let center_pos = bounds.map_clamped_point(&point(x, y));
                             let center_size = px(10.0);
@@ -118,7 +121,7 @@ impl RenderOnce for PanTiltEditor {
                                 background: cx.theme().blue.into(),
                                 border_widths: Edges::all(px(0.0)),
                                 border_color: transparent_black(),
-                                border_style: gpui::BorderStyle::Solid,
+                                border_style: gpui_kit::BorderStyle::Solid,
                             });
 
                             if let Some(paint_fn) = self.paint_fn {

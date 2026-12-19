@@ -1,12 +1,11 @@
 use demex_core::Action;
-use gpui::{
-    App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, IntoElement,
-    ParentElement, Render, Styled, Subscription, Window, div,
-};
-use gpui_component::{
-    Sizable,
-    dock::PanelEvent,
-    table::{DataTable, TableEvent, TableState},
+use gpui_kit::{
+    base::dock::PanelEvent,
+    component::{
+        Sizable,
+        table::{DataTable, TableEvent, TableState},
+    },
+    *,
 };
 
 use crate::{
@@ -101,9 +100,9 @@ impl DemexPanel for FixtureListPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -114,8 +113,8 @@ impl DemexPanel for FixtureListPanel {
 impl Render for FixtureListPanel {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         div().w_full().h_full().child(
             DataTable::new(&self.table_state)

@@ -1,18 +1,17 @@
 use std::{cmp::Ordering, collections::HashMap};
 
 use demex_core::{Action, gdtf::FeatureGroup};
-use gpui::{
-    App, AppContext, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window, div,
+use gpui_kit::{
+    assets::IconName,
+    base::{Disableable, dock::PanelEvent, h_flex},
+    component::{
+        ActiveTheme, Sizable, StyleSized,
+        button::{Button, ButtonVariant, ButtonVariants},
+        slider::Slider,
+        tab::{Tab, TabBar},
+    },
     prelude::FluentBuilder,
-};
-use gpui_component::{
-    ActiveTheme, Disableable, IconName, Sizable,
-    button::{Button, ButtonVariant, ButtonVariants},
-    dock::PanelEvent,
-    h_flex,
-    slider::Slider,
-    tab::{Tab, TabBar},
+    *,
 };
 use itertools::Itertools;
 
@@ -171,9 +170,9 @@ impl DemexPanel for AttributeEditorPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -277,7 +276,7 @@ impl AttributeEditorPanel {
                             .justify_between()
                             .child(
                                 h_flex().w_full()
-                                    .child(div().flex_grow().w_full().child(attr.attribute.to_string()))
+                                    .child(div().flex_grow_1().w_full().child(attr.attribute.to_string()))
                                     .child(
                                         Button::new(SharedString::from(format!(
                                             "home-{}",
@@ -329,7 +328,7 @@ impl AttributeEditorPanel {
                             .child(div().flex_1())
                             .child(
                                 Slider::new(&attr.slider_state)
-                                    .with_size(cx.ui_config().ui_size())
+                                    .size_with(cx.ui_config().ui_size())
                                     .flex_none()
                                     .w_full()
                                     .px_2(),
@@ -342,8 +341,8 @@ impl AttributeEditorPanel {
 impl Render for AttributeEditorPanel {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         div()
             .flex()
@@ -363,13 +362,13 @@ impl Render for AttributeEditorPanel {
                     }))
                     .children(FeatureGroup::iter_without_all().map(|group| {
                         Tab::new()
-                            .flex_grow()
+                            .flex_grow_1()
                             .disabled(self.get_num_pages_for_feature_group(&Some(group), cx) == 0)
                             .label(group.name().to_string())
                     }))
                     .child(
                         Tab::new()
-                            .flex_grow()
+                            .flex_grow_1()
                             .disabled(self.get_num_pages_for_feature_group(&None, cx) == 0)
                             .label("Other"),
                     ),

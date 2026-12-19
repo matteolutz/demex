@@ -1,8 +1,11 @@
 use std::ops::Range;
 
-use gpui::{
-    AnyElement, App, Div, ElementId, Entity, FontWeight, ListSizingBehavior, MouseButton,
-    MouseDownEvent, MouseMoveEvent, Pixels, Window, div, prelude::*, px, uniform_list,
+use gpui_kit::{
+    assets::IconName,
+    base::{ElementExt, h_flex},
+    component::{ActiveTheme, Icon, Sizable, Size},
+    prelude::FluentBuilder,
+    *,
 };
 
 mod column;
@@ -12,13 +15,12 @@ mod state;
 
 pub use column::*;
 pub use delegate::*;
-use gpui_component::{ActiveTheme, ElementExt, Icon, IconName, Sizable, Size, h_flex};
 pub use state::*;
 
 pub use selection::*;
 
 mod action {
-    use gpui::{App, KeyBinding, actions};
+    use gpui_kit::{App, KeyBinding, actions};
 
     actions!(
         root,
@@ -342,7 +344,7 @@ impl<D: TableDelegate + 'static> TableState<D> {
                         this.on_cell_mouse_down(
                             row_id.clone(),
                             col_ix,
-                            event.modifiers.secondary(),
+                            event.modifiers.secondary(cx),
                             cx,
                         );
                     }
@@ -351,7 +353,7 @@ impl<D: TableDelegate + 'static> TableState<D> {
             .on_mouse_move(cx.listener({
                 let row_id = row_id.clone();
                 move |this, event: &MouseMoveEvent, _, cx| {
-                    this.on_cell_mouse_move(row_id.clone(), event.modifiers.secondary(), cx);
+                    this.on_cell_mouse_move(row_id.clone(), event.modifiers.secondary(cx), cx);
                 }
             }))
             .on_mouse_up(

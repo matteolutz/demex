@@ -6,8 +6,9 @@
  *
  */
 
-use gpui::{AsyncApp, Entity, EventEmitter, Task, prelude::*};
-use gpui_component::notification::Notification;
+use gpui_kit::{
+    AsyncApp, Entity, EventEmitter, Task, component::notification::Notification, prelude::*,
+};
 use std::{sync::mpsc, time::Duration};
 
 use demex_core::{FrontendEvent, event::DemexEvent};
@@ -21,7 +22,7 @@ pub struct DemexEventHandler {
 impl EventEmitter<DemexEvent> for DemexEventHandler {}
 
 impl DemexEventHandler {
-    pub fn new(event_rx: mpsc::Receiver<FrontendEvent>, cx: &mut gpui::Context<Self>) -> Self {
+    pub fn new(event_rx: mpsc::Receiver<FrontendEvent>, cx: &mut gpui_kit::Context<Self>) -> Self {
         let _tasks = vec![cx.spawn(async move |event_handler, cx| {
             loop {
                 cx.background_executor()

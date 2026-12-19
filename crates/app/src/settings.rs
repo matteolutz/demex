@@ -1,7 +1,7 @@
 use std::fs::File;
 
 use dirs::config_dir;
-use gpui::{Bounds, DisplayId, Global, Pixels, WindowBounds};
+use gpui_kit::{Bounds, DisplayId, Global, Pixels, WindowBounds};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Copy, Clone, PartialEq, Serialize, Deserialize)]
@@ -34,7 +34,7 @@ impl From<DemexWindowBounds> for WindowBounds {
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DemexWindowSettings {
     pub bounds: Option<DemexWindowBounds>,
-    pub display_id: Option<u32>,
+    pub display_id: Option<u64>,
 }
 
 const DEMEX_SETTINGS_FILE: &str = "settings.json";

@@ -59,7 +59,7 @@ impl SpeedSyncMode {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Copy, Clone, strum::EnumIter)]
+#[derive(Debug, Serialize, Deserialize, Copy, Clone, PartialEq, strum::EnumIter)]
 pub enum Speed {
     Bpm(f32),
     SpeedMaster {

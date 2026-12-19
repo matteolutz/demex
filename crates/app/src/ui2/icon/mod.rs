@@ -1,4 +1,4 @@
-use gpui_component::IconNamed;
+use gpui_kit::assets::IconNamed;
 
 pub enum DemexIconName {
     Home,
@@ -6,7 +6,7 @@ pub enum DemexIconName {
 }
 
 impl IconNamed for DemexIconName {
-    fn path(self) -> gpui::SharedString {
+    fn path(self) -> gpui_kit::SharedString {
         match self {
             Self::Home => "icons/home.svg".into(),
             Self::CallMade => "icons/call-made.svg".into(),

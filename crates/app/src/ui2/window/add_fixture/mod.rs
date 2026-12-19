@@ -7,18 +7,19 @@ use demex_core::{
     uuid::Uuid,
 };
 use demex_dmx::address::DmxAddress;
-use gpui::{
-    App, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString, Styled,
-    Subscription, Window, div, prelude::FluentBuilder,
-};
-use gpui_component::{
-    ActiveTheme, Disableable, IconName,
-    alert::Alert,
-    button::{Button, ButtonVariants},
-    input::{Input, InputState, NumberInput},
-    label::Label,
-    list::{List, ListEvent, ListState},
-    v_flex,
+use gpui_kit::{
+    assets::IconName,
+    base::{Disableable, input::InputState, v_flex},
+    component::{
+        ActiveTheme,
+        alert::Alert,
+        button::{Button, ButtonVariants},
+        input::{Input, NumberInput},
+        label::Label,
+        list::{List, ListEvent, ListState},
+    },
+    prelude::FluentBuilder,
+    *,
 };
 use strfmt::strfmt;
 
@@ -34,11 +35,11 @@ use crate::{
 };
 
 mod actions {
-    use gpui::{App, KeyBinding};
+    use gpui_kit::{App, KeyBinding};
 
     pub const CONTEXT: &str = "demex-add-fixture-window";
 
-    gpui::actions!([QuitAddFixture]);
+    gpui_kit::actions!([QuitAddFixture]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([KeyBinding::new("escape", QuitAddFixture, Some(CONTEXT))]);
@@ -403,7 +404,7 @@ impl AddFixtureWindow {
 }
 
 impl EditWindowDelegate for AddFixtureWindow {
-    fn window_title(&self, _window: &mut Window, _cx: &App) -> impl Into<gpui::SharedString> {
+    fn window_title(&self, _window: &mut Window, _cx: &App) -> impl Into<gpui_kit::SharedString> {
         "Add Fixture"
     }
 
@@ -428,7 +429,7 @@ impl AddFixtureWindow {
         &mut self,
         _window: &mut Window,
         cx: &mut Context<AddFixtureWindow>,
-    ) -> impl gpui::IntoElement {
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .p_2()
             .gap_2()
@@ -478,7 +479,7 @@ impl AddFixtureWindow {
         &mut self,
         _window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> impl gpui::IntoElement {
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .p_2()
             .gap_2()
@@ -543,7 +544,11 @@ impl AddFixtureWindow {
 }
 
 impl Render for AddFixtureWindow {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
+    fn render(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         match self.form_state.read(cx) {
             AddFixtureFormState::FixtureTypeAndModeSubmitted { .. } => {
                 self.render_patch_inputs(window, cx).into_any_element()

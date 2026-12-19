@@ -1,11 +1,11 @@
 use std::{collections::HashMap, rc::Rc, time::Duration};
 
-use gpui::{
-    AnyWindowHandle, App, Bounds, BoxShadow, ElementId, Entity, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Point, RenderOnce, SharedString, Styled, Task, Window, div, point,
-    prelude::FluentBuilder, px,
+use gpui_kit::{
+    base::{StyledExt, v_flex},
+    component::ActiveTheme,
+    prelude::FluentBuilder,
+    *,
 };
-use gpui_component::{ActiveTheme, StyledExt, v_flex};
 
 use crate::ui2::{
     components::context::{DemexContextLayerContent, DemexContextLayerContentMode},
@@ -223,7 +223,7 @@ impl PoolQuickActions {
             .justify_center()
             .items_center()
             .when_some(on_action, |this, on_action| {
-                this.on_mouse_up(gpui::MouseButton::Left, move |_, window, app| {
+                this.on_mouse_up(gpui_kit::MouseButton::Left, move |_, window, app| {
                     (on_action)(window, app)
                 })
             })
@@ -236,7 +236,11 @@ impl PoolQuickActions {
 }
 
 impl RenderOnce for PoolQuickActions {
-    fn render(self, _window: &mut gpui::Window, cx: &mut gpui::App) -> impl gpui::IntoElement {
+    fn render(
+        self,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::App,
+    ) -> impl gpui_kit::IntoElement {
         let Some(button_bounds) = self.state.read(cx).current_pool_button_bounds() else {
             return div();
         };
@@ -267,6 +271,7 @@ impl RenderOnce for PoolQuickActions {
                         offset: point(px(0.0), px(0.0)),
                         blur_radius: px(20.0),
                         spread_radius: px(20.0),
+                        inset: false,
                     }])
                     .children((0..4).map(|idx| {
                         let action = current_button.actions.get(idx).and_then(|idx| idx.as_ref());

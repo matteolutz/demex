@@ -6,17 +6,20 @@ use demex_core::{
     functions::set_function::{SetAttributeChannelSetArgs, SetAttributeValueArgs},
     gdtf::Attribute,
 };
-use gpui::{
-    App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
-    SharedString, Styled, Subscription, Window, WindowBounds, div, prelude::FluentBuilder, size,
-};
-use gpui_component::{
-    ActiveTheme,
-    button::{Button, ButtonVariant, ButtonVariants},
-    h_flex,
-    input::{Input, InputEvent, InputState},
-    scroll::ScrollableElement,
-    v_flex,
+use gpui_kit::{
+    base::{
+        h_flex,
+        input::{InputEvent, InputState},
+        v_flex,
+    },
+    component::{
+        ActiveTheme,
+        button::{Button, ButtonVariant, ButtonVariants},
+        input::Input,
+        scroll::ScrollableElement,
+    },
+    prelude::FluentBuilder,
+    *,
 };
 use itertools::Itertools;
 
@@ -30,11 +33,11 @@ use crate::{
 };
 
 mod actions {
-    use gpui::{App, KeyBinding};
+    use gpui_kit::{App, KeyBinding};
 
     pub const CONTEXT: &str = "demex-set-attribute-window";
 
-    gpui::actions!([QuitSetAttribute]);
+    gpui_kit::actions!([QuitSetAttribute]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([KeyBinding::new("escape", QuitSetAttribute, Some(CONTEXT))]);
@@ -206,9 +209,9 @@ impl SetAttributeWindow {
 impl Render for SetAttributeWindow {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         h_flex()
             .key_context(actions::CONTEXT)
             .on_action(cx.listener(|this, _: &actions::QuitSetAttribute, _, cx| {
@@ -220,7 +223,7 @@ impl Render for SetAttributeWindow {
             .child(
                 v_flex()
                     .size_full()
-                    .flex_grow()
+                    .flex_grow_1()
                     .gap_2()
                     .child(
                         h_flex()
@@ -246,7 +249,7 @@ impl Render for SetAttributeWindow {
                     .overflow_y_scrollbar()
                     .size_full()
                     .gap_2()
-                    .flex_grow()
+                    .flex_grow_1()
                     .children(
                         self.channel_sets
                             .read(cx)
@@ -284,15 +287,23 @@ impl Render for SetAttributeWindow {
 }
 
 impl EditWindowDelegate for SetAttributeWindow {
-    fn window_title(&self, _window: &mut gpui::Window, _cx: &App) -> impl Into<gpui::SharedString> {
+    fn window_title(
+        &self,
+        _window: &mut gpui_kit::Window,
+        _cx: &App,
+    ) -> impl Into<gpui_kit::SharedString> {
         format!("Set {}", self.attribute)
     }
 
-    fn window_bounds(cx: &mut gpui::App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(500.0.into(), 300.0.into()), cx))
+    fn window_bounds(cx: &mut gpui_kit::App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(500.0.into(), 300.0.into()),
+            cx,
+        ))
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut App) {}
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut App) {}
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut App) {}
 }

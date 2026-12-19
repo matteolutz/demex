@@ -1,4 +1,4 @@
-use gpui::App;
+use gpui_kit::App;
 
 pub mod number_input_grid;
 

@@ -1,6 +1,3 @@
-use gpui::App;
-use gpui_component::highlighter::{LanguageConfig, LanguageRegistry};
-
 pub mod assets;
 pub mod components;
 pub mod config;
@@ -12,7 +9,7 @@ pub mod utils;
 pub mod window;
 pub mod wm;
 
-pub fn init(cx: &mut App) -> gpui::Result<()> {
+pub fn init(cx: &mut gpui_kit::App) -> gpui_kit::Result<()> {
     register_demex_language();
 
     assets::init(cx)?;
@@ -25,14 +22,14 @@ pub fn init(cx: &mut App) -> gpui::Result<()> {
 }
 
 fn register_demex_language() {
-    let lang_config = LanguageConfig::new(
-        "demex",
-        tree_sitter_demex::LANGUAGE.into(),
-        vec![],
-        tree_sitter_demex::HIGHLIGHTS_QUERY,
-        "",
-        "",
-    );
-
-    LanguageRegistry::singleton().register("demex", &lang_config);
+    //     let lang_config = GrammarConfig::new(
+    //         "demex",
+    //         tree_sitter_demex::LANGUAGE.into(),
+    //         vec![],
+    //         tree_sitter_demex::HIGHLIGHTS_QUERY,
+    //         "",
+    //         "",
+    //     );
+    //
+    //     LanguageRegistry::singleton().register("demex", &lang_config);
 }

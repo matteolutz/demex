@@ -1,10 +1,6 @@
 use std::{any::TypeId, collections::HashMap};
 
-use gpui::{
-    AnyWindowHandle, App, AppContext, BorrowAppContext, Context, Entity, Global, PromptButton,
-    PromptLevel, SharedString, Window, WindowHandle,
-};
-use gpui_component::{Root, notification::Notification};
+use gpui_kit::{base::Root, component::notification::Notification, *};
 
 use crate::{
     settings::{DemexSettings, DemexWindowSettings},
@@ -403,7 +399,7 @@ impl WindowManager {
         handle: &'a WindowHandle<Root>,
         update: impl FnOnce(&mut DockWindow, &mut Window, &mut Context<DockWindow>) -> R,
         cx: &'a mut App,
-    ) -> gpui::Result<R> {
+    ) -> gpui_kit::Result<R> {
         let dock_window = Self::dock_window_entity(handle, cx);
         handle.update(cx, |_, window, cx| {
             dock_window.update(cx, |dock_window, cx| update(dock_window, window, cx))
@@ -428,7 +424,7 @@ impl WindowManager {
         &mut self,
         cx: &'a mut App,
         update: impl FnOnce(&mut DockWindow, &mut Window, &mut Context<DockWindow>) -> R,
-    ) -> gpui::Result<R> {
+    ) -> gpui_kit::Result<R> {
         let handle = &self.dock_windows[0];
         Self::update_dock_window(handle, update, cx)
     }
@@ -442,7 +438,7 @@ impl WindowManager {
         window_handle: AnyWindowHandle,
         cx: &'a mut App,
         update: impl FnOnce(&mut DockWindow, &mut Window, &mut Context<DockWindow>) -> R,
-    ) -> gpui::Result<R> {
+    ) -> gpui_kit::Result<R> {
         let handle = window_handle.downcast::<Root>().unwrap();
         Self::update_dock_window(&handle, update, cx)
     }

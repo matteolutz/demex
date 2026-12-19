@@ -1,13 +1,13 @@
-use gpui::{
-    App, Context, ParentElement, Render, Styled, Subscription, Window, div, prelude::FluentBuilder,
-};
-use gpui_component::{
-    IconName,
-    button::Button,
-    h_flex,
-    scroll::ScrollableElement,
-    tab::{Tab, TabBar},
-    v_flex,
+use gpui_kit::{
+    assets::IconName,
+    base::{h_flex, v_flex},
+    component::{
+        button::Button,
+        scroll::ScrollableElement,
+        tab::{Tab, TabBar},
+    },
+    prelude::FluentBuilder,
+    *,
 };
 
 use crate::{
@@ -51,7 +51,11 @@ impl PatchWindow {
 }
 
 impl EditWindowDelegate for PatchWindow {
-    fn window_title(&self, _window: &mut gpui::Window, _cx: &App) -> impl Into<gpui::SharedString> {
+    fn window_title(
+        &self,
+        _window: &mut gpui_kit::Window,
+        _cx: &App,
+    ) -> impl Into<gpui_kit::SharedString> {
         "Patch"
     }
 
@@ -59,9 +63,9 @@ impl EditWindowDelegate for PatchWindow {
         true
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut App) {}
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut App) {}
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut App) {}
 
     fn should_have_save_button(_cx: &App) -> bool
     where
@@ -74,9 +78,9 @@ impl EditWindowDelegate for PatchWindow {
 impl Render for PatchWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .gap_2()
             .size_full()
@@ -91,7 +95,7 @@ impl Render for PatchWindow {
                             .icon(IconName::FolderOpen)
                             .on_click(|_, window, cx| {
                                 let answer = window.prompt(
-                                    gpui::PromptLevel::Info,
+                                    gpui_kit::PromptLevel::Info,
                                     "Restart after adding GDTF files",
                                     Some("In order for the new fixtures to be available, you need to restart demex."),
                                     &["Ok"],

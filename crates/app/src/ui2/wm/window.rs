@@ -1,8 +1,7 @@
 use std::ops::{Deref, DerefMut};
 
-use gpui::{AnyView, App, SharedString, Window, WindowHandle, WindowKind, WindowOptions};
-use gpui::{WindowBounds, prelude::*};
-use gpui_component::{Root, v_flex};
+use gpui_kit::base::{Root, v_flex};
+use gpui_kit::*;
 
 use crate::ui2::titlebar::titlebar_options;
 use crate::ui2::wm::DEMEX_APP_ID;
@@ -85,8 +84,9 @@ impl<D: WindowDelegate> WindowWrapper<D> {
         let window_bounds = D::window_bounds(cx);
         let window_kind = D::window_kind(cx);
 
-        cx.open_window(
+        gpui_kit::open_window(
             singleton_window_options(window_bounds, window_kind),
+            cx,
             |window, cx| {
                 let delegate = f(window, cx);
 
@@ -96,19 +96,13 @@ impl<D: WindowDelegate> WindowWrapper<D> {
                 cx.new(|cx| Root::new(cx.new(|_| Self { delegate }), window, cx))
             },
         )
-        .expect("should open window")
+        .detach_and_log_err(cx);
     }
 }
 
 impl<D: WindowDelegate> Render for WindowWrapper<D> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        v_flex()
-            .relative()
-            .size_full()
-            .child(self.delegate.view())
-            .children(Root::render_dialog_layer(window, cx))
-            .children(Root::render_sheet_layer(window, cx))
-            .children(Root::render_notification_layer(window, cx))
+        v_flex().relative().size_full().child(self.delegate.view())
     }
 }
 

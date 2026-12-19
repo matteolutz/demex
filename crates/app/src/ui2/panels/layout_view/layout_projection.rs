@@ -1,6 +1,6 @@
 use std::ops::Mul;
 
-use gpui::{App, Bounds, Entity, Pixels, Point, Size, point, px, size};
+use gpui_kit::{App, Bounds, Entity, Pixels, Point, Size, point, px, size};
 
 #[derive(Debug, Clone)]
 pub struct LayoutProjection {

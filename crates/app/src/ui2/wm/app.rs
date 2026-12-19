@@ -1,4 +1,4 @@
-use gpui::{App, AsyncApp, BorrowAppContext};
+use gpui_kit::{App, AsyncApp, BorrowAppContext};
 
 use crate::ui2::wm::WindowManager;
 

@@ -2,8 +2,10 @@ use demex_core::{
     Action, ClampedValue, DiscreteAttributeValue, FixtureSelector,
     functions::set_function::SetAttributeValueArgs, gdtf::Attribute,
 };
-use gpui::{App, AppContext, Context, Entity, Subscription, Window};
-use gpui_component::slider::{SliderEvent, SliderState};
+use gpui_kit::{
+    base::slider::{SliderEvent, SliderState},
+    *,
+};
 
 use crate::{
     engine::{DemexEngineHandler, state::DemexUiState},
@@ -112,6 +114,7 @@ impl AttributeEditorAttributeState {
                 SliderEvent::Change(value) => {
                     Self::set_value(attribute, Some(value.start().into()), cx);
                 }
+                _ => {}
             }),
         ];
 

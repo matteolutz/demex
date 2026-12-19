@@ -1,4 +1,4 @@
-use gpui::App;
+use gpui_kit::App;
 
 pub mod add_fixture;
 pub mod add_pool_window;

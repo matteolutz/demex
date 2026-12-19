@@ -1,10 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{
-    AnyView, App, AppContext, Context, Entity, ParentElement, Render, SharedString, Styled, Window,
-    WindowBounds, WindowKind,
-};
-use gpui_component::v_flex;
+use gpui_kit::{base::v_flex, *};
 
 use crate::ui2::{
     titlebar::DemexTitleBar,
@@ -72,7 +68,11 @@ pub struct EditWindowView<V: EditWindowDelegate> {
 }
 
 impl<V: EditWindowDelegate> Render for EditWindowView<V> {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl gpui::IntoElement {
+    fn render(
+        &mut self,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .size_full()
             .child(self.titlebar.clone())

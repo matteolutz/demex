@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
 use gdtf::fixture_type::FixtureType;
-use gpui::{Task, UpdateGlobal};
 use itertools::Itertools;
 
 use crate::{
@@ -14,7 +13,10 @@ use crate::{
     },
 };
 
-use gpui_component::{Theme, ThemeRegistry};
+use gpui_kit::{
+    Task,
+    component::{Theme, ThemeRegistry},
+};
 
 pub struct DemexAppArgs {
     pub fixture_types: Vec<FixtureType>,
@@ -44,9 +46,9 @@ pub mod actions {
         ui2::wm::{WindowManager, app::WindowManagerAppExt},
     };
     use demex_core::{FrontendStateQuery, syntax::Token};
-    use gpui::{App, KeyBinding, Menu, MenuItem, SystemMenuType};
+    use gpui_kit::{App, KeyBinding, Menu, MenuItem, SystemMenuType};
 
-    gpui::actions!(
+    gpui_kit::actions!(
         demex,
         [
             Quit,
@@ -228,9 +230,9 @@ pub struct DemexApp {}
 
 impl DemexApp {
     pub fn run(self, args: DemexAppArgs) {
-        gpui_platform::application()
+        gpui_kit::application()
             .with_assets(Assets)
-            .run(move |cx: &mut gpui::App| {
+            .run(move |cx: &mut gpui_kit::App| {
                 cx.set_global(DemexSettings::load());
                 cx.on_app_quit(|cx| {
                     cx.global::<DemexSettings>().save();
@@ -240,7 +242,7 @@ impl DemexApp {
 
                 cx.set_global(DemexUiProfiler::default());
 
-                gpui_component::init(cx);
+                gpui_kit::init(cx);
                 ui2::init(cx).unwrap();
 
                 actions::init(cx);
@@ -278,7 +280,7 @@ impl DemexApp {
                         return;
                     };
 
-                    Theme::update_global(cx, |active_theme, _| active_theme.apply_config(&theme));
+                    Theme::update(cx, |active_theme| active_theme.apply_config(&theme));
                 }) {
                     log::warn!(
                         "Failed to watch themes directory ({}): {}",

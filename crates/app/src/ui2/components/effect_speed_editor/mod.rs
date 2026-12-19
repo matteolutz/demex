@@ -1,14 +1,18 @@
 use demex_core::{Speed, SpeedScale, SpeedSyncMode};
-use gpui::{
-    AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window,
+use gpui_kit::{
+    base::{
+        h_flex,
+        input::{InputEvent, InputState},
+        v_flex,
+    },
+    component::{
+        input::NumberInput,
+        select::{Select, SelectEvent, SelectState},
+    },
     prelude::FluentBuilder,
+    *,
 };
-use gpui_component::{
-    h_flex,
-    input::{InputEvent, InputState, NumberInput},
-    select::{Select, SelectEvent, SelectState},
-    v_flex,
-};
+
 use itertools::Itertools;
 use strum::IntoEnumIterator;
 
@@ -240,8 +244,8 @@ impl EffectSpeedEditor {
 impl Render for EffectSpeedEditor {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<Self>,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         v_flex()
             .gap_2()

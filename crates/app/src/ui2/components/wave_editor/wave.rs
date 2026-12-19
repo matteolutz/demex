@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{Pixels, Point};
+use gpui_kit::{Pixels, Point};
 
 #[derive(Default, Debug)]
 pub struct Wave {

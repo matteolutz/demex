@@ -15,11 +15,11 @@ use demex_core::{
     timing::speed_master::SpeedMasterValue,
     utils::thread::DemexThreadStats,
 };
-use gpui::{
+use gpui_kit::{
     AnyWindowHandle, App, AppContext, BorrowAppContext, Context, Entity, Global, SharedString,
     Subscription, Window,
+    base::input::{InputEvent, InputState, Position},
 };
-use gpui_component::input::{InputEvent, InputState, Position};
 
 use crate::engine::DemexEngineHandler;
 

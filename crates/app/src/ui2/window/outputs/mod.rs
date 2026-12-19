@@ -2,21 +2,18 @@ use std::ops::Range;
 
 use demex_core::Action;
 use demex_dmx::DemexDmxOutputConfig;
-use gpui::{
-    App, AppContext, Context, Entity, InteractiveElement, ParentElement, Render, SharedString,
-    Styled, Subscription, UniformListScrollHandle, WindowBounds, div, prelude::FluentBuilder, size,
-    uniform_list,
-};
-use gpui_component::{
-    ActiveTheme, Disableable, IconName, StyledExt,
-    alert::Alert,
-    button::{Button, ButtonVariants},
-    h_flex,
-    menu::DropdownMenu,
-    scroll::ScrollableElement,
-    switch::Switch,
-    text::Text,
-    v_flex,
+use gpui_kit::{
+    base::{Disableable, StyledExt, h_flex, v_flex},
+    component::{
+        ActiveTheme, IconName,
+        alert::Alert,
+        button::{Button, ButtonVariants},
+        menu::DropdownMenu,
+        scroll::ScrollableElement,
+        switch::Switch,
+    },
+    prelude::FluentBuilder,
+    *,
 };
 
 use crate::{
@@ -35,7 +32,7 @@ mod add_debug;
 mod add_serial;
 
 mod actions {
-    use gpui::{App, KeyBinding, actions};
+    use gpui_kit::{App, KeyBinding, actions};
 
     pub const CONTEXT: &str = "demex-output-config";
 
@@ -95,7 +92,7 @@ impl OutputsConfigWindow {
     fn handle_delete_output(
         &mut self,
         idx: usize,
-        _window: &mut gpui::Window,
+        _window: &mut gpui_kit::Window,
         cx: &mut Context<Self>,
     ) {
         self.update_outputs_and_notify(cx, |outputs, cx| {
@@ -109,9 +106,9 @@ impl OutputsConfigWindow {
 impl Render for OutputsConfigWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         let outputs = self.outputs.clone();
         let is_edited = self.is_edited(cx);
 
@@ -221,9 +218,7 @@ impl Render for OutputsConfigWindow {
                                                                 div()
                                                                     .text_sm()
                                                                     .text_color(cx.theme().muted_foreground)
-                                                                    .child(Text::String(
-                                                                        o.to_string().into(),
-                                                                    )),
+                                                                    .child(o.to_string()),
                                                             ),
                                                     )
                                                     .child(
@@ -246,7 +241,11 @@ impl Render for OutputsConfigWindow {
 }
 
 impl EditWindowDelegate for OutputsConfigWindow {
-    fn window_title(&self, _window: &mut gpui::Window, _cx: &gpui::App) -> impl Into<SharedString> {
+    fn window_title(
+        &self,
+        _window: &mut gpui_kit::Window,
+        _cx: &gpui_kit::App,
+    ) -> impl Into<SharedString> {
         "Output Config"
     }
 
@@ -254,16 +253,20 @@ impl EditWindowDelegate for OutputsConfigWindow {
         true
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, cx: &mut gpui::App) {
+    fn handle_save(&self, _window: &mut gpui_kit::Window, cx: &mut gpui_kit::App) {
         let output_configs = self.outputs.read(cx).clone();
         DemexEngineHandler::engine(cx).exec_ui(Action::UpdateOutputConfigs(output_configs.clone()));
     }
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {
         // do nothing
     }
 
-    fn window_bounds(cx: &mut gpui::App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(700.0.into(), 500.0.into()), cx))
+    fn window_bounds(cx: &mut gpui_kit::App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(700.0.into(), 500.0.into()),
+            cx,
+        ))
     }
 }

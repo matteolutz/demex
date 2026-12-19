@@ -1,5 +1,5 @@
 use demex_core::{Speed, SpeedScale, SpeedSyncMode};
-use gpui_component::{IndexPath, select::SelectItem};
+use gpui_kit::{base::IndexPath, component::select::SelectItem};
 use itertools::Itertools;
 use strum::IntoEnumIterator;
 
@@ -28,7 +28,7 @@ impl From<Speed> for SpeedSelectItem {
 impl SelectItem for SpeedSelectItem {
     type Value = Speed;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         match &self.0 {
             Speed::Bpm(_) => "BPM".into(),
             Speed::SpeedMaster { .. } => "Speedmaster".into(),
@@ -63,7 +63,7 @@ impl From<SpeedSyncMode> for SpeedSyncModeSelectItem {
 impl SelectItem for SpeedSyncModeSelectItem {
     type Value = SpeedSyncMode;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         format!("{:?}", self.0).into()
     }
 
@@ -95,7 +95,7 @@ impl From<SpeedScale> for SpeedScaleSelectItem {
 impl SelectItem for SpeedScaleSelectItem {
     type Value = SpeedScale;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         match self.0 {
             SpeedScale::Div128 => "/128",
             SpeedScale::Div64 => "/64",

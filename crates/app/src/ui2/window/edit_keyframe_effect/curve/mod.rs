@@ -1,20 +1,17 @@
 use std::rc::Rc;
 
 use demex_core::effect::KeyframeCurve;
-use gpui::{
-    App, AppContext, Context, Entity, ParentElement, Render, Styled, Subscription, Window,
-    WindowBounds, size,
-};
-use gpui_component::{
-    select::{Select, SelectEvent, SelectItem, SelectState},
-    v_flex,
+use gpui_kit::{
+    base::v_flex,
+    component::select::{Select, SelectEvent, SelectItem, SelectState},
+    *,
 };
 use itertools::Itertools;
 use strum::IntoEnumIterator;
 
 use crate::ui2::wm::edit_window::EditWindowDelegate;
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 struct KeyframeEffectCurveSelectItem(KeyframeCurve);
 
 impl From<KeyframeCurve> for KeyframeEffectCurveSelectItem {
@@ -26,7 +23,7 @@ impl From<KeyframeCurve> for KeyframeEffectCurveSelectItem {
 impl SelectItem for KeyframeEffectCurveSelectItem {
     type Value = KeyframeCurve;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         format!("{:?}", self.0).into()
     }
 
@@ -77,9 +74,9 @@ impl EditKeyframeEffectCurveWindow {
 impl Render for EditKeyframeEffectCurveWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .p_4()
             .gap_4()
@@ -93,17 +90,21 @@ impl Render for EditKeyframeEffectCurveWindow {
 impl EditWindowDelegate for EditKeyframeEffectCurveWindow {
     fn window_title(
         &self,
-        _window: &mut gpui::Window,
-        _cx: &gpui::App,
-    ) -> impl Into<gpui::SharedString> {
+        _window: &mut gpui_kit::Window,
+        _cx: &gpui_kit::App,
+    ) -> impl Into<gpui_kit::SharedString> {
         "Edit Keyframe Curve"
     }
 
-    fn window_bounds(cx: &mut gpui::App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(350.0.into(), 250.0.into()), cx))
+    fn window_bounds(cx: &mut gpui_kit::App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(350.0.into(), 250.0.into()),
+            cx,
+        ))
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 }

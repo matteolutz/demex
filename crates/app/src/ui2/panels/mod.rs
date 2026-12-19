@@ -1,15 +1,12 @@
 use std::sync::Arc;
 
-use gpui::{
-    App, AppContext, Context, Entity, EventEmitter, Focusable, IntoElement, Render, WeakEntity,
-    Window,
-};
-use gpui_component::{
-    IconName,
-    button::Button,
-    dock::{
-        DockArea, Panel, PanelEvent, PanelInfo, PanelState, PanelView, TabPanel, register_panel,
+use gpui_kit::{
+    assets::IconName,
+    base::dock::{
+        DockArea, PanelEvent, PanelInfo, PanelState, PanelView, TabGroup, register_panel,
     },
+    component::button::Button,
+    *,
 };
 use itertools::Itertools;
 use strum::IntoEnumIterator;
@@ -49,7 +46,7 @@ pub mod speedmaster;
 pub mod testing;
 
 mod actions {
-    gpui::actions!(panels, [AddFixtureSelection, AddFixtureList, AddLayoutView]);
+    gpui_kit::actions!(panels, [AddFixtureSelection, AddFixtureList, AddLayoutView]);
 }
 
 #[derive(
@@ -158,7 +155,7 @@ impl DockWindowPanelType {
 
 pub struct DemexPanelView<T: DemexPanel> {
     view: Entity<T>,
-    parent: Option<WeakEntity<TabPanel>>,
+    parent: Option<WeakEntity<TabGroup>>,
 }
 
 impl<T: DemexPanel> DemexPanelView<T> {
@@ -184,13 +181,15 @@ pub trait DemexPanel: EventEmitter<PanelEvent> + Render + Focusable {
     fn serialize(&self, state: &mut PanelState, cx: &App) {}
 
     fn register(cx: &mut App) {
-        register_panel(
-            cx,
-            Self::panel_type().panel_name(),
-            |dw, ps, pi, window, cx| {
-                Box::new(cx.new_panel(|cx| Self::deserialize(dw, ps, pi, window, cx)))
-            },
-        );
+        register_panel(cx, Self::panel_type().panel_name(), |ctx, window, cx| {
+            Arc::new(Self::deserialize(
+                ctx.dock_area(),
+                ctx.state(),
+                ctx.info(),
+                window,
+                cx,
+            ))
+        });
     }
 
     fn title_suffix(
@@ -198,29 +197,50 @@ pub trait DemexPanel: EventEmitter<PanelEvent> + Render + Focusable {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement> {
-        None::<gpui::Div>
+        None::<gpui_kit::Div>
     }
 }
 
 impl<T: DemexPanel> EventEmitter<PanelEvent> for DemexPanelView<T> {}
 impl<T: DemexPanel> Focusable for DemexPanelView<T> {
-    fn focus_handle(&self, cx: &App) -> gpui::FocusHandle {
+    fn focus_handle(&self, cx: &App) -> gpui_kit::FocusHandle {
         self.view.read(cx).focus_handle(cx)
     }
 }
 impl<T: DemexPanel> Render for DemexPanelView<T> {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl gpui_kit::IntoElement {
         cx.with_profiler(T::panel_type().into(), |_| self.view.clone())
     }
 }
 
 #[allow(unused_variables)]
-impl<T: DemexPanel> Panel for DemexPanelView<T> {
+impl<T: DemexPanel> gpui_kit::base::dock::Panel for DemexPanelView<T> {
     fn panel_name(&self) -> &'static str {
         T::panel_type().panel_name()
     }
 
-    fn title(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl gpui::IntoElement {
+    fn dump(&self, cx: &App) -> PanelState {
+        let mut state = PanelState::new(self.panel_name());
+        self.view.read(cx).serialize(&mut state, cx);
+        state
+    }
+
+    fn on_added_to(
+        &mut self,
+        tab_panel: WeakEntity<TabGroup>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) {
+        self.parent = Some(tab_panel);
+    }
+
+    fn on_removed(&mut self, _window: &mut Window, _cx: &mut Context<Self>) {
+        self.parent = None;
+    }
+}
+
+impl<T: DemexPanel> gpui_kit::component::dock::Panel for DemexPanelView<T> {
+    fn title(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl gpui_kit::IntoElement {
         T::panel_type().to_string()
     }
 
@@ -237,12 +257,6 @@ impl<T: DemexPanel> Panel for DemexPanelView<T> {
 
     fn inner_padding(&self, cx: &App) -> bool {
         false
-    }
-
-    fn dump(&self, cx: &App) -> PanelState {
-        let mut state = PanelState::new(self);
-        self.view.read(cx).serialize(&mut state, cx);
-        state
     }
 
     fn toolbar_buttons(
@@ -314,19 +328,6 @@ impl<T: DemexPanel> Panel for DemexPanelView<T> {
                     });
                 }),
         ])
-    }
-
-    fn on_added_to(
-        &mut self,
-        tab_panel: WeakEntity<TabPanel>,
-        _window: &mut Window,
-        _cx: &mut Context<Self>,
-    ) {
-        self.parent = Some(tab_panel);
-    }
-
-    fn on_removed(&mut self, _window: &mut Window, _cx: &mut Context<Self>) {
-        self.parent = None;
     }
 }
 

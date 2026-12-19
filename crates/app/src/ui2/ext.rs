@@ -1,5 +1,5 @@
 use demex_core::ClampedValue;
-use gpui::{
+use gpui_kit::{
     App, Bounds, Context, Entity, EventEmitter, Pixels, Point, Size, Subscription, Window, point,
     px, size,
 };

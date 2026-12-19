@@ -1,8 +1,11 @@
-use gpui::{Context, IntoElement, ParentElement, SharedString, Styled};
-use gpui_component::{
-    ActiveTheme, IndexPath, h_flex,
-    label::Label,
-    list::{ListDelegate, ListItem, ListState},
+use gpui_kit::{
+    base::{IndexPath, h_flex},
+    component::{
+        ActiveTheme,
+        label::Label,
+        list::{ListDelegate, ListItem, ListState},
+    },
+    *,
 };
 use itertools::Itertools;
 
@@ -43,15 +46,15 @@ impl FixtureModeListDelegate {
 impl ListDelegate for FixtureModeListDelegate {
     type Item = ListItem;
 
-    fn items_count(&self, _section: usize, _cx: &gpui::App) -> usize {
+    fn items_count(&self, _section: usize, _cx: &gpui_kit::App) -> usize {
         self.items.len()
     }
 
     fn render_empty(
         &mut self,
-        _window: &mut gpui::Window,
+        _window: &mut gpui_kit::Window,
         cx: &mut Context<ListState<Self>>,
-    ) -> impl gpui::IntoElement {
+    ) -> impl gpui_kit::IntoElement {
         h_flex()
             .size_full()
             .justify_center()
@@ -63,8 +66,8 @@ impl ListDelegate for FixtureModeListDelegate {
     fn render_item(
         &mut self,
         ix: IndexPath,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<gpui_component::list::ListState<Self>>,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<gpui_kit::component::list::ListState<Self>>,
     ) -> Option<Self::Item> {
         self.items.get(ix.row).map(|item| {
             ListItem::new(ix)
@@ -76,8 +79,8 @@ impl ListDelegate for FixtureModeListDelegate {
     fn set_selected_index(
         &mut self,
         ix: Option<IndexPath>,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<gpui_component::list::ListState<Self>>,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<gpui_kit::component::list::ListState<Self>>,
     ) {
         self.selected_index = ix;
         cx.notify();

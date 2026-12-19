@@ -1,6 +1,6 @@
 use std::borrow::BorrowMut;
 
-use gpui::{App, BorrowAppContext, Global};
+use gpui_kit::{App, BorrowAppContext, Global};
 
 use crate::ui2::{panels::DockWindowPanelType, utils::profiler::DemexUiProfiler};
 

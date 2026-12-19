@@ -1,11 +1,10 @@
 use demex_core::PoolType;
-use gpui::{App, Hsla};
-use gpui_component::ActiveTheme;
+use gpui_kit::component::ActiveTheme;
 
 pub trait PoolTypeExt {
     fn to_string(&self) -> String;
     fn to_short_string(&self) -> String;
-    fn color(&self, cx: &App) -> Hsla;
+    fn color(&self, cx: &gpui_kit::App) -> gpui_kit::Hsla;
 }
 
 impl PoolTypeExt for PoolType {
@@ -31,7 +30,7 @@ impl PoolTypeExt for PoolType {
         }
     }
 
-    fn color(&self, cx: &App) -> Hsla {
+    fn color(&self, cx: &gpui_kit::App) -> gpui_kit::Hsla {
         match self {
             Self::Group => cx.theme().red,
             Self::Preset(_) => cx.theme().blue,

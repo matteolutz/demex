@@ -8,16 +8,16 @@ use demex_core::{
         frontend::FrontendCue,
     },
 };
-use gpui::{
-    App, Context, DefiniteLength, InteractiveElement, IntoElement, ParentElement, Styled, Task,
-    Window, div,
-};
-use gpui_component::{
-    ActiveTheme, IconName, Sizable,
-    button::{Button, ButtonVariants},
-    checkbox::Checkbox,
-    menu::{DropdownMenu, PopupMenuItem},
-    table::{Column, TableDelegate, TableState},
+use gpui_kit::{
+    assets::IconName,
+    component::{
+        ActiveTheme, Sizable,
+        button::{Button, ButtonVariants},
+        checkbox::Checkbox,
+        menu::{DropdownMenu, PopupMenuItem},
+        table::{Column, TableDelegate, TableState},
+    },
+    *,
 };
 use strum::IntoEnumIterator;
 
@@ -126,36 +126,36 @@ impl SequenceEditorTable {
 }
 
 impl TableDelegate for SequenceEditorTable {
-    fn loading(&self, _cx: &gpui::App) -> bool {
+    fn loading(&self, _cx: &gpui_kit::App) -> bool {
         self.data.is_none()
     }
 
-    fn columns_count(&self, _cx: &gpui::App) -> usize {
+    fn columns_count(&self, _cx: &gpui_kit::App) -> usize {
         self.columns.len()
     }
 
-    fn rows_count(&self, _cx: &gpui::App) -> usize {
+    fn rows_count(&self, _cx: &gpui_kit::App) -> usize {
         self.data.as_ref().map(|data| data.num_cues()).unwrap_or(0)
     }
 
-    fn column(&self, col_ix: usize, _cx: &gpui::App) -> gpui_component::table::Column {
+    fn column(&self, col_ix: usize, _cx: &gpui_kit::App) -> gpui_kit::component::table::Column {
         self.columns[col_ix].clone()
     }
 
     fn render_tr(
         &mut self,
         row_ix: usize,
-        _window: &mut gpui::Window,
+        _window: &mut gpui_kit::Window,
         _cx: &mut Context<TableState<Self>>,
-    ) -> gpui::Stateful<gpui::Div> {
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
         div().id(("row", row_ix)).h_10().items_center()
     }
 
     fn render_header(
         &mut self,
-        _window: &mut gpui::Window,
+        _window: &mut gpui_kit::Window,
         cx: &mut Context<TableState<Self>>,
-    ) -> gpui::Stateful<gpui::Div> {
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
         if !self.active_cues.is_empty() {
             let _ = self.next_render.take();
 
@@ -178,9 +178,9 @@ impl TableDelegate for SequenceEditorTable {
         &mut self,
         row_ix: usize,
         col_ix: usize,
-        window: &mut gpui::Window,
+        window: &mut gpui_kit::Window,
         cx: &mut Context<TableState<Self>>,
-    ) -> impl gpui::IntoElement {
+    ) -> impl gpui_kit::IntoElement {
         let Some(data) = self.data.as_ref() else {
             return div().into_any_element();
         };
@@ -406,6 +406,7 @@ impl TableDelegate for SequenceEditorTable {
                                 checked: false,
                                 action: None,
                                 is_link: false,
+                                danger: false,
                                 handler: Some(Rc::new(move |_, _, cx| {
                                     Self::set_property(
                                         (sequence_id, Some(cue_idx)),
@@ -481,6 +482,7 @@ impl SequenceEditorTable {
                                 checked: false,
                                 action: None,
                                 is_link: false,
+                                danger: false,
                                 handler: Some(Rc::new(move |_, _, cx| {
                                     Self::set_property(
                                         (sequence_id, None),

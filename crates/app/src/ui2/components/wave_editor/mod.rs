@@ -1,13 +1,7 @@
+use gpui_kit::{base::v_flex, component::ActiveTheme, *};
 use std::rc::Rc;
 
-use gpui::{
-    App, Bounds, Context, Edges, Entity, EventEmitter, Font, InteractiveElement, IntoElement,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Path, PathBuilder, Pixels, Point,
-    RenderOnce, ScrollWheelEvent, Size, Styled, TextRun, Window, canvas, fill, outline, point, px,
-};
-
 mod wave;
-use gpui_component::{ActiveTheme, black, v_flex, white};
 pub use wave::*;
 
 use crate::ui2::ext::BoundsExt;
@@ -138,7 +132,7 @@ impl WaveEditorState {
         }
     }
 
-    fn handle_scroll_wheel(&mut self, evt: &ScrollWheelEvent, cx: &mut Context<Self>) {
+    fn handle_scroll_wheel(&mut self, evt: &ScrollEvent, cx: &mut Context<Self>) {
         for (idx, bounds) in self
             .keyframe_handle_bounds
             .iter()
@@ -252,7 +246,7 @@ impl WaveEditor {
         cx: &mut App,
     ) {
         window.paint_quad(fill(graph_bounds, black()));
-        window.paint_quad(outline(graph_bounds, white(), gpui::BorderStyle::Solid));
+        window.paint_quad(outline(graph_bounds, white(), gpui_kit::BorderStyle::Solid));
 
         let phase_offset = state.read(cx).wave.phase_offset;
         let phase_length = state.read(cx).wave.phase_length;
@@ -294,7 +288,7 @@ impl WaveEditor {
             let _ = shaped_line.paint(
                 starting_point + text_offset,
                 px(0.0),
-                gpui::TextAlign::Left,
+                gpui_kit::TextAlign::Left,
                 Some(shaped_line.width),
                 window,
                 cx,
@@ -320,11 +314,12 @@ impl WaveEditor {
         let triangle_x_offset = px(7.0);
         let triangle_height = px(10.0);
 
-        let mut triangle_path = Path::new(segment_point);
+        let mut triangle_path = PathBuilder::default();
+        triangle_path.move_to(segment_point);
         triangle_path.line_to(segment_point + point(-triangle_x_offset, triangle_height));
         triangle_path.line_to(segment_point + point(triangle_x_offset, triangle_height));
 
-        window.paint_path(triangle_path, white());
+        window.paint_path(triangle_path.build().unwrap(), white());
         window.paint_quad(fill(
             Bounds::new(
                 segment_point + point(-triangle_x_offset, triangle_height),
@@ -409,15 +404,19 @@ impl WaveEditor {
 }
 
 impl RenderOnce for WaveEditor {
-    fn render(self, _window: &mut gpui::Window, _cx: &mut gpui::App) -> impl gpui::IntoElement {
+    fn render(
+        self,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::App,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
-            .on_mouse_down(gpui::MouseButton::Left, {
+            .on_mouse_down(gpui_kit::MouseButton::Left, {
                 let state = self.state.clone();
                 move |evt, _, cx| {
                     state.update(cx, |state, cx| state.handle_left_mouse_down(evt, cx))
                 }
             })
-            .on_mouse_down(gpui::MouseButton::Right, {
+            .on_mouse_down(gpui_kit::MouseButton::Right, {
                 let state = self.state.clone();
                 move |evt, _, cx| {
                     state.update(cx, |state, cx| state.handle_right_mouse_down(evt, cx))
@@ -427,11 +426,11 @@ impl RenderOnce for WaveEditor {
                 let state = self.state.clone();
                 move |evt, _, cx| state.update(cx, |state, cx| state.handle_mouse_move(evt, cx))
             })
-            .on_mouse_up(gpui::MouseButton::Left, {
+            .on_mouse_up(gpui_kit::MouseButton::Left, {
                 let state = self.state.clone();
                 move |evt, _, cx| state.update(cx, |state, cx| state.handle_mouse_up(evt, cx))
             })
-            .on_scroll_wheel({
+            .on_scroll({
                 let state = self.state.clone();
                 move |evt, _, cx| state.update(cx, |state, cx| state.handle_scroll_wheel(evt, cx))
             })

@@ -1,20 +1,18 @@
 use std::cmp::Ordering;
 
 use demex_core::Action;
-use gpui::{
-    AppContext, BorderStyle, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    PaintQuad, ParentElement, Pixels, Point, Render, ScrollWheelEvent, Styled, Subscription,
-    Window, black, canvas, div, fill, prelude::FluentBuilder, px, white,
+use gpui_kit::{
+    base::{
+        dock::PanelEvent,
+        h_flex,
+        slider::{SliderEvent, SliderState},
+        v_flex,
+    },
+    component::{button::Button, slider::Slider, tab::TabBar},
+    prelude::FluentBuilder,
+    *,
 };
-use gpui_component::{
-    button::Button,
-    dock::PanelEvent,
-    h_flex,
-    slider::{Slider, SliderEvent, SliderState},
-    tab::TabBar,
-    v_flex,
-};
+
 use itertools::Itertools;
 
 use crate::{
@@ -53,7 +51,7 @@ pub struct LayoutViewPanel {
 
 impl EventEmitter<PanelEvent> for LayoutViewPanel {}
 impl Focusable for LayoutViewPanel {
-    fn focus_handle(&self, _cx: &gpui::App) -> FocusHandle {
+    fn focus_handle(&self, _cx: &gpui_kit::App) -> FocusHandle {
         self.focus_handle.clone()
     }
 }
@@ -64,9 +62,9 @@ impl DemexPanel for LayoutViewPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -119,6 +117,7 @@ impl LayoutViewPanel {
                         });
                         cx.notify();
                     }
+                    _ => {}
                 },
             ),
         ];
@@ -241,7 +240,7 @@ impl LayoutViewPanel {
 
     fn handle_scroll_wheel(
         &mut self,
-        evt: &ScrollWheelEvent,
+        evt: &ScrollEvent,
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -317,8 +316,8 @@ impl LayoutViewPanel {
 impl Render for LayoutViewPanel {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         let screen_bounds = self.screen_bounds.clone();
 
@@ -389,7 +388,7 @@ impl Render for LayoutViewPanel {
                         cx.listener(Self::handle_left_mouse_button_up),
                     )
                     .on_mouse_move(cx.listener(Self::handle_mouse_move))
-                    .on_scroll_wheel(cx.listener(Self::handle_scroll_wheel)),
+                    .on_scroll(cx.listener(Self::handle_scroll_wheel)),
             )
     }
 }

@@ -1,4 +1,4 @@
-use gpui::{App, BorrowAppContext, Global};
+use gpui_kit::{App, BorrowAppContext, Global};
 
 #[derive(Default)]
 pub struct DemexUiConfig {
@@ -6,9 +6,9 @@ pub struct DemexUiConfig {
 }
 
 impl DemexUiConfig {
-    pub fn ui_size(&self) -> gpui_component::Size {
+    pub fn ui_size(&self) -> gpui_kit::component::Size {
         if self.touchscreen_mode {
-            gpui_component::Size::Large
+            gpui_kit::component::Size::Large
         } else {
             Default::default()
         }

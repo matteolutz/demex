@@ -3,18 +3,15 @@ use demex_core::{
     event::{DemexEvent, DemexExecutorUpdateEvent},
     sequence::SequenceProperty,
 };
-use gpui::{
-    App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, IntoElement,
-    ParentElement, Render, Styled, Subscription, Window,
-};
-use gpui_component::{
-    ActiveTheme, Sizable, StyledExt,
-    button::{Button, ButtonVariants},
-    dock::PanelEvent,
-    h_flex,
-    scroll::ScrollableElement,
-    table::{DataTable, TableState},
-    v_flex,
+use gpui_kit::{
+    base::{StyledExt, dock::PanelEvent, h_flex, v_flex},
+    component::{
+        ActiveTheme, Sizable,
+        button::{Button, ButtonVariants},
+        scroll::ScrollableElement,
+        table::{DataTable, TableState},
+    },
+    *,
 };
 
 use crate::{
@@ -190,9 +187,9 @@ impl DemexPanel for SequenceEditorPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -203,8 +200,8 @@ impl DemexPanel for SequenceEditorPanel {
 impl Render for SequenceEditorPanel {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         if DemexUiState::selected_sequence(cx).read(cx).is_none() {
             return v_flex()

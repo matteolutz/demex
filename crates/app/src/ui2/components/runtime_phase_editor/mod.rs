@@ -1,13 +1,16 @@
 use demex_core::Phase;
-use gpui::{
-    AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window,
+use gpui_kit::{
+    base::{
+        IndexPath, h_flex,
+        input::{InputEvent, InputState},
+        v_flex,
+    },
+    component::{
+        input::NumberInput,
+        select::{Select, SelectEvent, SelectItem, SelectState},
+    },
     prelude::FluentBuilder,
-};
-use gpui_component::{
-    IndexPath, h_flex,
-    input::{InputEvent, InputState, NumberInput},
-    select::{Select, SelectEvent, SelectItem, SelectState},
-    v_flex,
+    *,
 };
 use itertools::Itertools;
 use strum::IntoEnumIterator;
@@ -24,7 +27,7 @@ impl From<Phase> for PhaseItem {
 impl SelectItem for PhaseItem {
     type Value = Phase;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         match &self.0 {
             Phase::Single(_) => "Single".into(),
             Phase::Range { .. } => "Range".into(),
@@ -162,8 +165,8 @@ impl PhaseEditor {
 impl Render for PhaseEditor {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<Self>,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         v_flex()
             .gap_2()

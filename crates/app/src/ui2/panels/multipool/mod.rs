@@ -1,17 +1,16 @@
 use std::collections::HashMap;
 
 use demex_core::{PoolType, event::DemexEvent};
-use gpui::{
-    App, AppContext, BorderStyle, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    Hsla, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, PaintQuad, ParentElement, Pixels, Point, Render, Styled, Subscription, Window,
-    canvas, div, point, prelude::FluentBuilder, px, size,
-};
-use gpui_component::{
-    ActiveTheme, Colorize, Disableable, IconName, StyledExt,
-    button::Button,
-    dock::{PanelEvent, PanelInfo, PanelState},
-    v_flex, white,
+use gpui_kit::{
+    assets::IconName,
+    base::{
+        Disableable, StyledExt,
+        dock::{PanelEvent, PanelInfo, PanelState},
+        v_flex,
+    },
+    component::{ActiveTheme, Colorize, button::Button},
+    prelude::FluentBuilder,
+    *,
 };
 
 use crate::{
@@ -40,9 +39,9 @@ pub mod config;
 const ELEMENT_PADDING: f32 = 5.0;
 
 mod actions {
-    use gpui::{App, KeyBinding};
+    use gpui_kit::{App, KeyBinding};
 
-    gpui::actions!([MultiPoolZoomOut, MultiPoolZoomIn]);
+    gpui_kit::actions!([MultiPoolZoomOut, MultiPoolZoomIn]);
 
     pub const KEY_CONTEXT: &str = "demex-mutlipool";
 
@@ -296,7 +295,7 @@ impl MultiPoolPanel {
 
 impl EventEmitter<PanelEvent> for MultiPoolPanel {}
 impl Focusable for MultiPoolPanel {
-    fn focus_handle(&self, _: &App) -> gpui::FocusHandle {
+    fn focus_handle(&self, _: &App) -> gpui_kit::FocusHandle {
         self.focus_handle.clone()
     }
 }
@@ -313,7 +312,7 @@ impl DemexPanel for MultiPoolPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
         _panel_state: &PanelState,
         panel_info: &PanelInfo,
         _window: &mut Window,
@@ -689,9 +688,9 @@ impl MultiPoolPanel {
 impl Render for MultiPoolPanel {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
+        window: &mut gpui_kit::Window,
         cx: &mut Context<Self>,
-    ) -> impl gpui::IntoElement {
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .size_full()
             .p_2()

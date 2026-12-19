@@ -1,10 +1,10 @@
 use std::time::Duration;
 
-use gpui::{
-    Context, EventEmitter, FocusHandle, Focusable, InteractiveElement, ParentElement, Render,
-    Styled, Task, Window,
+use gpui_kit::{
+    base::{InteractiveElementExt, dock::PanelEvent, h_flex},
+    component::ActiveTheme,
+    *,
 };
-use gpui_component::{ActiveTheme, InteractiveElementExt, dock::PanelEvent, h_flex};
 
 use crate::ui2::panels::DemexPanel;
 
@@ -60,7 +60,7 @@ impl ClockPanel {
 
 impl EventEmitter<PanelEvent> for ClockPanel {}
 impl Focusable for ClockPanel {
-    fn focus_handle(&self, _cx: &gpui::App) -> FocusHandle {
+    fn focus_handle(&self, _cx: &gpui_kit::App) -> FocusHandle {
         self.focus_handle.clone()
     }
 }
@@ -71,9 +71,9 @@ impl DemexPanel for ClockPanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -82,7 +82,11 @@ impl DemexPanel for ClockPanel {
 }
 
 impl Render for ClockPanel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
+    fn render(
+        &mut self,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         let local_now = chrono::Local::now();
 
         h_flex()

@@ -7,17 +7,16 @@ use demex_core::{
     functions::effect_function::KeyframeEffectUpdateArgs,
     preset::FixturePresetId,
 };
-use gpui::{
-    App, AppContext, Context, Entity, InteractiveElement, ParentElement, Render, Styled,
-    Subscription, Window, WindowBounds, div, point, prelude::FluentBuilder, size,
-};
-use gpui_component::{
-    ActiveTheme, Disableable,
-    button::Button,
-    h_flex,
-    menu::{DropdownMenu, PopupMenuItem},
-    scroll::ScrollableElement,
-    v_flex,
+use gpui_kit::{
+    base::{Disableable, h_flex, v_flex},
+    component::{
+        ActiveTheme,
+        button::Button,
+        menu::{DropdownMenu, PopupMenuItem},
+        scroll::ScrollableElement,
+    },
+    prelude::FluentBuilder,
+    *,
 };
 use strum::IntoEnumIterator;
 
@@ -45,11 +44,11 @@ mod layer;
 mod preset;
 
 mod actions {
-    use gpui::{App, KeyBinding};
+    use gpui_kit::{App, KeyBinding};
 
     pub const CONTEXT: &str = "demex-edit-keyframe-effect-window";
 
-    gpui::actions!([QuitEditKeyframeEffect]);
+    gpui_kit::actions!([QuitEditKeyframeEffect]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([KeyBinding::new(
@@ -67,8 +66,8 @@ pub(super) fn init(cx: &mut App) {
 impl WaveEasingFunction for KeyframeCurve {
     fn get_easing_mode(
         &self,
-        from: gpui::Point<gpui::Pixels>,
-        to: gpui::Point<gpui::Pixels>,
+        from: gpui_kit::Point<gpui_kit::Pixels>,
+        to: gpui_kit::Point<gpui_kit::Pixels>,
     ) -> WaveEasingMode {
         match self {
             Self::EaseIn => {
@@ -289,9 +288,9 @@ impl EditKeyframeEffectWindow {
 impl Render for EditKeyframeEffectWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .size_full()
             .p_4()
@@ -320,6 +319,7 @@ impl Render for EditKeyframeEffectWindow {
                                             checked: false,
                                             is_link: false,
                                             action: None,
+                                            danger: false,
                                             handler: Some(Rc::new(move |_, _, cx| {
                                                 Self::open_preset_window(
                                                     preset_id,
@@ -399,11 +399,15 @@ impl Render for EditKeyframeEffectWindow {
 }
 
 impl EditWindowDelegate for EditKeyframeEffectWindow {
-    fn window_title(&self, _window: &mut gpui::Window, _cx: &App) -> impl Into<gpui::SharedString> {
+    fn window_title(
+        &self,
+        _window: &mut gpui_kit::Window,
+        _cx: &App,
+    ) -> impl Into<gpui_kit::SharedString> {
         "Edit Keyframe Effect"
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, cx: &mut App) {
+    fn handle_save(&self, _window: &mut gpui_kit::Window, cx: &mut App) {
         if let Some(effect) = self.effect.read(cx).as_ref() {
             DemexEngineHandler::engine(cx).exec_ui(Action::KeyframeEffectUpdate(
                 KeyframeEffectUpdateArgs {
@@ -414,10 +418,11 @@ impl EditWindowDelegate for EditKeyframeEffectWindow {
         }
     }
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut App) {}
 
-    fn window_bounds(cx: &mut App) -> Option<gpui::WindowBounds> {
+    fn window_bounds(cx: &mut App) -> Option<gpui_kit::WindowBounds> {
         Some(WindowBounds::centered(
+            None,
             size(1200.0.into(), 800.0.into()),
             cx,
         ))

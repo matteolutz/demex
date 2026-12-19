@@ -3,10 +3,13 @@ use demex_core::{
     gdtf::Attribute,
 };
 use demex_dmx::address::DmxAddress;
-use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder};
-use gpui_component::{
-    ActiveTheme,
-    table::{Column, ColumnSort, TableDelegate, TableState},
+use gpui_kit::{
+    component::{
+        ActiveTheme,
+        table::{Column, ColumnSort, TableDelegate, TableState},
+    },
+    prelude::FluentBuilder,
+    *,
 };
 
 use crate::engine::state::DemexUiState;
@@ -76,7 +79,7 @@ impl FixtureListTable {
         self._perform_sort(0, ColumnSort::Ascending);
     }
 
-    fn _perform_sort(&mut self, col_ix: usize, sort: gpui_component::table::ColumnSort) {
+    fn _perform_sort(&mut self, col_ix: usize, sort: gpui_kit::component::table::ColumnSort) {
         let col = &self.columns[col_ix];
         match col.key.as_ref() {
             "id" => match sort {
@@ -105,24 +108,24 @@ impl FixtureListTable {
 }
 
 impl TableDelegate for FixtureListTable {
-    fn columns_count(&self, _cx: &gpui::App) -> usize {
+    fn columns_count(&self, _cx: &gpui_kit::App) -> usize {
         self.columns.len()
     }
 
-    fn rows_count(&self, _cx: &gpui::App) -> usize {
+    fn rows_count(&self, _cx: &gpui_kit::App) -> usize {
         self.data.len()
     }
 
-    fn column(&self, col_ix: usize, _cx: &gpui::App) -> gpui_component::table::Column {
+    fn column(&self, col_ix: usize, _cx: &gpui_kit::App) -> gpui_kit::component::table::Column {
         self.columns[col_ix].clone()
     }
 
     fn perform_sort(
         &mut self,
         col_ix: usize,
-        sort: gpui_component::table::ColumnSort,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<gpui_component::table::TableState<Self>>,
+        sort: gpui_kit::component::table::ColumnSort,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<gpui_kit::component::table::TableState<Self>>,
     ) {
         self._perform_sort(col_ix, sort);
     }
@@ -131,9 +134,9 @@ impl TableDelegate for FixtureListTable {
         &mut self,
         row_ix: usize,
         col_ix: usize,
-        _window: &mut gpui::Window,
+        _window: &mut gpui_kit::Window,
         cx: &mut Context<TableState<Self>>,
-    ) -> impl gpui::IntoElement {
+    ) -> impl gpui_kit::IntoElement {
         let column = &self.columns[col_ix];
         let entry = &self.data[row_ix];
 

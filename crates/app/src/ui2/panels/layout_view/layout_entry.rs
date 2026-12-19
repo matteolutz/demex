@@ -4,11 +4,7 @@ use demex_core::{
     fpath,
     layout::{FixtureLayoutEntry, FixtureLayoutEntryType},
 };
-use gpui::{
-    App, BorderStyle, Bounds, Entity, Font, PaintQuad, Pixels, Point, Size, TextRun, Window, point,
-    px, white,
-};
-use gpui_component::ActiveTheme;
+use gpui_kit::{component::ActiveTheme, *};
 
 use crate::{
     engine::state::DemexUiState,
@@ -133,7 +129,7 @@ impl FixtureLayoutEntryExt for FixtureLayoutEntry {
         let _ = shaped_line.paint(
             master_pos + name_pos_offset,
             px(0.0),
-            gpui::TextAlign::Center,
+            gpui_kit::TextAlign::Center,
             // Some(projection.read(cx).unscale(shaped_line.width))
             Some(shaped_line.width),
             window,

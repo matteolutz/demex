@@ -1,14 +1,15 @@
 use demex_core::Action;
 use demex_dmx::{DemexDmxOutputConfig, DemexDmxOutputConfigData, debug::DebugOutputVerbosity};
 use demex_headless::id::DemexProtoDeviceId;
-use gpui::{
-    AppContext, Context, Entity, ParentElement, Render, Styled, Window, WindowBounds, div, size,
+use gpui_kit::{
+    component::{
+        button::{Button, ButtonVariants},
+        form::{field, v_form},
+        select::{Select, SelectEvent, SelectItem, SelectState},
+    },
+    *,
 };
-use gpui_component::{
-    button::{Button, ButtonVariants},
-    form::{field, v_form},
-    select::{Select, SelectEvent, SelectItem, SelectState},
-};
+
 use itertools::Itertools;
 use strum::IntoEnumIterator;
 
@@ -17,7 +18,7 @@ use crate::{
     ui2::wm::edit_window::EditWindowDelegate,
 };
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 struct UiDebugOutputVerbosity(pub DebugOutputVerbosity);
 impl From<DebugOutputVerbosity> for UiDebugOutputVerbosity {
     fn from(value: DebugOutputVerbosity) -> Self {
@@ -28,7 +29,7 @@ impl From<DebugOutputVerbosity> for UiDebugOutputVerbosity {
 impl SelectItem for UiDebugOutputVerbosity {
     type Value = Self;
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         format!("{:?}", self.0).into()
     }
 
@@ -40,11 +41,11 @@ impl SelectItem for UiDebugOutputVerbosity {
 pub struct AddDebugOutputWindow {
     selected_verbosity: Entity<SelectState<Vec<UiDebugOutputVerbosity>>>,
 
-    _subscriptions: Vec<gpui::Subscription>,
+    _subscriptions: Vec<gpui_kit::Subscription>,
 }
 
 impl AddDebugOutputWindow {
-    pub fn new(window: &mut Window, cx: &mut gpui::Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut gpui_kit::Context<Self>) -> Self {
         let selected_verbosity = cx.new(|cx| {
             SelectState::new(
                 DebugOutputVerbosity::iter().map_into().collect(),
@@ -87,9 +88,9 @@ impl AddDebugOutputWindow {
 impl Render for AddDebugOutputWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         div().size_full().p_4().child(
             v_form()
                 .child(
@@ -113,24 +114,28 @@ impl Render for AddDebugOutputWindow {
 impl EditWindowDelegate for AddDebugOutputWindow {
     fn window_title(
         &self,
-        _window: &mut gpui::Window,
-        _cx: &gpui::App,
-    ) -> impl Into<gpui::SharedString> {
+        _window: &mut gpui_kit::Window,
+        _cx: &gpui_kit::App,
+    ) -> impl Into<gpui_kit::SharedString> {
         "Add Debug Output"
     }
 
-    fn should_have_save_button(_cx: &gpui::App) -> bool
+    fn should_have_save_button(_cx: &gpui_kit::App) -> bool
     where
         Self: Sized,
     {
         false
     }
 
-    fn window_bounds(cx: &mut gpui::App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(500.0.into(), 300.0.into()), cx))
+    fn window_bounds(cx: &mut gpui_kit::App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(500.0.into(), 300.0.into()),
+            cx,
+        ))
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 }

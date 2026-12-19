@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize, Copy, Clone, strum::EnumIter)]
+#[derive(Debug, Serialize, Deserialize, Copy, Clone, PartialEq, strum::EnumIter)]
 pub enum Phase {
     // Phase in degrees
     Single(f32),

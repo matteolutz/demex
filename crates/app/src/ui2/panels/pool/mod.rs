@@ -56,7 +56,7 @@ impl Panel for PoolPanel {
         POOL_PANEL_NAME
     }
 
-    fn title(&mut self, _window: &mut gpui::Window, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn title(&mut self, _window: &mut gpui_kit::Window, _cx: &mut Context<Self>) -> impl IntoElement {
         format!("{} Pool", self.pool_type.to_string())
     }
 
@@ -68,7 +68,7 @@ impl Panel for PoolPanel {
         Some(toolbar_buttons(self, window, cx))
     }
 
-    fn dump(&self, _cx: &App) -> gpui_component::dock::PanelState {
+    fn dump(&self, _cx: &App) -> gpui_kit::dock::PanelState {
         let mut state = PanelState::new(self);
         state.info = PanelInfo::Panel(
             serde_json::to_value(self.pool_type).unwrap_or(serde_json::Value::Null),
@@ -80,8 +80,8 @@ impl Panel for PoolPanel {
 impl Render for PoolPanel {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        _cx: &mut gpui::Context<Self>,
+        _window: &mut gpui_kit::Window,
+        _cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         div().size_full().child(self.pool.clone())
     }

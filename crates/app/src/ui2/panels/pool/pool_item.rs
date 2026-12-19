@@ -1,5 +1,5 @@
 use demex_core::PoolItemName;
-use gpui::App;
+use gpui_kit::App;
 
 use crate::{
     engine::state::DemexUiState, ui2::panels::pool::pool_button::PoolItemButtonIndicatorColor,

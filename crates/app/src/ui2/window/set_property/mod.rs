@@ -1,16 +1,17 @@
 use demex_core::{
     Action, Object, ObjectPropertyQuery, functions::set_function::ObjectSetPropertyArgs,
 };
-use gpui::{
-    App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
-    Styled, Subscription, Window, WindowBounds, div, prelude::FluentBuilder, size,
+use gpui_kit::{
+    base::{
+        input::{InputEvent, InputState},
+        v_flex,
+    },
+    component::input::{Input, NumberInput},
+    prelude::FluentBuilder,
+    *,
 };
 
 mod property_type;
-use gpui_component::{
-    input::{Input, InputEvent, InputState, NumberInput},
-    v_flex,
-};
 pub use property_type::*;
 
 mod grid;
@@ -25,11 +26,11 @@ use crate::{
 };
 
 mod actions {
-    use gpui::{App, KeyBinding};
+    use gpui_kit::{App, KeyBinding};
 
     pub const CONTEXT: &str = "demex-set-property-window";
 
-    gpui::actions!([CloseSetProperty]);
+    gpui_kit::actions!([CloseSetProperty]);
 
     pub fn init(cx: &mut App) {
         cx.bind_keys([KeyBinding::new("escape", CloseSetProperty, Some(CONTEXT))]);
@@ -94,7 +95,7 @@ impl SetPropertyWindow {
                     this.input_state.update(cx, |state, cx| {
                         state.set_value(value, window, cx);
                         state.focus(window, cx);
-                        state.select_all_content(cx);
+                        state.select_all(window, cx);
                     });
                 }
                 cx.notify();
@@ -177,7 +178,7 @@ impl SetPropertyWindow {
 
     pub fn render_input(
         &mut self,
-        _window: &mut gpui::Window,
+        _window: &mut gpui_kit::Window,
         _cx: &mut Context<Self>,
     ) -> impl IntoElement {
         match self.property_type {
@@ -212,9 +213,9 @@ impl SetPropertyWindow {
 impl Render for SetPropertyWindow {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
+        window: &mut gpui_kit::Window,
         cx: &mut Context<Self>,
-    ) -> impl gpui::IntoElement {
+    ) -> impl gpui_kit::IntoElement {
         v_flex()
             .key_context(actions::CONTEXT)
             .on_action(cx.listener(|this, _: &actions::CloseSetProperty, _, cx| {
@@ -231,15 +232,23 @@ impl Render for SetPropertyWindow {
 }
 
 impl EditWindowDelegate for SetPropertyWindow {
-    fn window_title(&self, _window: &mut gpui::Window, _cx: &App) -> impl Into<gpui::SharedString> {
+    fn window_title(
+        &self,
+        _window: &mut gpui_kit::Window,
+        _cx: &App,
+    ) -> impl Into<gpui_kit::SharedString> {
         format!("Set {:?} for {}", self.property, self.object)
     }
 
-    fn window_bounds(cx: &mut gpui::App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(500.0.into(), 100.0.into()), cx))
+    fn window_bounds(cx: &mut gpui_kit::App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(500.0.into(), 100.0.into()),
+            cx,
+        ))
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut App) {}
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut App) {}
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut App) {}
 }

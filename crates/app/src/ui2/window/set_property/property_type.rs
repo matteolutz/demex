@@ -1,8 +1,5 @@
 use std::ops::RangeInclusive;
 
-use gpui::Context;
-use gpui_component::input::InputState;
-
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TimeUnit {
     Seconds,
@@ -114,7 +111,7 @@ impl SetPropertyWindowPropertyType {
         }
     }
 
-    pub fn get_validator(self) -> Box<dyn Fn(&str, &mut Context<InputState>) -> bool + 'static> {
+    pub fn get_validator(self) -> Box<dyn Fn(&str, &mut gpui_kit::App) -> bool + 'static> {
         match self {
             Self::String => Box::new(|_, _| true),
             Self::Float { range } => Box::new(move |value, _| {

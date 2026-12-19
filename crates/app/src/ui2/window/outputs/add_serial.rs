@@ -4,19 +4,21 @@ use demex_dmx::{
     serial::{UsbPortInfo, UsbSerialOutputConfig, available_usb_ports, find_usb_port_by_id},
 };
 use demex_headless::id::DemexProtoDeviceId;
-use gpui::{
-    AppContext, ClickEvent, Context, Entity, ParentElement, Render, Styled, Window, WindowBounds,
-    div, size,
-};
-use gpui_component::{
-    IconName,
-    button::{Button, ButtonVariants},
-    form::{field, v_form},
-    h_flex,
-    input::{InputEvent, InputState, NumberInput},
-    notification::Notification,
-    select::{Select, SelectEvent, SelectItem, SelectState},
-    switch::Switch,
+use gpui_kit::{
+    assets::IconName,
+    base::{
+        h_flex,
+        input::{InputEvent, InputState},
+    },
+    component::{
+        button::{Button, ButtonVariants},
+        form::{field, v_form},
+        input::NumberInput,
+        notification::Notification,
+        select::{Select, SelectEvent, SelectItem, SelectState},
+        switch::Switch,
+    },
+    *,
 };
 use itertools::Itertools;
 
@@ -31,7 +33,7 @@ use crate::{
 impl SelectItem for WithId<UsbPortInfo, (u16, u16)> {
     type Value = (u16, u16);
 
-    fn title(&self) -> gpui::SharedString {
+    fn title(&self) -> gpui_kit::SharedString {
         self.inner().to_string().into()
     }
 
@@ -45,11 +47,11 @@ pub struct AddSerialOutputWindow {
     universe_input_state: Entity<InputState>,
     enable_rts: bool,
 
-    _subscriptions: Vec<gpui::Subscription>,
+    _subscriptions: Vec<gpui_kit::Subscription>,
 }
 
 impl AddSerialOutputWindow {
-    pub fn new(window: &mut Window, cx: &mut gpui::Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut gpui_kit::Context<Self>) -> Self {
         let selected_output_device = cx.new(|cx| {
             SelectState::new(
                 available_usb_ports()
@@ -149,9 +151,9 @@ impl AddSerialOutputWindow {
 impl Render for AddSerialOutputWindow {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         div().size_full().p_4().child(
             v_form()
                 .child(
@@ -200,24 +202,28 @@ impl Render for AddSerialOutputWindow {
 impl EditWindowDelegate for AddSerialOutputWindow {
     fn window_title(
         &self,
-        _window: &mut gpui::Window,
-        _cx: &gpui::App,
-    ) -> impl Into<gpui::SharedString> {
+        _window: &mut gpui_kit::Window,
+        _cx: &gpui_kit::App,
+    ) -> impl Into<gpui_kit::SharedString> {
         "Add USB Serial Output"
     }
 
-    fn should_have_save_button(_cx: &gpui::App) -> bool
+    fn should_have_save_button(_cx: &gpui_kit::App) -> bool
     where
         Self: Sized,
     {
         false
     }
 
-    fn window_bounds(cx: &mut gpui::App) -> Option<gpui::WindowBounds> {
-        Some(WindowBounds::centered(size(500.0.into(), 300.0.into()), cx))
+    fn window_bounds(cx: &mut gpui_kit::App) -> Option<gpui_kit::WindowBounds> {
+        Some(WindowBounds::centered(
+            None,
+            size(500.0.into(), 300.0.into()),
+            cx,
+        ))
     }
 
-    fn handle_save(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_save(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 
-    fn handle_discard(&self, _window: &mut gpui::Window, _cx: &mut gpui::App) {}
+    fn handle_discard(&self, _window: &mut gpui_kit::Window, _cx: &mut gpui_kit::App) {}
 }

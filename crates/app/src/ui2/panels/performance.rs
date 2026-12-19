@@ -1,9 +1,8 @@
-use gpui::{
-    App, Context, EventEmitter, FocusHandle, Focusable, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window, div, prelude::FluentBuilder,
-};
-use gpui_component::{
-    ActiveTheme, StyledExt, chart::AreaChart, dock::PanelEvent, scroll::ScrollableElement, v_flex,
+use gpui_kit::{
+    base::{StyledExt, dock::PanelEvent, v_flex},
+    component::{ActiveTheme, chart::AreaChart, scroll::ScrollableElement},
+    prelude::FluentBuilder,
+    *,
 };
 
 use crate::{
@@ -32,9 +31,9 @@ impl DemexPanel for PerformancePanel {
     }
 
     fn deserialize(
-        _dock_area: gpui::WeakEntity<gpui_component::dock::DockArea>,
-        _panel_state: &gpui_component::dock::PanelState,
-        _panel_info: &gpui_component::dock::PanelInfo,
+        _dock_area: gpui_kit::WeakEntity<gpui_kit::component::dock::DockArea>,
+        _panel_state: &gpui_kit::component::dock::PanelState,
+        _panel_info: &gpui_kit::component::dock::PanelInfo,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -58,8 +57,8 @@ impl PerformancePanel {
 impl Render for PerformancePanel {
     fn render(
         &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
     ) -> impl IntoElement {
         let performance = DemexUiState::performance(cx).read(cx).clone();
 

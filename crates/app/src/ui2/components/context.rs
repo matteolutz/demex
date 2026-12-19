@@ -1,13 +1,12 @@
 use std::rc::Rc;
 
-use gpui::{
-    App, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Point,
-    Render, SharedString, Styled, Window, div, px, size,
-};
-use gpui_component::{
-    ActiveTheme,
-    button::{Button, ButtonVariant, ButtonVariants},
-    v_flex,
+use gpui_kit::{
+    base::v_flex,
+    component::{
+        ActiveTheme,
+        button::{Button, ButtonVariant, ButtonVariants},
+    },
+    *,
 };
 use itertools::Itertools;
 
@@ -85,7 +84,9 @@ impl DemexContextLayerContent {
 
                 v_flex()
                     .absolute()
-                    .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                        cx.stop_propagation()
+                    })
                     .left(x)
                     .top(y)
                     .w(width)
@@ -179,9 +180,9 @@ impl DemexContextLayer {
 impl Render for DemexContextLayer {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         let Some(content) = self.content.as_ref() else {
             return div();
         };

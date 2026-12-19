@@ -1,4 +1,4 @@
-use gpui::{Bounds, Canvas, Entity, Pixels, canvas};
+use gpui_kit::{Bounds, Canvas, Entity, Pixels, canvas};
 
 /// Convenience method for creating a canvas that writes its bounds to the given entity
 /// and notifies it.

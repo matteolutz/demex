@@ -1,12 +1,12 @@
-use gpui::{
-    AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
-    Styled, Subscription, TitlebarOptions, Window, div, prelude::FluentBuilder,
-};
-use gpui_component::{
-    Sizable, StyledExt, TitleBar,
-    button::{Button, ButtonVariants},
-    h_flex,
-    menu::DropdownMenu,
+use gpui_kit::{
+    base::{StyledExt, h_flex},
+    component::{
+        Sizable, TitleBar,
+        button::{Button, ButtonVariants},
+        menu::DropdownMenu,
+    },
+    prelude::FluentBuilder,
+    *,
 };
 
 use crate::{
@@ -20,7 +20,7 @@ use crate::{
 };
 
 mod actions {
-    gpui::actions!(titlebar, [NewFile, ResetView]);
+    gpui_kit::actions!(titlebar, [NewFile, ResetView]);
 }
 
 pub fn titlebar_options() -> TitlebarOptions {
@@ -208,9 +208,9 @@ impl DemexTitleBar {
 impl Render for DemexTitleBar {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
-        cx: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
+        window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         TitleBar::new().child(
             div()
                 .w_full()
