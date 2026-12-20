@@ -6,10 +6,9 @@ use demex_core::{
 use gpui_kit::{
     base::{StyledExt, dock::PanelEvent, h_flex, v_flex},
     component::{
-        ActiveTheme, Sizable,
+        ActiveTheme,
         button::{Button, ButtonVariants},
         scroll::ScrollableElement,
-        table::{DataTable, TableState},
     },
     *,
 };
@@ -17,7 +16,7 @@ use gpui_kit::{
 use crate::{
     engine::{DemexEngineHandler, state::DemexUiState},
     ui2::{
-        config::AppConfigExt,
+        components::table::{Table, TableState},
         panels::{
             DemexPanel,
             sequence_editor::table::{SequenceEditorTable, SequenceEditorTableData},
@@ -40,9 +39,7 @@ pub struct SequenceEditorPanel {
 
 impl SequenceEditorPanel {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let table_state = cx.new(|cx| {
-            TableState::new(SequenceEditorTable::new(None), window, cx).col_movable(false)
-        });
+        let table_state = cx.new(|cx| TableState::new(SequenceEditorTable::new(None), window, cx));
 
         let sequence: Entity<Option<SequenceQueryResponse>> = cx.new(|_| None);
 
@@ -70,6 +67,7 @@ impl SequenceEditorPanel {
                 this.table_state.update(cx, |table, cx| {
                     table.delegate_mut().update_data(data);
                     table.delegate_mut().update_active_cues(active_cues);
+                    table.refresh_rows(cx);
                     cx.notify();
                 });
                 cx.notify();
@@ -252,11 +250,7 @@ impl Render for SequenceEditorPanel {
                         .label(sequence.sequence.name.clone()),
                 ),
             )
-            .child(
-                DataTable::new(&self.table_state)
-                    .bordered(false)
-                    .with_size(cx.ui_config().ui_size()),
-            )
+            .child(Table::new(&self.table_state))
             .into_any_element()
     }
 }
