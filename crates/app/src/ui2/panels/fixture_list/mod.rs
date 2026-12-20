@@ -21,11 +21,13 @@ pub struct FixtureListPanel {
 
 impl FixtureListPanel {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let table_state = cx.new(|cx| TableState::new(FixtureListTable::default(), window, cx));
+        let table_state = cx.new(|cx| TableState::new(FixtureListTable::new(cx), window, cx));
 
         let refresh_table = |this: &mut FixtureListPanel, cx: &mut Context<Self>| {
-            this.table_state
-                .update(cx, |table, cx| table.refresh_rows(cx));
+            this.table_state.update(cx, |table, cx| {
+                table.delegate_mut().rebuild_columns(cx);
+                table.refresh_rows(cx)
+            });
             cx.notify();
         };
 

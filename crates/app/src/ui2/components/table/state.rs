@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 use gpui_kit::{
-    App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, Point,
+    App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, Point, ScrollHandle,
     UniformListScrollHandle, Window, point,
 };
 
@@ -52,7 +52,9 @@ pub struct TableState<D: TableDelegate> {
     pub(crate) range_selection_head: Option<D::RowId>,
 
     pub(crate) focus_handle: FocusHandle,
+
     pub(crate) vertical_scroll_handle: UniformListScrollHandle,
+
     pub(crate) bounds: Bounds<Pixels>,
     pub(crate) column_widths: Vec<Pixels>,
 }
@@ -109,6 +111,10 @@ impl<D: TableDelegate + 'static> TableState<D> {
         &self.delegate
     }
 
+    pub fn delegate_mut(&mut self) -> &mut D {
+        &mut self.delegate
+    }
+
     pub fn is_tree(&self) -> bool {
         self.rows.is_tree()
     }
@@ -134,6 +140,18 @@ impl<D: TableDelegate + 'static> TableState<D> {
         self.selection.read(cx).contains(row_id)
     }
 
+    pub fn is_cell_above_selected(&self, row_id: &D::RowId, col_ix: usize, cx: &App) -> bool {
+        // get row id of the row above for the given row_id
+        let above_row_id = self.rows.relative_visible_row(row_id, -1);
+        above_row_id.is_some_and(|id| self.is_cell_selected(id, col_ix, cx))
+    }
+
+    pub fn is_cell_below_selected(&self, row_id: &D::RowId, col_ix: usize, cx: &App) -> bool {
+        // get row id of the row below for the given row_id
+        let above_row_id = self.rows.relative_visible_row(row_id, 1);
+        above_row_id.is_some_and(|id| self.is_cell_selected(id, col_ix, cx))
+    }
+
     pub fn is_cell_selected(&self, row_id: &D::RowId, col_ix: usize, cx: &App) -> bool {
         self.selection.read(cx).is_cell_selected(row_id, col_ix)
     }
@@ -145,6 +163,18 @@ impl<D: TableDelegate + 'static> TableState<D> {
     ) {
         self.selection.update(cx, move |selection, cx| {
             *selection = new_selection.into();
+            cx.notify();
+        });
+        cx.notify();
+    }
+
+    pub fn set_selected_rows(
+        &mut self,
+        new_rows: impl IntoIterator<Item = D::RowId>,
+        cx: &mut Context<Self>,
+    ) {
+        self.selection.update(cx, move |selection, cx| {
+            selection.set_selected_rows(new_rows);
             cx.notify();
         });
         cx.notify();
@@ -401,7 +431,7 @@ impl<D: TableDelegate + 'static> TableState<D> {
         let new_range = self.range_selection();
 
         if !expand_selection {
-            self.set_selection(new_range, cx);
+            self.set_selected_rows(new_range, cx);
             return;
         }
 
@@ -604,6 +634,15 @@ impl<D: TableDelegate> RowRegistry<D> {
 
     pub fn visible_rows(&self) -> &[(D::RowId, usize)] {
         &self.visible_depths_cache
+    }
+
+    pub fn relative_visible_row(&self, row_id: &D::RowId, offset: isize) -> Option<&D::RowId> {
+        let Some(ix) = self.visible_ix_from_id(row_id) else {
+            return None;
+        };
+
+        let target_ix = ix.checked_add_signed(offset)?;
+        self.visible_depths_cache.get(target_ix).map(|(id, _)| id)
     }
 
     pub fn expand_path_to(&mut self, row_id: &D::RowId) {

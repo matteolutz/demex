@@ -9,6 +9,33 @@ pub enum TableSelection<D: TableDelegate> {
     },
 }
 
+impl<D: TableDelegate> std::fmt::Debug for TableSelection<D> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Rows(rows) => f
+                .debug_tuple("Rows")
+                .field(
+                    &rows
+                        .iter()
+                        .map(|id| format!("{:?}", id))
+                        .collect::<Vec<_>>(),
+                )
+                .finish(),
+            Self::Columns { column_ix, rows } => f
+                .debug_struct("Columns")
+                .field("column_ix", column_ix)
+                .field(
+                    "rows",
+                    &rows
+                        .iter()
+                        .map(|id| format!("{:?}", id))
+                        .collect::<Vec<_>>(),
+                )
+                .finish(),
+        }
+    }
+}
+
 impl<D: TableDelegate> Clone for TableSelection<D> {
     fn clone(&self) -> Self {
         match self {

@@ -102,6 +102,11 @@ impl Fixture {
         self.channel_functions.iter()
     }
 
+    /// Get all attributes for this fixture.
+    pub fn attributes(&self) -> impl Iterator<Item = &Attribute> {
+        self.channel_functions.keys()
+    }
+
     pub fn has_attribute(&self, attribute: &Attribute) -> bool {
         self.channel_functions().any(|(attr, _)| attr == attribute)
     }

@@ -2,8 +2,8 @@ use std::ops::Range;
 
 use gpui_kit::{
     assets::IconName,
-    base::{ElementExt, h_flex},
-    component::{ActiveTheme, Icon, Sizable, Size},
+    base::{ElementExt, StyledExt, h_flex},
+    component::{ActiveTheme, Colorize, Icon, Sizable, Size, scroll::ScrollableElement},
     prelude::FluentBuilder,
     *,
 };
@@ -93,6 +93,7 @@ impl<D: TableDelegate + 'static> RenderOnce for Table<D> {
             .id("table")
             .track_focus(focus_handle)
             .key_context(action::KEY_CONTEXT)
+            .overflow_x_scrollbar()
             .relative()
             .flex()
             .flex_col()
@@ -211,7 +212,8 @@ impl<D: TableDelegate + 'static> TableState<D> {
 
         h_flex()
             .id("table-head")
-            .w_full()
+            // .w_full()
+            .min_w_full() // NOTE: x-scroll
             .min_h(height)
             .max_h(height)
             .bg(cx.theme().table_head)
@@ -241,6 +243,8 @@ impl<D: TableDelegate + 'static> TableState<D> {
                     this.select_all(Some(col_ix), cx);
                 }),
             )
+            .font_semibold()
+            .text_sm()
             .child(label)
     }
 
@@ -263,7 +267,9 @@ impl<D: TableDelegate + 'static> TableState<D> {
         )
         .flex()
         .flex_col()
-        .size_full()
+        // .size_full()
+        .h_full()
+        .min_w_full() // NOTE: x-scroll
         .with_sizing_behavior(ListSizingBehavior::Infer)
         .track_scroll(&self.vertical_scroll_handle)
     }
@@ -282,7 +288,7 @@ impl<D: TableDelegate + 'static> TableState<D> {
 
         let is_row_selected = self.selection_contains(row_id, cx);
         let bg = if is_row_selected {
-            cx.theme().table_active
+            cx.theme().table_active.darken(0.5)
         } else if row_ix % 2 == 0 {
             cx.theme().table
         } else {
@@ -303,7 +309,7 @@ impl<D: TableDelegate + 'static> TableState<D> {
                 e.border_b_1().border_color(cx.theme().table_row_border)
             })
             .when(is_row_selected, |e| {
-                e.border_color(cx.theme().table_active_border)
+                e.border_color(cx.theme().table_active_border.darken(0.5))
             })
             /* .hover(|e| e.bg(bg.hover()))
             .active(|e| e.bg(bg.active()))*/
@@ -319,6 +325,8 @@ impl<D: TableDelegate + 'static> TableState<D> {
         cx: &mut Context<Self>,
     ) -> Div {
         let is_selected_cell = self.is_cell_selected(row_id, col_ix, cx);
+        // let is_above_selected = self.is_cell_above_selected(row_id, col_ix, cx);
+        // let is_below_selected = self.is_cell_below_selected(row_id, col_ix, cx);
 
         let base = div()
             .relative()
@@ -331,15 +339,6 @@ impl<D: TableDelegate + 'static> TableState<D> {
             .items_center()
             .when(!self.is_last_column(col_ix, cx), |e| {
                 e.border_r_1().border_color(cx.theme().table_row_border)
-            })
-            .when(is_selected_cell, |e| {
-                e.bg(cx.theme().table_active).child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .border_1()
-                        .border_color(cx.theme().table_active_border),
-                )
             })
             .on_mouse_down(
                 MouseButton::Left,
@@ -378,6 +377,24 @@ impl<D: TableDelegate + 'static> TableState<D> {
         let content = self.render_cell_content(row_id, col_ix, depth, window, cx);
 
         base.child(content)
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full()
+                    .when(is_selected_cell, |e| {
+                        e.bg(cx.theme().table_active).child(
+                            div()
+                                .absolute()
+                                .inset_0()
+                                .border_1()
+                                // .when(is_above_selected, |e| e.border_t_0())
+                                // .when(is_below_selected, |e| e.border_b_0())
+                                .border_color(cx.theme().table_active_border),
+                        )
+                    }),
+            )
     }
 
     fn render_cell_content(

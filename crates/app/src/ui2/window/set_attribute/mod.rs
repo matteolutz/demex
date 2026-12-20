@@ -60,11 +60,16 @@ enum SetAttributeInputValue {
     Decimal(f32),
     Percent(f32),
     Byte(u8),
+    Home,
 }
 
 impl SetAttributeInputValue {
     pub fn parse(input_state: &Entity<InputState>, cx: &App) -> Option<Self> {
         let value = input_state.read(cx).value();
+
+        if value.eq_ignore_ascii_case("h") || value.eq_ignore_ascii_case("home") {
+            return Some(Self::Home);
+        }
 
         // this means we have a byte value
         if let Some(byte_value_str) = value.strip_suffix("b") {
@@ -80,11 +85,13 @@ impl SetAttributeInputValue {
         }
     }
 
-    pub fn to_clamped(self) -> ClampedValue {
+    /// Returns the value as a clamped value between 0.0 and 1.0, or None if the value is Home
+    pub fn to_clamped(self) -> Option<ClampedValue> {
         match self {
-            Self::Decimal(val) => val.try_into().unwrap(),
-            Self::Percent(val) => (val / 100.0).try_into().unwrap(),
-            Self::Byte(val) => (val as f32 / 255.0).try_into().unwrap(),
+            Self::Decimal(val) => val.try_into().ok(),
+            Self::Percent(val) => (val / 100.0).try_into().ok(),
+            Self::Byte(val) => (val as f32 / 255.0).try_into().ok(),
+            Self::Home => None,
         }
     }
 }
@@ -137,7 +144,7 @@ impl SetAttributeWindow {
                 SetAttributeValueArgs {
                     fixture_selector: FixtureSelector::current_fixtures_selected(),
                     attribute: self.attribute,
-                    attribute_value: Some(clamped_value.as_f32().into()),
+                    attribute_value: clamped_value.map(|cv| cv.as_f32().into()),
                 },
             ));
             self.close(cx);
@@ -220,6 +227,7 @@ impl Render for SetAttributeWindow {
         cx: &mut gpui_kit::Context<Self>,
     ) -> impl gpui_kit::IntoElement {
         h_flex()
+            .id("set-attribute-window")
             .key_context(actions::CONTEXT)
             .on_action(cx.listener(|this, _: &actions::QuitSetAttribute, _, cx| {
                 this.close(cx);
@@ -243,6 +251,7 @@ impl Render for SetAttributeWindow {
                                         SetAttributeInputValue::Byte(_) => div().child("8b"),
                                         SetAttributeInputValue::Decimal(_) => div().child(".2"),
                                         SetAttributeInputValue::Percent(_) => div().child("%"),
+                                        SetAttributeInputValue::Home => div().child("H"),
                                     },
                                     None => div().child("?").text_color(cx.theme().red),
                                 },

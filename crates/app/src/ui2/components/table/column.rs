@@ -1,14 +1,14 @@
 use gpui_kit::{Pixels, SharedString, px};
 
 #[derive(Clone)]
-pub struct Column {
-    id: SharedString,
+pub struct Column<I> {
+    id: I,
     label: SharedString,
     min_width: Pixels,
 }
 
-impl Column {
-    pub fn new(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+impl<I> Column<I> {
+    pub fn new(id: impl Into<I>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
             label: label.into(),
@@ -16,7 +16,7 @@ impl Column {
         }
     }
 
-    pub fn id(&self) -> &SharedString {
+    pub fn id(&self) -> &I {
         &self.id
     }
 

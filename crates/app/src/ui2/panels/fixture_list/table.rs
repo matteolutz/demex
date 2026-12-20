@@ -1,35 +1,69 @@
+use std::collections::BTreeSet;
+
 use demex_core::{
     fixture::{FixturePath, FixturePathMatchLevel},
     gdtf::Attribute,
 };
-use gpui_kit::{component::ActiveTheme, prelude::FluentBuilder, *};
+use gpui_kit::{base::StyledExt, component::ActiveTheme, prelude::FluentBuilder, *};
 use itertools::Itertools;
 
 use crate::{
     engine::state::DemexUiState,
-    ui2::components::table::{Column, TableDelegate},
+    ui2::{
+        components::table::{Column, TableDelegate},
+        window::set_attribute::SetAttributeWindow,
+        wm::{WindowManager, edit_window::WindowManagerExtension},
+    },
 };
 
-pub struct FixtureListTable {
-    columns: Vec<Column>,
+#[derive(Copy, Clone)]
+pub enum FixtureListColumn {
+    Id,
+    Patch,
+    Name,
+    FixtureType,
+    Attribute(Attribute),
 }
 
-impl Default for FixtureListTable {
-    fn default() -> Self {
-        Self {
-            columns: vec![
-                Column::new("id", "Id").with_min_width(100.0),
-                Column::new("patch", "Patch").with_min_width(60.0),
-                Column::new("name", "Name").with_min_width(150.0),
-                Column::new("fixture_type", "Fixture Type").with_min_width(150.0),
-                Column::new("dimmer", "Dimmer").with_min_width(100.0),
-            ],
-        }
+pub struct FixtureListTable {
+    columns: Vec<Column<FixtureListColumn>>,
+}
+
+impl FixtureListTable {
+    pub fn new(cx: &App) -> Self {
+        let columns = Self::build_columns(cx);
+        Self { columns }
+    }
+
+    pub fn rebuild_columns(&mut self, cx: &App) {
+        self.columns = Self::build_columns(cx);
+    }
+
+    fn build_columns(cx: &App) -> Vec<Column<FixtureListColumn>> {
+        let mut base_columns = vec![
+            Column::new(FixtureListColumn::Id, "Id").with_min_width(100.0),
+            Column::new(FixtureListColumn::Patch, "Patch").with_min_width(60.0),
+            Column::new(FixtureListColumn::Name, "Name").with_min_width(150.0),
+            Column::new(FixtureListColumn::FixtureType, "Fixture Type").with_min_width(150.0),
+        ];
+
+        let all_attributes = DemexUiState::patch(cx)
+            .read(cx)
+            .fixtures()
+            .flat_map(|f| f.attributes())
+            .collect::<BTreeSet<_>>();
+
+        base_columns.extend(all_attributes.into_iter().map(|&attr| {
+            Column::new(FixtureListColumn::Attribute(attr), attr.to_string()).with_min_width(100.0)
+        }));
+
+        base_columns
     }
 }
 
 impl TableDelegate for FixtureListTable {
     type RowId = FixturePath;
+    type ColId = FixtureListColumn;
 
     fn row_height(&self, _window: &Window) -> Pixels {
         px(30.0)
@@ -39,7 +73,7 @@ impl TableDelegate for FixtureListTable {
         self.columns.len()
     }
 
-    fn column(&self, col_ix: usize, _cx: &gpui_kit::App) -> &Column {
+    fn column(&self, col_ix: usize, _cx: &gpui_kit::App) -> &Column<Self::ColId> {
         &self.columns[col_ix]
     }
 
@@ -60,15 +94,29 @@ impl TableDelegate for FixtureListTable {
             .sorted()
     }
 
-    // fn perform_sort(
-    //     &mut self,
-    //     col_ix: usize,
-    //     sort: gpui_kit::component::table::ColumnSort,
-    //     _window: &mut gpui_kit::Window,
-    //     _cx: &mut gpui_kit::Context<gpui_kit::component::table::TableState<Self>>,
-    // ) {
-    //     self._perform_sort(col_ix, sort);
-    // }
+    fn edit_selection(
+        &mut self,
+        selection: &crate::ui2::components::table::TableSelection<Self>,
+        cx: &mut App,
+    ) where
+        Self: Sized,
+    {
+        let Some(selected_col) = selection
+            .selected_column_ix()
+            .and_then(|col_ix| self.columns.get(col_ix))
+        else {
+            return;
+        };
+
+        match selected_col.id() {
+            &FixtureListColumn::Attribute(attribute) => {
+                WindowManager::open_edit_window::<SetAttributeWindow>(cx, move |window, cx| {
+                    SetAttributeWindow::new(attribute, window, cx)
+                });
+            }
+            _ => {}
+        }
+    }
 
     fn render_cell(
         &self,
@@ -78,7 +126,6 @@ impl TableDelegate for FixtureListTable {
         cx: &App,
     ) -> impl gpui_kit::IntoElement {
         let column = &self.columns[col_ix];
-        // let entry = &self.data[row_ix];
 
         let patch = DemexUiState::patch(cx).read(cx);
         let fixture = patch.fixture(row_ix).unwrap();
@@ -95,21 +142,21 @@ impl TableDelegate for FixtureListTable {
             .get(&fixture.path())
             .unwrap();
 
-        match column.id().as_ref() {
-            "id" => div()
+        match column.id() {
+            FixtureListColumn::Id => div()
                 .text_sm()
                 .child(fixture.path().to_string())
                 .into_any_element(),
-            "patch" => div()
+            FixtureListColumn::Patch => div()
                 .text_sm()
                 .child(fixture.base_address().to_string())
                 .into_any_element(),
-            "name" => div()
+            FixtureListColumn::Name => div()
                 .text_sm()
                 .when(is_highlighted, |div| div.text_color(cx.theme().red))
                 .child(fixture.name().to_string())
                 .into_any_element(),
-            "fixture_type" => div()
+            FixtureListColumn::FixtureType => div()
                 .text_sm()
                 .child(
                     fixture
@@ -118,21 +165,33 @@ impl TableDelegate for FixtureListTable {
                         .clone(),
                 )
                 .into_any_element(),
-            "dimmer" => {
-                let dimmer_value = fixture_values.get(&Attribute::Dimmer);
-                let is_home = dimmer_value.as_ref().is_some_and(|val| val.is_home());
+            FixtureListColumn::Attribute(attribute) => {
+                let attribute_value = fixture_values.get(&attribute);
 
-                div()
-                    .text_sm()
-                    .when(!is_home, |div| div.text_color(cx.theme().yellow))
-                    .child(
-                        dimmer_value
-                            .map(|val| val.to_opaque_string())
-                            .unwrap_or_else(|| "-".to_string()),
-                    )
-                    .into_any_element()
+                if let Some(attribute_value) = attribute_value {
+                    let is_active = !attribute_value.is_home();
+                    let is_tagged = is_active; // NOTE: for now
+
+                    div()
+                        .size_full()
+                        .bg(cx.theme().secondary)
+                        .when(is_tagged, |div| div.bg(cx.theme().danger))
+                        .when(is_active, |div| {
+                            div.text_color(cx.theme().warning).font_bold()
+                        })
+                        .text_sm()
+                        .child(attribute_value.to_opaque_string())
+                        .into_any_element()
+                } else {
+                    div()
+                        .size_full()
+                        // setting the bg with a color with alpha=1.0 will
+                        // also make sure, to not show the selection background color
+                        // on this cell, when the row is selected
+                        .bg(cx.theme().background)
+                        .into_any_element()
+                }
             }
-            _ => unreachable!(),
         }
     }
 }
