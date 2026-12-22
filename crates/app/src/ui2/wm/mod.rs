@@ -54,42 +54,49 @@ pub struct WindowManager {
 impl WindowManager {
     pub fn new(cx: &mut App) -> Self {
         cx.on_window_closed(|cx, _| {
-            let dock_window_closed = cx.update_wm(|wm, cx| {
-                wm.dock_windows
-                    .iter()
-                    // why ever this thing needs &mut App??
-                    .any(|h| h.is_active(cx))
-            });
+            let all_dock_windows_closed =
+                cx.update_wm(|wm, cx| !wm.dock_windows.iter().any(|h| h.is_open(cx)));
 
-            // check if singleton windows are open
-            // on_window_should_close is not being called on X11
-            cx.update_wm(|wm, cx| {
-                wm.singleton_windows.retain(|_, w| w.handle.is_active(cx));
-            });
-
-            if dock_window_closed && cx.wm().auto_quit {
-                cx.update_wm(|wm, cx| {
-                    for (idx, window) in wm
-                        .dock_windows
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, h)| h.is_active(cx))
-                        .collect::<Vec<_>>()
-                    {
-                        let _ = window.update(cx, |_, window, cx| {
-                            cx.update_global(|settings: &mut DemexSettings, cx| {
-                                settings.update_window_bounds(idx, window.window_bounds());
-
-                                if let Some(display_id) = window.display(cx).map(|d| d.id()) {
-                                    settings.update_window_display_id(idx, display_id);
-                                }
-                            });
-                        });
-                    }
-                });
-
-                cx.quit();
+            if !all_dock_windows_closed || !cx.wm().auto_quit {
+                return;
             }
+
+            // close al singleton windows
+            cx.update_wm(|wm, cx| {
+                for window in wm.singleton_windows.values() {
+                    let _ = window
+                        .handle
+                        .update(cx, |_, window, _| window.remove_window());
+                }
+            });
+
+            // // check if singleton windows are open
+            // // on_window_should_close is not being called on X11
+            // cx.update_wm(|wm, cx| {
+            //     wm.singleton_windows.retain(|_, w| w.handle.is_active(cx));
+            // });
+
+            //             cx.update_wm(|wm, cx| {
+            //                 for (idx, window) in wm
+            //                     .dock_windows
+            //                     .iter()
+            //                     .enumerate()
+            //                     .filter(|(_, h)| h.is_active(cx))
+            //                     .collect::<Vec<_>>()
+            //                 {
+            //                     let _ = window.update(cx, |_, window, cx| {
+            //                         cx.update_global(|settings: &mut DemexSettings, cx| {
+            //                             settings.update_window_bounds(idx, window.window_bounds());
+            //
+            //                             if let Some(display_id) = window.display(cx).map(|d| d.id()) {
+            //                                 settings.update_window_display_id(idx, display_id);
+            //                             }
+            //                         });
+            //                     });
+            //                 }
+            //             });
+
+            cx.quit();
         })
         .detach();
 
@@ -111,6 +118,8 @@ impl WindowManager {
         let type_id = TypeId::of::<D>();
 
         if let Some(window) = cx.wm().singleton_windows.get(&type_id) {
+            log::debug!("type name: {:?}", window.handle.root_entity_type_name());
+
             let window_delegate = window
                 .handle
                 .read(cx, |view: Entity<WindowWrapper<D>>, _| view)
@@ -131,7 +140,7 @@ impl WindowManager {
             // window does not match data, we need to close it
             // and reopen it
 
-            cx.update_wm(|wm, cx| wm.request_close_singleton_window::<D>(cx, false, false));
+            cx.update_wm(|wm, cx| wm.request_close_singleton_window::<D>(cx, false));
 
             // the removal of the window handle from the singleton_windows map
             // is being deferred to avoid double writes. This means we also need to
@@ -145,19 +154,19 @@ impl WindowManager {
 
         let window_task = WindowWrapper::open(cx, |window, cx| {
             window.on_window_should_close(cx, move |_, cx| {
-                cx.update_wm(|wm, cx| wm.request_close_singleton_window::<D>(cx, false, true))
+                cx.update_wm(|wm, cx| wm.request_close_singleton_window::<D>(cx, false))
             });
 
             D::create(window, cx, data)
         });
 
         cx.spawn(async move |cx| -> gpui_kit::Result<()> {
-            let (window_handle, _) = window_task.await?;
+            let window_handle = window_task.await?;
 
             cx.update(|cx| {
                 cx.update_wm(|wm, _| {
                     wm.singleton_windows
-                        .insert(type_id, SingletonWindow::new(window_handle))
+                        .insert(type_id, SingletonWindow::new(window_handle.into()))
                 });
             });
 
@@ -188,8 +197,8 @@ impl WindowManager {
         &mut self,
         cx: &mut App,
         discard_changes: bool,
-        closes_on_false: bool,
     ) -> bool {
+        log::debug!("handle close was called!!!");
         let type_id = TypeId::of::<D>();
 
         let Some(&singleton_window) = self.singleton_windows.get(&type_id) else {
@@ -199,23 +208,18 @@ impl WindowManager {
 
         let close_window = move |cx: &mut App| {
             cx.defer(move |cx| {
+                cx.update_wm(|wm, _| wm.singleton_windows.remove(&type_id));
                 singleton_window
                     .handle
                     .clone()
                     .update(cx, |_, window, _| window.remove_window())
                     .expect("should update window");
-                cx.update_wm(|wm, _| wm.singleton_windows.remove(&type_id));
             });
         };
 
         if !singleton_window.is_edited || discard_changes {
-            if closes_on_false {
-                self.singleton_windows.remove(&type_id);
-            } else {
-                close_window(cx);
-            }
-
-            return true;
+            close_window(cx);
+            return false;
         }
 
         if singleton_window.is_edited {

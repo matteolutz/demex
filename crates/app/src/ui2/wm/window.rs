@@ -52,9 +52,7 @@ pub trait WindowDelegate: 'static {
     where
         Self: Sized,
     {
-        cx.update_wm(|wm, cx| {
-            wm.request_close_singleton_window::<Self>(cx, discard_changes, false)
-        });
+        cx.update_wm(|wm, cx| wm.request_close_singleton_window::<Self>(cx, discard_changes));
     }
 
     fn window_title(&self, window: &mut Window, cx: &App) -> impl Into<SharedString>
@@ -77,16 +75,15 @@ pub struct WindowWrapper<D: WindowDelegate> {
 }
 
 impl<D: WindowDelegate> WindowWrapper<D> {
-    pub fn open<F>(cx: &mut App, f: F) -> Task<gpui_kit::Result<(AnyWindowHandle, Entity<Self>)>>
+    pub fn open<F>(cx: &mut App, f: F) -> Task<gpui_kit::Result<WindowHandle<WindowWrapper<D>>>>
     where
         F: FnOnce(&mut Window, &mut App) -> D + 'static,
     {
         let window_bounds = D::window_bounds(cx);
         let window_kind = D::window_kind(cx);
 
-        gpui_kit::open_window(
+        cx.open_window(
             singleton_window_options(window_bounds, window_kind),
-            cx,
             |window, cx| {
                 let delegate = f(window, cx);
 

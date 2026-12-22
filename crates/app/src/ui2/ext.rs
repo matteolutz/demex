@@ -176,12 +176,11 @@ impl BoundsExt for Bounds<Pixels> {
 }
 
 pub trait AnyWindowHandleExt {
-    fn is_active(&self, cx: &mut App) -> bool;
+    fn is_open(&self, cx: &mut App) -> bool;
 }
 impl AnyWindowHandleExt for AnyWindowHandle {
-    fn is_active(&self, cx: &mut App) -> bool {
-        self.update(cx, |_, window, _| window.is_window_active())
-            .unwrap_or(false)
+    fn is_open(&self, cx: &mut App) -> bool {
+        self.update(cx, |_, _, _| {}).is_ok()
     }
 }
 

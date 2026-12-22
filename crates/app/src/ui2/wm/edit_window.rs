@@ -36,18 +36,14 @@ pub trait EditWindowDelegate: 'static + Render {
     where
         Self: Sized,
     {
-        cx.update_wm(|wm, cx| {
-            wm.request_close_singleton_window::<EditWindow<Self>>(cx, false, false)
-        });
+        cx.update_wm(|wm, cx| wm.request_close_singleton_window::<EditWindow<Self>>(cx, false));
     }
 
     fn discard_and_close(&self, cx: &mut App)
     where
         Self: Sized,
     {
-        cx.update_wm(|wm, cx| {
-            wm.request_close_singleton_window::<EditWindow<Self>>(cx, true, false)
-        });
+        cx.update_wm(|wm, cx| wm.request_close_singleton_window::<EditWindow<Self>>(cx, true));
     }
 
     /// Whether the window should be reactivated when being reopened.
