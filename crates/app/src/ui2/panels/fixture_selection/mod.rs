@@ -86,7 +86,8 @@ impl FixtureSelectionPanel {
         let set_value = |property_name: String, value: usize, cx: &mut App| {
             DemexEngineHandler::engine(cx).exec_ui(Action::ObjectSetProperty(
                 ObjectSetPropertyArgs {
-                    object: Object::HomeableObject(HomeableObject::CurrentFixtureSelection),
+                    object_range: Object::HomeableObject(HomeableObject::CurrentFixtureSelection)
+                        .into(),
                     key: property_name,
                     value: value.to_string(),
                 },
@@ -135,9 +136,10 @@ impl FixtureSelectionPanel {
                     .on_click(move |checked, _, cx| {
                         DemexEngineHandler::engine(cx).exec_ui(Action::ObjectSetProperty(
                             ObjectSetPropertyArgs {
-                                object: Object::HomeableObject(
+                                object_range: Object::HomeableObject(
                                     HomeableObject::CurrentFixtureSelection,
-                                ),
+                                )
+                                .into(),
                                 key: property.to_string(),
                                 value: checked.to_string(),
                             },

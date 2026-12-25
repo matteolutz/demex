@@ -25,10 +25,7 @@ use crate::{
     ui2::{
         components::table::{Column, TableDelegate},
         config::AppConfigExt,
-        window::{
-            edit_cue_trigger::EditCueTriggerWindow,
-            set_property::{SetPropertyWindow, SetPropertyWindowPropertyType},
-        },
+        window::{edit_cue_trigger::EditCueTriggerWindow, set_property::SetPropertyWindow},
         wm::{WindowManager, edit_window::WindowManagerExtension},
     },
 };
@@ -60,7 +57,24 @@ pub enum SequenceEditorColumn {
     Block,
     MoveInBlack,
     Trigger,
-    Fading,
+    FadingFunction,
+}
+
+impl SequenceEditorColumn {
+    fn property(&self) -> Option<CueProperty> {
+        match self {
+            SequenceEditorColumn::Id => None,
+            SequenceEditorColumn::Name => Some(CueProperty::Name),
+            SequenceEditorColumn::Insert => None,
+            SequenceEditorColumn::InFade => Some(CueProperty::InFade),
+            SequenceEditorColumn::InDelay => Some(CueProperty::InDelay),
+            SequenceEditorColumn::SnapPercent => Some(CueProperty::SnapPercent),
+            SequenceEditorColumn::Block => Some(CueProperty::Block),
+            SequenceEditorColumn::MoveInBlack => Some(CueProperty::MoveInBlack),
+            SequenceEditorColumn::Trigger => Some(CueProperty::Trigger),
+            SequenceEditorColumn::FadingFunction => Some(CueProperty::FadingFunction),
+        }
+    }
 }
 
 pub struct SequenceEditorTable {
@@ -89,7 +103,7 @@ impl SequenceEditorTable {
                 Column::new(SequenceEditorColumn::MoveInBlack, "Move In Black")
                     .with_min_width(60.0),
                 Column::new(SequenceEditorColumn::Trigger, "Trigger").with_min_width(80.0),
-                Column::new(SequenceEditorColumn::Fading, "Fading").with_min_width(80.0),
+                Column::new(SequenceEditorColumn::FadingFunction, "Fading").with_min_width(80.0),
             ],
             next_render: None,
         }
@@ -130,10 +144,11 @@ impl SequenceEditorTable {
         cx: &mut App,
     ) {
         DemexEngineHandler::engine(cx).exec_ui(Action::ObjectSetProperty(ObjectSetPropertyArgs {
-            object: match cue_idx {
+            object_range: match cue_idx {
                 Some(cue_idx) => Object::cue(seq_id, cue_idx),
                 None => Object::cue_out(seq_id),
-            },
+            }
+            .into(),
             key: key.to_string(),
             value: value.to_string(),
         }));
@@ -186,6 +201,46 @@ impl TableDelegate for SequenceEditorTable {
     //
     //         div().id("header")
     //     }
+
+    fn edit_selection(
+        &mut self,
+        selection: &crate::ui2::components::table::TableSelection<Self>,
+        cx: &mut App,
+    ) where
+        Self: Sized,
+    {
+        let Some(data) = self.data.as_ref() else {
+            return;
+        };
+
+        let Some(column) = selection
+            .selected_column_ix()
+            .and_then(|ix| self.columns.get(ix))
+        else {
+            return;
+        };
+
+        let Some(property) = column.id().property() else {
+            return;
+        };
+
+        let objects = selection
+            .row_ids()
+            .iter()
+            .map(|&row_id| {
+                if data.is_cue_out(row_id) {
+                    Object::SequenceCueOut(data.sequence_id)
+                } else {
+                    let cue = &data.cues[row_id];
+                    Object::SequenceCue(data.sequence_id, cue.cue_idx)
+                }
+            })
+            .collect::<Vec<_>>();
+
+        WindowManager::open_edit_window::<SetPropertyWindow>(cx, move |window, cx| {
+            SetPropertyWindow::new(objects, property, window, cx)
+        });
+    }
 
     fn render_cell(
         &self,
@@ -245,10 +300,9 @@ impl TableDelegate for SequenceEditorTable {
                             WindowManager::open_edit_window::<SetPropertyWindow>(
                                 cx,
                                 move |window, cx| {
-                                    SetPropertyWindow::new(
+                                    SetPropertyWindow::single(
                                         Object::SequenceCue(sequence_id, cue_idx),
                                         CueProperty::Name,
-                                        SetPropertyWindowPropertyType::String,
                                         window,
                                         cx,
                                     )
@@ -292,10 +346,9 @@ impl TableDelegate for SequenceEditorTable {
                             WindowManager::open_edit_window::<SetPropertyWindow>(
                                 cx,
                                 move |window, cx| {
-                                    SetPropertyWindow::new(
+                                    SetPropertyWindow::single(
                                         Object::SequenceCue(sequence_id, cue_idx),
                                         CueProperty::InFade,
-                                        SetPropertyWindowPropertyType::relative_positive_seconds(),
                                         window,
                                         cx,
                                     )
@@ -317,10 +370,9 @@ impl TableDelegate for SequenceEditorTable {
                             WindowManager::open_edit_window::<SetPropertyWindow>(
                                 cx,
                                 move |window, cx| {
-                                    SetPropertyWindow::new(
+                                    SetPropertyWindow::single(
                                         Object::SequenceCue(sequence_id, cue_idx),
                                         CueProperty::InDelay,
-                                        SetPropertyWindowPropertyType::relative_positive_seconds(),
                                         window,
                                         cx,
                                     )
@@ -342,10 +394,9 @@ impl TableDelegate for SequenceEditorTable {
                             WindowManager::open_edit_window::<SetPropertyWindow>(
                                 cx,
                                 move |window, cx| {
-                                    SetPropertyWindow::new(
+                                    SetPropertyWindow::single(
                                         Object::SequenceCue(sequence_id, cue_idx),
                                         CueProperty::SnapPercent,
-                                        SetPropertyWindowPropertyType::Percentage,
                                         window,
                                         cx,
                                     )
@@ -406,7 +457,7 @@ impl TableDelegate for SequenceEditorTable {
                     );
                 })
                 .into_any_element(),
-            SequenceEditorColumn::Fading => Button::new("edit-fading")
+            SequenceEditorColumn::FadingFunction => Button::new("edit-fading")
                 .ghost()
                 .label(format!("{}", cue.fading_function))
                 .dropdown_menu({
@@ -434,7 +485,6 @@ impl TableDelegate for SequenceEditorTable {
                     }
                 })
                 .into_any_element(),
-            _ => unreachable!(),
         }
     }
 }
@@ -468,10 +518,9 @@ impl SequenceEditorTable {
                             WindowManager::open_edit_window::<SetPropertyWindow>(
                                 cx,
                                 move |window, cx| {
-                                    SetPropertyWindow::new(
+                                    SetPropertyWindow::single(
                                         Object::SequenceCueOut(sequence_id),
                                         CueProperty::InFade,
-                                        SetPropertyWindowPropertyType::relative_positive_seconds(),
                                         window,
                                         cx,
                                     )
@@ -482,7 +531,7 @@ impl SequenceEditorTable {
                         .label(format!("{:.2}s", cue_out.fade)),
                 )
                 .into_any_element(),
-            SequenceEditorColumn::Fading => Button::new("edit-fading")
+            SequenceEditorColumn::FadingFunction => Button::new("edit-fading")
                 .ghost()
                 .label(format!("{}", cue_out.fading_function))
                 .dropdown_menu({

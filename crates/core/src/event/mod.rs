@@ -1,8 +1,7 @@
 use std::time;
 
 use crate::{
-    FixtureSelectionWithGroup, Object, fixture::FixturePath, pool::PoolType,
-    preset::FixturePresetId,
+    FixtureSelectionWithGroup, Object, PoolItemDescriptor, pool::PoolType, preset::FixturePresetId,
 };
 
 mod executor;
@@ -24,17 +23,16 @@ pub enum DemexEvent {
         event: DemexExecutorUpdateEvent,
     },
 
-    PoolItemAdded(PoolType, u32),
-    PoolItemFlagsUpdated(PoolType, u32),
+    PoolItemAdded(PoolItemDescriptor),
+    PoolItemFlagsUpdated(PoolItemDescriptor),
     PoolItemsDeleted {
         pool_type: PoolType,
         from_id: u32,
         to_id: u32,
     },
     PoolItemMoved {
-        pool_type: PoolType,
-        from_id: u32,
-        to_id: u32,
+        item: PoolItemDescriptor,
+        new_id: u32,
     },
 
     GrandmasterFaderValueChanged(f32),
@@ -58,7 +56,6 @@ pub enum DemexEvent {
     FixtureSelectionChanged(Option<FixtureSelectionWithGroup>),
     HighlightChanged(Option<FixtureSelectionWithGroup>),
 
-    FixtureValuesChanged(Vec<FixturePath>),
     ObjectPropertyChanged(Object, String),
 
     KeyframeEffectUpdate(FixturePresetId),
@@ -76,6 +73,10 @@ impl DemexEventList {
 
     pub fn events(&self) -> &[DemexEvent] {
         &self.events
+    }
+
+    pub fn clear(&mut self) {
+        self.events.clear();
     }
 
     pub fn drain(&mut self) -> impl Iterator<Item = DemexEvent> + '_ {

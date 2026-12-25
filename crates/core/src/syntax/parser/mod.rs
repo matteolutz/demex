@@ -1138,13 +1138,13 @@ impl<'a> Parser<'a> {
             }
         }
 
-        let object = self.parse_object()?;
+        let object_range = self.parse_object_or_range()?;
 
         let key = self.parse_string()?;
         let value = self.parse_string()?;
 
         Ok(Action::ObjectSetProperty(ObjectSetPropertyArgs {
-            object,
+            object_range,
             key,
             value,
         }))

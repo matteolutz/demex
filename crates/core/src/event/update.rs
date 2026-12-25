@@ -1,16 +1,24 @@
 use itertools::Itertools;
 
-use crate::event::{DemexEvent, DemexEventList, DemexExecutorUpdateEvent};
+use crate::{
+    AttributeValue, ProgrammerUpdate,
+    event::{DemexEvent, DemexEventList, DemexExecutorUpdateEvent},
+    fixture::FixturePath,
+    gdtf::Attribute,
+};
 
 #[derive(Debug)]
 pub struct UpdateCtx {
     event_list: DemexEventList,
+
+    programmer_update: Option<ProgrammerUpdate>,
 }
 
 impl UpdateCtx {
     pub fn new() -> Self {
         Self {
             event_list: DemexEventList::new(),
+            programmer_update: None,
         }
     }
 }
@@ -29,6 +37,13 @@ impl UpdateCtx {
         }
     }
 
+    pub fn clear(&mut self) {
+        self.event_list.clear();
+        self.programmer_update = None;
+    }
+}
+
+impl UpdateCtx {
     pub fn emit(&mut self, event: impl Into<DemexEvent>) {
         self.event_list.push(event.into());
     }
@@ -59,6 +74,50 @@ impl UpdateCtx {
 
     pub fn drain_events(&mut self) -> impl Iterator<Item = DemexEvent> + '_ {
         self.event_list.drain()
+    }
+}
+
+impl UpdateCtx {
+    fn programmer_update_mut(&mut self) -> &mut ProgrammerUpdate {
+        self.programmer_update.get_or_insert_default()
+    }
+
+    pub fn insert_changed_programmer_value(
+        &mut self,
+        fixture: FixturePath,
+        attribute: Attribute,
+        value: AttributeValue,
+    ) {
+        self.programmer_update_mut()
+            .get(fixture)
+            .values
+            .insert(attribute, value);
+    }
+
+    pub fn insert_changed_programmer_values(
+        &mut self,
+        fixture: FixturePath,
+        values: impl IntoIterator<Item = (Attribute, AttributeValue)>,
+    ) {
+        self.programmer_update_mut()
+            .get(fixture)
+            .values
+            .extend(values);
+    }
+
+    pub fn home_all(&mut self) {
+        self.programmer_update_mut().home_all = true;
+    }
+
+    pub fn home_fixtures(&mut self, fixtures: impl IntoIterator<Item = FixturePath>) {
+        let update = self.programmer_update_mut();
+        for fixture in fixtures {
+            update.get(fixture).home = true;
+        }
+    }
+
+    pub fn take_programmer_update(&mut self) -> Option<ProgrammerUpdate> {
+        self.programmer_update.take()
     }
 }
 

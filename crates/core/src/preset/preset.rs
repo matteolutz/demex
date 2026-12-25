@@ -271,8 +271,7 @@ impl FixturePreset {
                 ));
 
                 ctx.emit(DemexEvent::PoolItemFlagsUpdated(
-                    PoolType::Preset(self.id.feature_group),
-                    self.id.preset_id,
+                    PoolType::Preset(self.id.feature_group).into_descriptor(self.id.preset_id),
                 ));
 
                 Ok(())
@@ -294,8 +293,7 @@ impl FixturePreset {
                 };
 
                 ctx.emit(DemexEvent::PoolItemFlagsUpdated(
-                    PoolType::Preset(self.id.feature_group),
-                    self.id.preset_id,
+                    PoolType::Preset(self.id.feature_group).into_descriptor(self.id.preset_id),
                 ));
 
                 Ok(())

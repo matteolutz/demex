@@ -1,7 +1,10 @@
 use serde::{Deserialize, Serialize};
 use strum::IntoEnumIterator;
 
-use crate::{HomeableObject, Object, ObjectType, gdtf::FeatureGroup, preset::FixturePresetId};
+use crate::{
+    HomeableObject, Object, ObjectType, PoolItemDescriptor, gdtf::FeatureGroup,
+    preset::FixturePresetId,
+};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PoolType {
@@ -35,6 +38,13 @@ impl PoolType {
             &Self::Preset(feature_group) => Object::Preset(FixturePresetId::new(feature_group, id)),
             Self::Sequence => Object::Sequence(id),
             &Self::SequenceCue(seq_id) => Object::SequenceCue(seq_id, id.into()),
+        }
+    }
+
+    pub fn into_descriptor(self, id: u32) -> PoolItemDescriptor {
+        PoolItemDescriptor {
+            pool_type: self,
+            id,
         }
     }
 }

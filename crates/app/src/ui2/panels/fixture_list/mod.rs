@@ -52,7 +52,7 @@ impl FixtureListPanel {
                 DemexEngineHandler::engine(cx)
                     .exec_ui(Action::SetSelectedFixtures(selected_fixtures.to_vec()));
             }),
-            cx.observe(&DemexUiState::fixture_values(cx), move |_, _, cx| {
+            cx.observe(&DemexUiState::programmer_values(cx), move |_, _, cx| {
                 cx.notify()
             }),
             cx.observe(&DemexUiState::highlight(cx), move |_, _, cx| cx.notify()),

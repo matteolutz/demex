@@ -6,7 +6,6 @@ use demex_core::{
         go_function::ExecutorGoArgs, set_function::SetFixturePresetArgs,
         stop_function::ExecutorStopArgs,
     },
-    has_flag,
     preset::{FixturePresetFlags, FixturePresetId, FixturePresetProperty, GroupProperty},
     sequence::{SequenceProperty, frontend::FrontendSequence},
     syntax::{ExpectedParseSlice, Token},
@@ -17,10 +16,7 @@ use crate::{
     engine::{DemexEngineHandler, state::DemexUiState},
     ui2::{
         panels::pool::pool_button::PoolButton,
-        window::{
-            edit_keyframe_effect::EditKeyframeEffectWindow,
-            set_property::{SetPropertyWindow, SetPropertyWindowPropertyType},
-        },
+        window::{edit_keyframe_effect::EditKeyframeEffectWindow, set_property::SetPropertyWindow},
         wm::{WindowManager, edit_window::WindowManagerExtension},
     },
 };
@@ -98,10 +94,9 @@ pub fn apply_pool_type_to_button(
                                 WindowManager::open_edit_window::<SetPropertyWindow>(
                                     cx,
                                     move |window, cx| {
-                                        SetPropertyWindow::new(
+                                        SetPropertyWindow::single(
                                             Object::Sequence(seq.id),
                                             SequenceProperty::Name,
-                                            SetPropertyWindowPropertyType::String,
                                             window,
                                             cx,
                                         )
@@ -191,13 +186,12 @@ pub fn apply_pool_type_to_button(
             .when(pool_item.is_some(), |this| {
                 this.action_at(0, "Name", move |_, cx| {
                     WindowManager::open_edit_window::<SetPropertyWindow>(cx, move |window, cx| {
-                        SetPropertyWindow::new(
+                        SetPropertyWindow::single(
                             Object::Preset(FixturePresetId {
                                 feature_group,
                                 preset_id: pool_item_id,
                             }),
                             FixturePresetProperty::Name,
-                            SetPropertyWindowPropertyType::String,
                             window,
                             cx,
                         )
@@ -257,7 +251,8 @@ pub fn apply_pool_type_to_button(
                 })
             })
             .when(
-                pool_item.is_some_and(|item| has_flag!(item, FixturePresetFlags::KeyframeEffect)),
+                pool_item
+                    .is_some_and(|item| item.has_flag(FixturePresetFlags::KeyframeEffect as u32)),
                 |this| {
                     this.top_right("KFx").action("Edit FX", move |_, cx| {
                         WindowManager::open_edit_window::<EditKeyframeEffectWindow>(
@@ -276,10 +271,9 @@ pub fn apply_pool_type_to_button(
         PoolType::Group => button.when(pool_item.is_some(), |this| {
             this.action_at(0, "Name", move |_, cx| {
                 WindowManager::open_edit_window::<SetPropertyWindow>(cx, move |window, cx| {
-                    SetPropertyWindow::new(
+                    SetPropertyWindow::single(
                         HomeableObject::Group(pool_item_id),
                         GroupProperty::Name,
-                        SetPropertyWindowPropertyType::String,
                         window,
                         cx,
                     )

@@ -8,6 +8,14 @@ pub enum ValueOrRange<T> {
     Thru(T, T),
 }
 
+impl<T> ValueOrRange<T> {
+    pub fn first(&self) -> &T {
+        match self {
+            Self::Single(first) | Self::Thru(first, _) => first,
+        }
+    }
+}
+
 impl<T> From<T> for ValueOrRange<T> {
     fn from(value: T) -> Self {
         ValueOrRange::Single(value)

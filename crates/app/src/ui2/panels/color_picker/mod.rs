@@ -94,7 +94,7 @@ impl ColorPickerPanel {
                 },
             ),
             cx.observe_in(
-                &DemexUiState::fixture_values(cx),
+                &DemexUiState::programmer_values(cx),
                 window,
                 |this, _, window, cx| {
                     this.update_color_from_fixture_values(window, cx);
@@ -189,7 +189,7 @@ impl ColorPickerPanel {
             .selection()
             .master_fixture()?;
 
-        let master_fixture_values = DemexUiState::fixture_values(cx)
+        let master_fixture_values = DemexUiState::programmer_values(cx)
             .read(cx)
             .get(master_fixture)?;
 

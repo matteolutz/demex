@@ -1,169 +1,22 @@
-use std::{any::Any, fmt::Display};
-
 use serde::{Deserialize, Serialize};
 
 use crate::{
     Action, ActionRunArgs, ActionRunError, ActionRunResult, ExecutorPool, FixtureSelector,
-    FixtureSelectorContext, PresetPool, UpdateCtx, event::DemexEvent, pipeline::Pipeline,
-    pool::PoolType, preset::FixturePresetId, selection::FixtureSelection, sequence::cue::CueIdx,
+    FixtureSelectorContext, PoolItemDescriptor, PresetPool, UpdateCtx, event::DemexEvent,
+    pipeline::Pipeline, pool::PoolType, preset::FixturePresetId, selection::FixtureSelection,
+    sequence::cue::CueIdx,
 };
 
 pub mod error;
 pub use error::*;
 
-#[macro_export]
-macro_rules! implement_set_property {
-    (
-        for $object_type:ident with $property_enum:ty,
-        $(
-            $property_variant:ident => $($field:ident).+ as $field_type:ty
-        ),*
-    ) => {
-        mod property {
-            use super::*;
-            use std::any::Any;
-            use $crate::{ActionRunResult, ActionRunError, ObjectSetPropertyDelegate, ObjectError};
+mod range;
+pub use range::*;
 
-            impl ObjectSetPropertyDelegate for $object_type {
+mod property;
+pub use property::*;
 
-                type ObjectSetPropertyKeyType = $property_enum;
-
-                fn set_property(
-                    &mut self,
-                    key: Self::ObjectSetPropertyKeyType,
-                    value: String,
-                ) -> Result<ActionRunResult, ActionRunError> {
-                    match key {
-                        $(
-                            <$property_enum>::$property_variant => {
-                                self.$($field).+ = value.parse::<$field_type>().map_err(|_| {
-                                    ActionRunError::ObjectError(ObjectError::ObjectSetValueInvalid(
-                                        key.to_string(),
-                                        value,
-                                    ))
-                                })?
-                            }
-                        ),*
-                    };
-
-                    Ok(ActionRunResult::new())
-                }
-
-                fn set_property_any(
-                    &mut self,
-                    key: Self::ObjectSetPropertyKeyType,
-                    value: Box<dyn Any>,
-                ) -> Result<ActionRunResult, ActionRunError> {
-                    match key {
-                        $(
-                            <$property_enum>::$property_variant => {
-                                self.$($field).+ = *(value.downcast::<$field_type>().map_err(|value| {
-                                    ActionRunError::ObjectError(ObjectError::ObjectSetValueInvalidAny(
-                                        key.to_string(),
-                                        value,
-                                    ))
-                                }))?
-                            }
-                        ),*
-                    };
-
-                    Ok(ActionRunResult::new())
-                }
-
-                fn get_property(
-                    &self,
-                    key: Self::ObjectSetPropertyKeyType,
-                ) -> Result<String, ActionRunError> {
-                    match key {
-                        $(
-                            <$property_enum>::$property_variant => {
-                                Ok(self.$($field).+.to_string())
-                            }
-                        ),*
-                    }
-                }
-            }
-        }
-    };
-}
-
-pub struct EmptyObjectSetKeyType {}
-impl std::str::FromStr for EmptyObjectSetKeyType {
-    type Err = ();
-
-    fn from_str(_: &str) -> Result<Self, Self::Err> {
-        Err(())
-    }
-}
-
-pub trait ObjectSetPropertyDelegate: 'static + Sized {
-    type ObjectSetPropertyKeyType: std::str::FromStr + std::fmt::Display;
-
-    fn set_property(
-        &mut self,
-        key: Self::ObjectSetPropertyKeyType,
-        value: String,
-    ) -> Result<ActionRunResult, ActionRunError>;
-
-    fn set_property_any(
-        &mut self,
-        key: Self::ObjectSetPropertyKeyType,
-        value: Box<dyn Any>,
-    ) -> Result<ActionRunResult, ActionRunError>;
-
-    fn get_property(&self, key: Self::ObjectSetPropertyKeyType) -> Result<String, ActionRunError>;
-}
-
-trait ObjectSetPropertyStringDelegate: 'static + Sized {
-    fn set_property_string(
-        &mut self,
-        key: String,
-        value: String,
-    ) -> Result<ActionRunResult, ActionRunError>;
-
-    fn set_property_string_any(
-        &mut self,
-        key: String,
-        value: Box<dyn Any>,
-    ) -> Result<ActionRunResult, ActionRunError>;
-    fn get_property_string(&self, key: String) -> Result<String, ActionRunError>;
-}
-
-impl<T: ObjectSetPropertyDelegate> ObjectSetPropertyStringDelegate for T {
-    fn set_property_string(
-        &mut self,
-        key: String,
-        value: String,
-    ) -> Result<ActionRunResult, ActionRunError> {
-        let key = key
-            .parse()
-            .map_err(|_| ActionRunError::ObjectError(ObjectError::ObjectSetKeyInvalid(key)))?;
-
-        self.set_property(key, value)
-    }
-
-    fn set_property_string_any(
-        &mut self,
-        key: String,
-        value: Box<dyn Any>,
-    ) -> Result<ActionRunResult, ActionRunError> {
-        let key = key
-            .parse()
-            .map_err(|_| ActionRunError::ObjectError(ObjectError::ObjectSetKeyInvalid(key)))?;
-
-        self.set_property_any(key, value)
-    }
-
-    fn get_property_string(&self, key: String) -> Result<String, ActionRunError> {
-        let key = key
-            .parse()
-            .map_err(|_| ActionRunError::ObjectError(ObjectError::ObjectSetKeyInvalid(key)))?;
-
-        self.get_property(key)
-    }
-}
-
-pub trait ObjectDelegate: 'static + Sized + Display {
+pub trait ObjectDelegate: 'static + std::fmt::Display {
     fn default_action(self) -> Option<Action>;
 
     fn set(
@@ -173,17 +26,7 @@ pub trait ObjectDelegate: 'static + Sized + Display {
         executor_pool: &mut ExecutorPool,
         fixture_selector_context: FixtureSelectorContext,
         key: String,
-        value: String,
-    ) -> Result<ActionRunResult, ActionRunError>;
-
-    fn set_any(
-        self,
-        ctx: &mut UpdateCtx,
-        preset_pool: &mut PresetPool,
-        executor_pool: &mut ExecutorPool,
-        fixture_selector_context: FixtureSelectorContext,
-        key: String,
-        value: Box<dyn Any>,
+        value: impl Into<ObjectPropertyValue>,
     ) -> Result<ActionRunResult, ActionRunError>;
 
     fn get(
@@ -194,7 +37,7 @@ pub trait ObjectDelegate: 'static + Sized + Display {
         key: String,
     ) -> Result<String, ActionRunError>;
 
-    fn get_pool_type_and_id(self) -> Option<(PoolType, u32)>;
+    fn pool_item_descriptor(self) -> Option<PoolItemDescriptor>;
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -208,6 +51,7 @@ pub enum HomeableObject {
 
 impl HomeableObject {
     fn home_fixture_selection(
+        ctx: &mut UpdateCtx,
         selection: &FixtureSelection,
         pipeline: &mut Pipeline,
     ) -> Result<(), ActionRunError> {
@@ -218,6 +62,8 @@ impl HomeableObject {
             }
         }
 
+        ctx.home_fixtures(selection.fixtures().iter().copied());
+
         Ok(())
     }
 
@@ -225,7 +71,7 @@ impl HomeableObject {
         match self {
             HomeableObject::CurrentFixtureSelection => {
                 if let Some(selection) = args.fixture_selector_context.current_fixture() {
-                    Self::home_fixture_selection(selection, args.pipeline)?;
+                    Self::home_fixture_selection(args.ctx, selection, args.pipeline)?;
                 }
                 Ok(ActionRunResult::new())
             }
@@ -234,7 +80,7 @@ impl HomeableObject {
                     .get_selection(args.preset_pool, args.fixture_selector_context)
                     .map_err(ActionRunError::FixtureSelectorError)?;
 
-                Self::home_fixture_selection(&selection, args.pipeline)?;
+                Self::home_fixture_selection(args.ctx, &selection, args.pipeline)?;
 
                 Ok(ActionRunResult::new())
             }
@@ -244,7 +90,7 @@ impl HomeableObject {
                     .get_group(*group_id)
                     .map_err(ActionRunError::PresetPoolError)?;
 
-                Self::home_fixture_selection(group.fixture_selection(), args.pipeline)?;
+                Self::home_fixture_selection(args.ctx, group.fixture_selection(), args.pipeline)?;
 
                 Ok(ActionRunResult::Default)
             }
@@ -255,16 +101,20 @@ impl HomeableObject {
 
                 Ok(ActionRunResult::new())
             }
-            HomeableObject::Programmer => args
-                .pipeline
-                .home_all(false)
-                .map_err(ActionRunError::FixtureError)
-                .map(|_| ActionRunResult::new()),
+            HomeableObject::Programmer => {
+                args.pipeline
+                    .home_all(false)
+                    .map_err(ActionRunError::FixtureError)?;
+
+                args.ctx.home_all();
+
+                Ok(ActionRunResult::new())
+            }
         }
     }
 }
 
-impl Display for HomeableObject {
+impl std::fmt::Display for HomeableObject {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::CurrentFixtureSelection => write!(f, "~"),
@@ -286,13 +136,13 @@ impl ObjectDelegate for HomeableObject {
         }
     }
 
-    fn get_pool_type_and_id(self) -> Option<(PoolType, u32)> {
+    fn pool_item_descriptor(self) -> Option<PoolItemDescriptor> {
         match self {
-            Self::Executor(id) => Some((PoolType::Executor, id)),
-            Self::Group(id) => Some((PoolType::Group, id)),
+            Self::Executor(id) => Some(PoolType::Executor.into_descriptor(id)),
+            Self::Group(id) => Some(PoolType::Group.into_descriptor(id)),
             Self::FixtureSelector(selector) => selector
                 .try_as_group_id()
-                .map(|group_id| (PoolType::Group, group_id)),
+                .map(|group_id| PoolType::Group.into_descriptor(group_id)),
             _ => None,
         }
     }
@@ -349,7 +199,7 @@ impl ObjectDelegate for HomeableObject {
         executor_pool: &mut ExecutorPool,
         fixture_selector_context: FixtureSelectorContext,
         key: String,
-        value: String,
+        value: impl Into<ObjectPropertyValue>,
     ) -> Result<ActionRunResult, ActionRunError> {
         match self {
             Self::Executor(executor_id) => executor_pool
@@ -394,67 +244,14 @@ impl ObjectDelegate for HomeableObject {
             )),
         }
     }
-
-    fn set_any(
-        self,
-        ctx: &mut UpdateCtx,
-        preset_pool: &mut PresetPool,
-        executor_pool: &mut ExecutorPool,
-        fixture_selector_context: FixtureSelectorContext,
-        key: String,
-        value: Box<dyn Any>,
-    ) -> Result<ActionRunResult, ActionRunError> {
-        match self {
-            Self::Executor(executor_id) => executor_pool
-                .executor_mut(executor_id)
-                .map_err(ActionRunError::ExecutorPoolError)
-                .and_then(|executor| executor.set_property_string_any(key, value)),
-            Self::CurrentFixtureSelection => {
-                if let Some(selection) = fixture_selector_context.current_fixture() {
-                    let mut selection = selection.clone();
-                    selection.set_property_string_any(key, value)?;
-                    Ok(ActionRunResult::UpdateFixtureSelection(Some(
-                        selection.into(),
-                    )))
-                } else {
-                    Ok(ActionRunResult::new())
-                }
-            }
-            Self::Group(id) => preset_pool
-                .get_group_mut(id)
-                .map_err(ActionRunError::PresetPoolError)
-                .and_then(|group| group.set_property_string_any(key, value)),
-            Self::FixtureSelector(selector) => {
-                if let Some(group_id) = selector.try_as_group_id() {
-                    HomeableObject::Group(group_id).set_any(
-                        ctx,
-                        preset_pool,
-                        executor_pool,
-                        fixture_selector_context,
-                        key,
-                        value,
-                    )
-                } else {
-                    Err(ActionRunError::ActionNotImplementedForObject(
-                        "set".to_string(),
-                        Object::HomeableObject(Self::FixtureSelector(selector)),
-                    ))
-                }
-            }
-            unmatched => Err(ActionRunError::ActionNotImplementedForObject(
-                "set".to_string(),
-                Object::HomeableObject(unmatched),
-            )),
-        }
-    }
 }
 
 impl HomeableObject {
     pub fn rangable_with(&self, other: &HomeableObject) -> bool {
         #[allow(clippy::match_like_matches_macro)]
         match (self, other) {
-            (Self::FixtureSelector(_), Self::FixtureSelector(_)) => true,
             (Self::Executor(_), Self::Executor(_)) => true,
+            (Self::Group(_), Self::Group(_)) => true,
             _ => false,
         }
     }
@@ -473,6 +270,7 @@ pub enum Object {
     SequenceCue(u32, CueIdx),
     SequenceCueOut(u32),
     ExecutorCue(u32, CueIdx),
+    ExecutorCueOut(u32),
     Preset(FixturePresetId),
     Macro(u32),
 }
@@ -491,7 +289,7 @@ impl Object {
     }
 }
 
-impl Display for Object {
+impl std::fmt::Display for Object {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::HomeableObject(object) => object.fmt(f),
@@ -507,6 +305,9 @@ impl Display for Object {
             Self::ExecutorCue(id, cue_idx) => {
                 write!(f, "Executor {} Cue {}", id, cue_idx)
             }
+            Self::ExecutorCueOut(id) => {
+                write!(f, "Executor {} Cue Out", id)
+            }
         }
     }
 }
@@ -519,17 +320,20 @@ impl ObjectDelegate for Object {
         }
     }
 
-    fn get_pool_type_and_id(self) -> Option<(PoolType, u32)> {
+    fn pool_item_descriptor(self) -> Option<PoolItemDescriptor> {
         match self {
-            Self::HomeableObject(obj) => obj.get_pool_type_and_id(),
-            Self::Macro(id) => Some((PoolType::Macro, id)),
-            Self::Sequence(id) => Some((PoolType::Sequence, id)),
+            Self::HomeableObject(obj) => obj.pool_item_descriptor(),
+            Self::Macro(id) => Some(PoolType::Macro.into_descriptor(id)),
+            Self::Sequence(id) => Some(PoolType::Sequence.into_descriptor(id)),
             Self::SequenceCue(seq_id, cue_id) => {
-                Some((PoolType::SequenceCue(seq_id), cue_id.into()))
+                Some(PoolType::SequenceCue(seq_id).into_descriptor(cue_id.into()))
             }
             Self::SequenceCueOut(_) => None,
             Self::ExecutorCue(_, _) => None,
-            Self::Preset(id) => Some((PoolType::Preset(id.feature_group), id.preset_id)),
+            Self::ExecutorCueOut(_) => None,
+            Self::Preset(id) => {
+                Some(PoolType::Preset(id.feature_group).into_descriptor(id.preset_id))
+            }
         }
     }
 
@@ -578,6 +382,18 @@ impl ObjectDelegate for Object {
                         .map_err(ActionRunError::PresetPoolError)
                         .and_then(|cue| cue.get_property_string(key))
                 }),
+            Self::ExecutorCueOut(executor_id) => executor_pool
+                .executor(executor_id)
+                .map_err(ActionRunError::ExecutorPoolError)
+                .and_then(|executor| {
+                    let sequence_id = executor.runtime().sequence_id;
+
+                    preset_pool
+                        .get_sequence(sequence_id)
+                        .map(|s| s.cue_out())
+                        .map_err(ActionRunError::PresetPoolError)
+                        .and_then(|cue| cue.get_property_string(key))
+                }),
         }
     }
 
@@ -588,7 +404,7 @@ impl ObjectDelegate for Object {
         updatable_handler: &mut ExecutorPool,
         fixture_selector_context: FixtureSelectorContext,
         key: String,
-        value: String,
+        value: impl Into<ObjectPropertyValue>,
     ) -> Result<ActionRunResult, ActionRunError> {
         let cloned_key = key.clone();
 
@@ -635,55 +451,7 @@ impl ObjectDelegate for Object {
                         .map_err(ActionRunError::PresetPoolError)
                         .and_then(|cue| cue.set_property_string(key, value))
                 }),
-        };
-
-        ctx.emit(DemexEvent::ObjectPropertyChanged(self.clone(), cloned_key));
-        result
-    }
-
-    fn set_any(
-        self,
-        ctx: &mut UpdateCtx,
-        preset_pool: &mut PresetPool,
-        executor_pool: &mut ExecutorPool,
-        fixture_selector_context: FixtureSelectorContext,
-        key: String,
-        value: Box<dyn Any>,
-    ) -> Result<ActionRunResult, ActionRunError> {
-        let cloned_key = key.clone();
-
-        let result = match self.clone() {
-            Self::HomeableObject(object) => object.set_any(
-                ctx,
-                preset_pool,
-                executor_pool,
-                fixture_selector_context,
-                key,
-                value,
-            ),
-            Self::Macro(macro_id) => preset_pool
-                .get_macro_mut(macro_id)
-                .map_err(ActionRunError::PresetPoolError)
-                .and_then(|m| m.set_property_string_any(key, value)),
-            Self::Preset(preset_id) => preset_pool
-                .get_preset_mut(preset_id)
-                .map_err(ActionRunError::PresetPoolError)
-                .and_then(|preset| preset.set_property_string_any(key, value)),
-            Self::Sequence(sequence_id) => preset_pool
-                .get_sequence_mut(sequence_id)
-                .map_err(ActionRunError::PresetPoolError)
-                .and_then(|s| s.set_property_string_any(key, value)),
-            Self::SequenceCue(sequence_id, cue_idx) => preset_pool
-                .get_sequence_mut(sequence_id)
-                .and_then(|s| s.find_cue_mut(cue_idx))
-                .map_err(ActionRunError::PresetPoolError)
-                .and_then(|cue| cue.set_property_string_any(key, value)),
-            Self::SequenceCueOut(sequence_id) => preset_pool
-                .get_sequence_mut(sequence_id)
-                .map(|s| s.cue_out_mut())
-                .map_err(ActionRunError::PresetPoolError)
-                .and_then(|cue_out| cue_out.set_property_string_any(key, value)),
-            Self::ExecutorCue(executor_id, cue_idx) => executor_pool
+            Self::ExecutorCueOut(executor_id) => updatable_handler
                 .executor(executor_id)
                 .map_err(ActionRunError::ExecutorPoolError)
                 .and_then(|executor| {
@@ -691,9 +459,9 @@ impl ObjectDelegate for Object {
 
                     preset_pool
                         .get_sequence_mut(sequence_id)
-                        .and_then(|s| s.find_cue_mut(cue_idx))
+                        .map(|s| s.cue_out_mut())
                         .map_err(ActionRunError::PresetPoolError)
-                        .and_then(|cue| cue.set_property_string_any(key, value))
+                        .and_then(|cue| cue.set_property_string(key, value))
                 }),
         };
 
@@ -710,8 +478,13 @@ impl Object {
                 Self::HomeableObject(other_homeable_object),
             ) => homeable_object.rangable_with(other_homeable_object),
             (Self::Sequence(_), Self::Sequence(_)) => true,
-            (Self::SequenceCue(sequence_id_a, _), Self::SequenceCue(sequence_id_b, _)) => {
+            (Self::SequenceCue(sequence_id_a, _), Self::SequenceCue(sequence_id_b, _))
+            | (Self::SequenceCue(sequence_id_a, _), Self::SequenceCueOut(sequence_id_b)) => {
                 sequence_id_a == sequence_id_b
+            }
+            (Self::ExecutorCue(executor_id_a, _), Self::ExecutorCue(executor_id_b, _))
+            | (Self::ExecutorCue(executor_id_a, _), Self::ExecutorCueOut(executor_id_b)) => {
+                executor_id_a == executor_id_b
             }
             (Self::Preset(_), Self::Preset(_)) => true,
             (Self::Macro(_), Self::Macro(_)) => true,
@@ -720,55 +493,20 @@ impl Object {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ObjectRange {
-    from: Object,
-    to: Object,
-}
-
-impl ObjectRange {
-    pub fn new(from: Object, to: Object) -> Result<Self, ObjectError> {
-        if from.rangable_with(&to) {
-            Ok(Self { from, to })
-        } else {
-            Err(ObjectError::ObjectVariantMismatch(from, to))
-        }
-    }
-
-    pub fn single(object: Object) -> Self {
-        Self {
-            from: object.clone(),
-            to: object,
-        }
-    }
-
-    pub fn from(&self) -> &Object {
-        &self.from
-    }
-
-    pub fn to(&self) -> &Object {
-        &self.to
-    }
-
-    pub fn is_single(&self) -> bool {
-        self.from == self.to
-    }
-
-    pub fn as_tuple(&self) -> (&Object, &Object) {
-        (&self.from, &self.to)
-    }
-}
-
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, strum::EnumIter)]
 pub enum ObjectType {
+    Programmer,
     FixtureSelector,
     Group,
     Executor,
 
     Sequence,
+
     SequenceCue,
     SequenceCueOut,
     ExecutorCue,
+    ExecutorCueOut,
+
     Preset,
     Macro,
 }

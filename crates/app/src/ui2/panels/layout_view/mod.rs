@@ -93,7 +93,6 @@ impl LayoutViewPanel {
         let subs = vec![
             cx.observe_and_notify(&DemexUiState::patch(cx)),
             cx.observe_and_notify(&DemexUiState::fixture_selection(cx)),
-            cx.observe_and_notify(&DemexUiState::fixture_values(cx)),
             cx.observe_in(&projection, window, |this, projection, window, cx| {
                 this.zoom_slider_state.update(cx, |state, cx| {
                     state.set_value(projection.read(cx).zoom(), window, cx);

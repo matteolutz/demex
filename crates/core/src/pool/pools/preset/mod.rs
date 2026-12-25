@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Action, AttributeValue, AttributeValuePresetState, DiscreteFixtureAttributeValues,
     DiscreteFixtureAttributeValuesExt, FixtureAttributeValues, FixtureSelection, Phase, Pool,
-    PoolError, PoolType, Speed, UpdateCtx, UpdateMode,
+    PoolError, PoolItemDescriptor, PoolType, Speed, UpdateCtx, UpdateMode,
     color::color_space::RgbColorSpace,
     effect::{KeyframeEffect, KeyframeEffectRuntime},
     event::DemexEvent,
@@ -52,7 +52,9 @@ impl PresetPool {
 
         let group = Group::new(id, name, fixture_selection);
         self.groups.insert(id, group);
-        ctx.emit(DemexEvent::PoolItemAdded(PoolType::Group, id));
+        ctx.emit(DemexEvent::PoolItemAdded(
+            PoolType::Group.into_descriptor(id),
+        ));
 
         Ok(())
     }
@@ -147,8 +149,7 @@ impl PresetPool {
         self.presets.insert(id, preset);
 
         ctx.emit(DemexEvent::PoolItemAdded(
-            PoolType::Preset(id.feature_group),
-            id.preset_id,
+            PoolType::Preset(id.feature_group).into_descriptor(id.preset_id),
         ));
 
         Ok(())
@@ -179,8 +180,7 @@ impl PresetPool {
         self.presets.insert(id, preset);
 
         ctx.emit(DemexEvent::PoolItemAdded(
-            PoolType::Preset(id.feature_group),
-            id.preset_id,
+            PoolType::Preset(id.feature_group).into_descriptor(id.preset_id),
         ));
 
         Ok(())
@@ -222,9 +222,8 @@ impl PresetPool {
         self.presets.insert(target_preset, preset_to_move);
 
         ctx.emit(DemexEvent::PoolItemMoved {
-            pool_type: PoolType::Preset(target_preset.feature_group),
-            from_id: id.preset_id,
-            to_id: target_preset.preset_id,
+            item: PoolType::Preset(target_preset.feature_group).into_descriptor(id.preset_id),
+            new_id: target_preset.preset_id,
         });
 
         Ok(())
@@ -377,7 +376,9 @@ impl PresetPool {
         }
 
         self.macros.insert(id, Macro::new(id, name, action));
-        ctx.emit(DemexEvent::PoolItemAdded(PoolType::Macro, id));
+        ctx.emit(DemexEvent::PoolItemAdded(
+            PoolType::Macro.into_descriptor(id),
+        ));
 
         Ok(())
     }
@@ -433,7 +434,9 @@ impl PresetPool {
             id,
             Sequence::new(id, name.unwrap_or(format!("Sequence {}", id))),
         );
-        ctx.emit(DemexEvent::PoolItemAdded(PoolType::Sequence, id));
+        ctx.emit(DemexEvent::PoolItemAdded(
+            PoolType::Sequence.into_descriptor(id),
+        ));
 
         Ok(())
     }
@@ -520,8 +523,7 @@ impl PresetPool {
                 cues.insert(idx, cue);
 
                 ctx.emit(DemexEvent::PoolItemAdded(
-                    PoolType::SequenceCue(sequence_id),
-                    discrete_cue_idx.into(),
+                    PoolType::SequenceCue(sequence_id).into_descriptor(discrete_cue_idx.into()),
                 ));
                 return Ok(());
             }
@@ -530,8 +532,7 @@ impl PresetPool {
         // if we didn't insert the cue yet, it means it's the last cue
         cues.push(cue);
         ctx.emit(DemexEvent::PoolItemAdded(
-            PoolType::SequenceCue(sequence_id),
-            discrete_cue_idx.into(),
+            PoolType::SequenceCue(sequence_id).into_descriptor(discrete_cue_idx.into()),
         ));
 
         Ok(())
@@ -601,8 +602,7 @@ impl PresetPool {
 impl Pool for PresetPool {
     fn get(
         &self,
-        pool_type: crate::pool::PoolType,
-        id: u32,
+        PoolItemDescriptor { pool_type, id }: PoolItemDescriptor,
     ) -> Result<crate::pool::PoolItem, crate::pool::PoolError> {
         match pool_type {
             PoolType::Preset(preset_type) => {
@@ -653,8 +653,7 @@ impl Pool for PresetPool {
 
     fn set_name(
         &mut self,
-        _pool_type: crate::pool::PoolType,
-        _id: u32,
+        _item: PoolItemDescriptor,
         _name: String,
     ) -> Result<(), crate::pool::PoolError> {
         todo!()

@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use gpui_kit::{base::v_flex, *};
 
 use crate::ui2::{
@@ -82,7 +80,7 @@ pub struct EditWindow<V: EditWindowDelegate> {
 }
 
 impl<V: EditWindowDelegate> WindowDelegate for EditWindow<V> {
-    type InitData = Rc<dyn Fn(&mut Window, &mut Context<V>) -> V>;
+    type InitData = Box<dyn FnOnce(&mut Window, &mut Context<V>) -> V>;
 
     fn create(window: &mut Window, cx: &mut App, data: Self::InitData) -> Self
     where
@@ -166,15 +164,15 @@ impl<V: EditWindowDelegate> WindowDelegate for EditWindow<V> {
 pub trait WindowManagerExtension<V: EditWindowDelegate> {
     fn open_edit_window<D: EditWindowDelegate>(
         cx: &mut App,
-        data: impl Fn(&mut Window, &mut Context<V>) -> V + 'static,
+        data: impl FnOnce(&mut Window, &mut Context<V>) -> V + 'static,
     );
 }
 
 impl<V: EditWindowDelegate> WindowManagerExtension<V> for WindowManager {
     fn open_edit_window<D: EditWindowDelegate>(
         cx: &mut App,
-        data: impl Fn(&mut Window, &mut Context<V>) -> V + 'static,
+        data: impl FnOnce(&mut Window, &mut Context<V>) -> V + 'static,
     ) {
-        Self::open_singleton_window::<EditWindow<V>>(cx, Rc::new(data));
+        Self::open_singleton_window::<EditWindow<V>>(cx, Box::new(data));
     }
 }

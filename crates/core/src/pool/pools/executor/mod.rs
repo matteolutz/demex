@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::{
-    PresetPool,
+    PoolItemDescriptor, PresetPool,
     executor::{Executor, ExecutorFaderFunction, ExecutorRuntime, StompSource},
     timing::TimingHandler,
 };
@@ -61,7 +61,9 @@ impl ExecutorPool {
                 ExecutorFaderFunction::default(),
             ),
         );
-        ctx.emit(DemexEvent::PoolItemAdded(PoolType::Executor, id));
+        ctx.emit(DemexEvent::PoolItemAdded(
+            PoolType::Executor.into_descriptor(id),
+        ));
 
         Ok(())
     }
@@ -216,8 +218,7 @@ impl ExecutorPool {
 impl Pool for ExecutorPool {
     fn get(
         &self,
-        pool_type: crate::pool::PoolType,
-        id: u32,
+        PoolItemDescriptor { pool_type, id }: PoolItemDescriptor,
     ) -> Result<crate::pool::PoolItem, crate::pool::PoolError> {
         self.ensure_pool_type(PoolType::Executor, pool_type)?;
         let executor = self
@@ -239,8 +240,7 @@ impl Pool for ExecutorPool {
 
     fn set_name(
         &mut self,
-        _pool_type: crate::pool::PoolType,
-        _id: u32,
+        _item: PoolItemDescriptor,
         _name: String,
     ) -> Result<(), crate::pool::PoolError> {
         todo!()

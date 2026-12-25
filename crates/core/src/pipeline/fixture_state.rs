@@ -217,6 +217,12 @@ impl FixtureState {
         self.compositor.remove_source(value_source);
     }
 
+    pub fn programmer_values(&self) -> impl Iterator<Item = (Attribute, &AttributeValue)> {
+        self.programmer_values
+            .iter()
+            .map(|(&attribute, value)| (attribute, &value.value))
+    }
+
     pub fn get_programmer_value(
         &self,
         attribute: &Attribute,

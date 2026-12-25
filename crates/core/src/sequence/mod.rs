@@ -97,6 +97,23 @@ impl Sequence {
         &self.cues
     }
 
+    /// Get all CueIdx's between two given cues (`to` is inclusive)
+    pub fn cues_between(&self, from: CueIdx, to: CueIdx) -> impl Iterator<Item = CueIdx> {
+        self.find_cue_idx(from)
+            .into_iter()
+            .zip(self.find_cue_idx(to))
+            .flat_map(|(from_idx, to_idx)| self.cues[from_idx..=to_idx].iter())
+            .map(|cue| cue.cue_idx)
+    }
+
+    /// Get all CueIdx's from the given CueIdx up to the end
+    pub fn cues_to_out(&self, from: CueIdx) -> impl Iterator<Item = CueIdx> {
+        self.find_cue_idx(from)
+            .into_iter()
+            .flat_map(|from_idx| self.cues[from_idx..].iter())
+            .map(|cue| cue.cue_idx)
+    }
+
     pub fn next_cue_idx(&self) -> CueIdx {
         if let Some(last) = self.cues.last() {
             last.cue_idx().next_major()

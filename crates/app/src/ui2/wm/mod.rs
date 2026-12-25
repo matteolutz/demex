@@ -178,7 +178,7 @@ impl WindowManager {
     pub fn set_singleton_window_edited<D: WindowDelegate>(&mut self, cx: &mut App, edited: bool) {
         let type_id = TypeId::of::<D>();
         self.singleton_windows.entry(type_id).and_modify(|sw| {
-            let _ = cx.update_window(sw.handle.into(), |_, window, _| {
+            let _ = cx.update_window(sw.handle, |_, window, _| {
                 window.set_window_edited(edited);
             });
             sw.is_edited = edited;
@@ -198,7 +198,6 @@ impl WindowManager {
         cx: &mut App,
         discard_changes: bool,
     ) -> bool {
-        log::debug!("handle close was called!!!");
         let type_id = TypeId::of::<D>();
 
         let Some(&singleton_window) = self.singleton_windows.get(&type_id) else {
@@ -211,7 +210,6 @@ impl WindowManager {
                 cx.update_wm(|wm, _| wm.singleton_windows.remove(&type_id));
                 singleton_window
                     .handle
-                    .clone()
                     .update(cx, |_, window, _| window.remove_window())
                     .expect("should update window");
             });

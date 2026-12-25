@@ -2,9 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     ActionRunArgs, ActionRunError, ActionRunResult, AttributeValue, AttributeValuePresetState,
-    Object, ObjectDelegate, PresetPool, ValueOrRange,
+    Object, ObjectDelegate, ObjectRange, PresetPool, ValueOrRange,
     color::color_space::RgbValue,
-    event::DemexEvent,
     gdtf::Attribute,
     preset::FixturePresetId,
     selection::{FixtureSelection, FixtureSelector, FixtureSelectorContext},
@@ -107,14 +106,13 @@ impl FunctionDelegate for SetAttributeValueArgs {
                 args.patch.fixture(fixture_path),
             ) {
                 fixture_state
-                    .set_programmer_value(fixture, &self.attribute, value, args.issued_at)
+                    .set_programmer_value(fixture, &self.attribute, value.clone(), args.issued_at)
                     .map_err(ActionRunError::FixtureError)?;
+                args.ctx
+                    .insert_changed_programmer_value(fixture.path(), self.attribute, value);
             }
         }
 
-        args.ctx.emit(DemexEvent::FixtureValuesChanged(
-            selection.fixtures().to_vec(),
-        ));
         Ok(ActionRunResult::Default)
     }
 }
@@ -148,14 +146,14 @@ impl FunctionDelegate for SetAttributeChannelSetArgs {
                     AttributeValue::discrete_set(&self.channel_set, fixture, &self.attribute);
 
                 fixture_state
-                    .set_programmer_value(fixture, &self.attribute, value, args.issued_at)
+                    .set_programmer_value(fixture, &self.attribute, value.clone(), args.issued_at)
                     .map_err(ActionRunError::FixtureError)?;
+
+                args.ctx
+                    .insert_changed_programmer_value(fixture.path(), self.attribute, value);
             }
         }
 
-        args.ctx.emit(DemexEvent::FixtureValuesChanged(
-            selection.fixtures().to_vec(),
-        ));
         Ok(ActionRunResult::Default)
     }
 }
@@ -363,8 +361,6 @@ impl FunctionDelegate for SetFixturePresetArgs {
             .selection_or_selector
             .get_selection(args.preset_pool, args.fixture_selector_context)?;
 
-        let fixtures = selection.fixtures().to_vec();
-
         match self.preset_id {
             ValueOrRange::Single(preset_id) => {
                 let preset = args
@@ -439,34 +435,73 @@ impl FunctionDelegate for SetFixturePresetArgs {
                                     args.issued_at,
                                 )
                                 .map_err(ActionRunError::FixtureError)?;
+
+                            args.ctx.insert_changed_programmer_value(
+                                fixture.path(),
+                                attribute,
+                                channel_value.clone(),
+                            );
                         }
                     }
                 }
             }
         }
 
-        args.ctx.emit(DemexEvent::FixtureValuesChanged(fixtures));
+        Ok(ActionRunResult::Default)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ObjectListSetPropertyArgs {
+    pub objects: Vec<Object>,
+    pub key: String,
+    pub value: String,
+}
+
+impl FunctionDelegate for ObjectListSetPropertyArgs {
+    fn run(&self, args: ActionRunArgs) -> Result<ActionRunResult, ActionRunError> {
+        for object in &self.objects {
+            object.clone().set(
+                args.ctx,
+                args.preset_pool,
+                args.executor_pool,
+                args.fixture_selector_context,
+                self.key.clone(),
+                self.value.clone(),
+            )?;
+        }
+
         Ok(ActionRunResult::Default)
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ObjectSetPropertyArgs {
-    pub object: Object,
+    pub object_range: ObjectRange,
     pub key: String,
     pub value: String,
 }
 
 impl FunctionDelegate for ObjectSetPropertyArgs {
     fn run(&self, args: ActionRunArgs) -> Result<ActionRunResult, ActionRunError> {
-        self.object.clone().set(
-            args.ctx,
-            args.preset_pool,
-            args.executor_pool,
-            args.fixture_selector_context,
-            self.key.clone(),
-            self.value.clone(),
-        )
+        let objects = self
+            .object_range
+            .clone()
+            .into_iter(args.preset_pool, args.executor_pool)
+            .collect::<Vec<_>>(); // we have to collect here to not have borrow issues
+
+        for object in objects {
+            object.clone().set(
+                args.ctx,
+                args.preset_pool,
+                args.executor_pool,
+                args.fixture_selector_context,
+                self.key.clone(),
+                self.value.clone(),
+            )?;
+        }
+
+        Ok(ActionRunResult::Default)
     }
 }
 
@@ -479,7 +514,7 @@ pub struct CueSetTriggerArgs {
 
 impl FunctionDelegate for CueSetTriggerArgs {
     fn run(&self, args: ActionRunArgs) -> Result<ActionRunResult, ActionRunError> {
-        Object::SequenceCue(self.sequence_id, self.cue_idx).set_any(
+        Object::SequenceCue(self.sequence_id, self.cue_idx).set(
             args.ctx,
             args.preset_pool,
             args.executor_pool,

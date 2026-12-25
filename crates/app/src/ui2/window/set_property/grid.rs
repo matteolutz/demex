@@ -16,7 +16,6 @@ impl NumberInputModeExt for NumberInputMode {
 
         let mut buttons = "1234567890"
             .chars()
-            .into_iter()
             .map(NumberInputGridButton::insert_char)
             .collect::<Vec<_>>();
 

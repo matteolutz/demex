@@ -78,6 +78,11 @@ impl DemexEventHandler {
                     ui_state.update_fixture_values(fixture_values, cx);
                 });
             }
+            FrontendEvent::ProgrammerValuesUpdate(programmer_values) => {
+                cx.update_global(|ui_state: &mut DemexUiState, cx| {
+                    ui_state.update_programmer_values(programmer_values, cx);
+                });
+            }
             _ => todo!("Lock and Save"),
         }
     }

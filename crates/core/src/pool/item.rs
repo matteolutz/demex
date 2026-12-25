@@ -35,13 +35,6 @@ impl std::fmt::Display for PoolItemName {
     }
 }
 
-#[macro_export]
-macro_rules! has_flag {
-    ($pool_item:ident, $flag:expr) => {
-        $pool_item.has_flag($flag as u32)
-    };
-}
-
 #[derive(Debug)]
 pub struct PoolItem {
     pub id: u32,
@@ -75,3 +68,9 @@ impl PartialEq for PoolItem {
 }
 
 impl Eq for PoolItem {}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub struct PoolItemDescriptor {
+    pub pool_type: PoolType,
+    pub id: u32,
+}

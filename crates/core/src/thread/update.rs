@@ -369,9 +369,13 @@ impl DemexThreadDelegate for UpdateThread {
         self.frontend_handle
             .send_many(self.update_ctx.drain_events());
 
-        if !updated_output_values.is_empty() {
+        // if !updated_output_values.is_empty() {
+        //     self.frontend_handle
+        //         .send(FrontendEvent::FixtureValuesUpdate(updated_output_values));
+        // }
+        if let Some(values) = self.update_ctx.take_programmer_update() {
             self.frontend_handle
-                .send(FrontendEvent::FixtureValuesUpdate(updated_output_values));
+                .send(FrontendEvent::ProgrammerValuesUpdate(values));
         }
 
         // handle ui requests
@@ -389,6 +393,10 @@ impl DemexThreadDelegate for UpdateThread {
             state: &self.state,
         };
         self.frontend_handle.handle_all_queries(handler_payload);
+
+        // this is technically redundant, since we are draining all of the fields
+        // in the update_ctx manually above, but just to make sure...
+        self.update_ctx.clear();
 
         // send tick state
         // let tick_state = DemexEngineTickState {};

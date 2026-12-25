@@ -1,5 +1,10 @@
 use std::ops::RangeInclusive;
 
+use demex_core::{
+    preset::{FixturePresetProperty, GroupProperty},
+    sequence::{SequenceProperty, cue::CueProperty},
+};
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TimeUnit {
     Seconds,
@@ -153,6 +158,59 @@ impl SetPropertyWindowPropertyType {
 
                 allow_negative || (!allow_negative && value >= 0.0)
             }),
+        }
+    }
+}
+
+pub trait PropertyKeyTypeExt: std::fmt::Display {
+    fn property_type(&self) -> SetPropertyWindowPropertyType;
+}
+
+impl PropertyKeyTypeExt for CueProperty {
+    fn property_type(&self) -> SetPropertyWindowPropertyType {
+        match self {
+            CueProperty::Name => SetPropertyWindowPropertyType::String,
+            CueProperty::InFade | CueProperty::InDelay => {
+                SetPropertyWindowPropertyType::relative_positive_seconds()
+            }
+            CueProperty::SnapPercent => SetPropertyWindowPropertyType::Percentage,
+
+            // Not quite implemented
+            CueProperty::Block => SetPropertyWindowPropertyType::String,
+            CueProperty::Trigger => SetPropertyWindowPropertyType::String,
+            CueProperty::FadingFunction => SetPropertyWindowPropertyType::String,
+            CueProperty::MoveInBlack => SetPropertyWindowPropertyType::String,
+        }
+    }
+}
+
+impl PropertyKeyTypeExt for SequenceProperty {
+    fn property_type(&self) -> SetPropertyWindowPropertyType {
+        match self {
+            SequenceProperty::Name => SetPropertyWindowPropertyType::String,
+            SequenceProperty::CueOutFade => {
+                SetPropertyWindowPropertyType::relative_positive_seconds()
+            }
+
+            // not quite implemented
+            SequenceProperty::StopBehavior => SetPropertyWindowPropertyType::String,
+            SequenceProperty::CueOutFadingFunction => SetPropertyWindowPropertyType::String,
+        }
+    }
+}
+
+impl PropertyKeyTypeExt for FixturePresetProperty {
+    fn property_type(&self) -> SetPropertyWindowPropertyType {
+        match self {
+            FixturePresetProperty::Name => SetPropertyWindowPropertyType::String,
+        }
+    }
+}
+
+impl PropertyKeyTypeExt for GroupProperty {
+    fn property_type(&self) -> SetPropertyWindowPropertyType {
+        match self {
+            GroupProperty::Name => SetPropertyWindowPropertyType::String,
         }
     }
 }

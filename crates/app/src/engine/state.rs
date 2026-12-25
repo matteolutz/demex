@@ -5,15 +5,10 @@ use std::{
 };
 
 use demex_core::{
-    AttributeValue, FixtureSelectionWithGroup, FrontendState, FrontendTick, ObjectDelegate,
-    PoolItem, PoolItemQuery, PoolType, ThreadStatsQuery,
-    event::DemexEvent,
-    fixture::{FixturePath, Patch},
-    gdtf::Attribute,
-    sequence::cue::CueIdx,
-    syntax::Token,
-    timing::speed_master::SpeedMasterValue,
-    utils::thread::DemexThreadStats,
+    AttributeValue, FixtureAttributeValues, FixtureSelectionWithGroup, FrontendState, FrontendTick,
+    ObjectDelegate, PoolItem, PoolItemDescriptor, PoolItemQuery, PoolType, ProgrammerUpdate,
+    ThreadStatsQuery, event::DemexEvent, fixture::Patch, sequence::cue::CueIdx, syntax::Token,
+    timing::speed_master::SpeedMasterValue, utils::thread::DemexThreadStats,
 };
 use gpui_kit::{
     AnyWindowHandle, App, AppContext, BorrowAppContext, Context, Entity, Global, SharedString,
@@ -260,7 +255,8 @@ pub struct DemexUiState {
     fixture_selection: Entity<Option<FixtureSelectionWithGroup>>,
     highlight: Entity<Option<FixtureSelectionWithGroup>>,
 
-    fixture_values: Entity<HashMap<FixturePath, HashMap<Attribute, AttributeValue>>>,
+    fixture_values: Entity<FixtureAttributeValues>,
+    programmer_values: Entity<FixtureAttributeValues>,
     patch: Entity<Patch>,
 
     performance: Entity<HashMap<String, DemexPerformanceBuffer<10>>>,
@@ -294,11 +290,14 @@ impl DemexUiState {
         this.highlight.clone()
     }
 
-    pub fn fixture_values(
-        cx: &App,
-    ) -> Entity<HashMap<FixturePath, HashMap<Attribute, AttributeValue>>> {
+    pub fn fixture_values(cx: &App) -> Entity<FixtureAttributeValues> {
         let this: &Self = cx.global();
         this.fixture_values.clone()
+    }
+
+    pub fn programmer_values(cx: &App) -> Entity<FixtureAttributeValues> {
+        let this: &Self = cx.global();
+        this.programmer_values.clone()
     }
 
     pub fn patch(cx: &App) -> Entity<Patch> {
@@ -418,6 +417,7 @@ impl DemexUiState {
             fixture_selection: cx.new(|_| Default::default()),
             highlight: cx.new(|_| Default::default()),
             fixture_values: cx.new(|_| Default::default()),
+            programmer_values: cx.new(|_| Default::default()),
             patch: cx.new(|_| Default::default()),
             performance: cx.new(|_| Default::default()),
             pools: HashMap::new(),
@@ -437,14 +437,31 @@ impl DemexUiState {
         self.fixture_values.update(cx, |values, cx| {
             *values = frontend_state
                 .fixture_states
-                .into_iter()
-                .map(|(id, state)| {
+                .iter()
+                .map(|(&f_path, state)| {
                     (
-                        id,
+                        f_path,
                         state
-                            .cached_output_moved()
-                            .into_iter()
-                            .map(|(channel, value)| (channel, value.value().clone()))
+                            .cached_output()
+                            .iter()
+                            .map(|(&attribute, value)| (attribute, value.value().clone()))
+                            .collect(),
+                    )
+                })
+                .collect();
+            cx.notify();
+        });
+
+        self.programmer_values.update(cx, |values, cx| {
+            *values = frontend_state
+                .fixture_states
+                .iter()
+                .map(|(&f_path, state)| {
+                    (
+                        f_path,
+                        state
+                            .programmer_values()
+                            .map(|(attribute, value)| (attribute, value.clone()))
                             .collect(),
                     )
                 })
@@ -487,16 +504,16 @@ impl DemexUiState {
         });
     }
 
-    fn update_pool_item(pool_type: PoolType, id: u32, cx: &mut App) {
-        DemexEngineHandler::send(cx, PoolItemQuery { pool_type, id }, move |res, cx| {
+    fn update_pool_item(item_desc: PoolItemDescriptor, cx: &mut App) {
+        DemexEngineHandler::send(cx, PoolItemQuery(item_desc), move |res, cx| {
             let Some(item) = res else {
                 return;
             };
 
             cx.update_global(|this: &mut Self, cx| {
-                let pool = this.get_or_insert_pool(pool_type, cx);
+                let pool = this.get_or_insert_pool(item_desc.pool_type, cx);
                 pool.update(cx, |pool_items, cx| {
-                    pool_items.retain(|item| item.id != id);
+                    pool_items.retain(|item| item.id != item_desc.id);
                     pool_items.push(item);
                     cx.notify();
                 });
@@ -517,21 +534,19 @@ impl DemexUiState {
                 cx.notify();
             }),
             DemexEvent::ObjectPropertyChanged(object, _) => {
-                if let Some((pool_type, id)) = object.get_pool_type_and_id() {
-                    Self::update_pool_item(pool_type, id, cx);
+                if let Some(item) = object.pool_item_descriptor() {
+                    Self::update_pool_item(item, cx);
                 }
             }
-            DemexEvent::PoolItemFlagsUpdated(pool_type, id) => {
-                Self::update_pool_item(pool_type, id, cx)
-            }
-            DemexEvent::PoolItemAdded(pool_type, id) => {
-                DemexEngineHandler::send(cx, PoolItemQuery { pool_type, id }, move |res, cx| {
+            DemexEvent::PoolItemFlagsUpdated(item) => Self::update_pool_item(item, cx),
+            DemexEvent::PoolItemAdded(item_desc) => {
+                DemexEngineHandler::send(cx, PoolItemQuery(item_desc), move |res, cx| {
                     let Some(item) = res else {
                         return;
                     };
 
                     cx.update_global(|this: &mut Self, cx| {
-                        let pool = this.get_or_insert_pool(pool_type, cx);
+                        let pool = this.get_or_insert_pool(item_desc.pool_type, cx);
                         pool.update(cx, |pool_items, cx| {
                             pool_items.push(item);
                             cx.notify();
@@ -551,17 +566,16 @@ impl DemexUiState {
                 });
             }
             DemexEvent::PoolItemMoved {
-                pool_type,
-                from_id,
-                to_id,
+                item: item_desc,
+                new_id,
             } => {
-                let pool = self.get_or_insert_pool(pool_type, cx);
+                let pool = self.get_or_insert_pool(item_desc.pool_type, cx);
                 pool.update(cx, |pool, cx| {
-                    let item = pool.iter_mut().find(|item| item.id == from_id);
+                    let item = pool.iter_mut().find(|item| item.id == item_desc.id);
                     let Some(item) = item else {
                         return;
                     };
-                    item.id = to_id;
+                    item.id = new_id;
                     cx.notify();
                 });
             }
@@ -595,17 +609,42 @@ impl DemexUiState {
 
     pub fn update_from_tick(&self, _tick: FrontendTick, _cx: &mut App) {}
 
-    pub fn update_fixture_values(
-        &self,
-        update: HashMap<FixturePath, HashMap<Attribute, AttributeValue>>,
-        cx: &mut App,
-    ) {
+    pub fn update_fixture_values(&self, update: FixtureAttributeValues, cx: &mut App) {
         self.fixture_values.update(cx, |fixtures, cx| {
             for (id, values) in update.into_iter() {
                 let fixture_values = fixtures.entry(id).or_default();
 
                 for (channel, value) in values {
                     fixture_values.insert(channel, value);
+                }
+            }
+
+            cx.notify();
+        });
+    }
+
+    pub fn update_programmer_values(&self, update: ProgrammerUpdate, cx: &mut App) {
+        self.programmer_values.update(cx, |fixtures, cx| {
+            if update.home_all {
+                for value in fixtures
+                    .iter_mut()
+                    .flat_map(|(_, values)| values.iter_mut().map(|(_, v)| v))
+                {
+                    *value = AttributeValue::home();
+                }
+            } else {
+                for (f_path, f_update) in update.fixtures.into_iter() {
+                    let fixture_values = fixtures.entry(f_path).or_default();
+
+                    if f_update.home {
+                        for value in fixture_values.values_mut() {
+                            *value = AttributeValue::home();
+                        }
+                    } else {
+                        for (attribute, value) in f_update.values {
+                            fixture_values.insert(attribute, value);
+                        }
+                    }
                 }
             }
 

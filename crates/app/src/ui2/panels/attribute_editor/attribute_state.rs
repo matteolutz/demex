@@ -28,7 +28,7 @@ impl AttributeEditorAttributeState {
             .and_then(|sel| sel.selection().master_fixture().copied());
 
         master_fixture.as_ref().and_then(|fixture| {
-            DemexUiState::fixture_values(cx)
+            DemexUiState::programmer_values(cx)
                 .read(cx)
                 .get(fixture)
                 .and_then(|values| values.get(attribute))
@@ -85,7 +85,7 @@ impl AttributeEditorAttributeState {
         });
 
         let _subscriptions = vec![
-            cx.observe_in(&DemexUiState::fixture_values(cx), window, {
+            cx.observe_in(&DemexUiState::programmer_values(cx), window, {
                 let slider_state = slider_state.clone();
                 let value_entity = value_entity.clone();
 

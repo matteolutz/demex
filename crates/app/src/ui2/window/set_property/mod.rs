@@ -1,12 +1,15 @@
 use demex_core::{
-    Action, Object, ObjectPropertyQuery, functions::set_function::ObjectSetPropertyArgs,
+    Action, Object, ObjectPropertyQuery, functions::set_function::ObjectListSetPropertyArgs,
 };
 use gpui_kit::{
     base::{
         input::{InputEvent, InputState},
         v_flex,
     },
-    component::input::{Input, NumberInput},
+    component::{
+        ActiveTheme,
+        input::{Input, NumberInput},
+    },
     prelude::FluentBuilder,
     *,
 };
@@ -49,7 +52,7 @@ pub(super) fn init(cx: &mut App) {
 }
 
 pub struct SetPropertyWindow {
-    object: Object,
+    objects: Vec<Object>,
     property: String,
     property_type: SetPropertyWindowPropertyType,
 
@@ -60,14 +63,22 @@ pub struct SetPropertyWindow {
 }
 
 impl SetPropertyWindow {
-    pub fn new(
+    pub fn single(
         object: impl Into<Object>,
-        property: impl ToString,
-        property_type: SetPropertyWindowPropertyType,
+        property: impl PropertyKeyTypeExt,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let object = object.into();
+        Self::new(vec![object.into()], property, window, cx)
+    }
+
+    pub fn new(
+        objects: Vec<Object>,
+        property: impl PropertyKeyTypeExt,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let property_type = property.property_type();
 
         match property_type.number_input_mode() {
             NumberInputMode::Float { .. } | NumberInputMode::Integer { .. } => {
@@ -85,7 +96,10 @@ impl SetPropertyWindow {
             value.clone(),
             cx,
             ObjectPropertyQuery {
-                object: object.clone(),
+                object: objects
+                    .first()
+                    .expect("Please pass at least one Object into SetPropertyWindow")
+                    .clone(),
                 property: property.clone(),
             },
             move |val, value, cx| {
@@ -122,7 +136,7 @@ impl SetPropertyWindow {
         ];
 
         Self {
-            object,
+            objects,
             property,
             property_type,
             _value: value,
@@ -134,11 +148,15 @@ impl SetPropertyWindow {
     fn submit(&self, cx: &mut App) {
         let value = self.input_state.read(cx).value();
 
-        DemexEngineHandler::engine(cx).exec_ui(Action::ObjectSetProperty(ObjectSetPropertyArgs {
-            object: self.object.clone(),
-            key: self.property.clone(),
-            value: value.into(),
-        }));
+        // TODO: replace {i} placeholder
+
+        DemexEngineHandler::engine(cx).exec_ui(Action::ObjectListSetProperty(
+            ObjectListSetPropertyArgs {
+                objects: self.objects.clone(),
+                key: self.property.clone(),
+                value: value.into(),
+            },
+        ));
 
         self.close(cx);
     }
@@ -186,12 +204,22 @@ impl SetPropertyWindow {
     pub fn render_input(
         &mut self,
         _window: &mut gpui_kit::Window,
-        _cx: &mut Context<Self>,
+        cx: &mut Context<Self>,
     ) -> impl IntoElement {
         match self.property_type {
-            SetPropertyWindowPropertyType::String => {
-                Input::new(&self.input_state).w_full().into_any_element()
-            }
+            SetPropertyWindowPropertyType::String => div()
+                .flex_col()
+                .w_full()
+                .when(self.objects.len() > 1, |this| {
+                    this.child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Multiple Objects: Use {i} 0-based index"),
+                    )
+                })
+                .child(Input::new(&self.input_state).w_full())
+                .into_any_element(),
             SetPropertyWindowPropertyType::Integer { range: _ }
             | SetPropertyWindowPropertyType::Float { range: _ }
             | SetPropertyWindowPropertyType::Percentage => NumberInput::new(&self.input_state)
@@ -244,7 +272,17 @@ impl EditWindowDelegate for SetPropertyWindow {
         _window: &mut gpui_kit::Window,
         _cx: &App,
     ) -> impl Into<gpui_kit::SharedString> {
-        format!("Set {:?} for {}", self.property, self.object)
+        if self.objects.len() > 1 {
+            format!("Set {:?} for multiple objects", self.property)
+        } else {
+            format!(
+                "Set {:?} for {}",
+                self.property,
+                self.objects
+                    .first()
+                    .expect("Please pass at least one object")
+            )
+        }
     }
 
     fn window_bounds(cx: &mut gpui_kit::App) -> Option<gpui_kit::WindowBounds> {

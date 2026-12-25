@@ -137,7 +137,7 @@ impl TableDelegate for FixtureListTable {
                 .has_fixture_with_level(&fixture.path(), FixturePathMatchLevel::NotSibling)
         });
 
-        let fixture_values = DemexUiState::fixture_values(cx)
+        let programmer_values = DemexUiState::programmer_values(cx)
             .read(cx)
             .get(&fixture.path())
             .unwrap();
@@ -166,7 +166,7 @@ impl TableDelegate for FixtureListTable {
                 )
                 .into_any_element(),
             FixtureListColumn::Attribute(attribute) => {
-                let attribute_value = fixture_values.get(&attribute);
+                let attribute_value = programmer_values.get(&attribute);
 
                 if let Some(attribute_value) = attribute_value {
                     let is_active = !attribute_value.is_home();

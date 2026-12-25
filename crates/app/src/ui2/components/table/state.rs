@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 use gpui_kit::{
-    App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, Point, ScrollHandle,
+    App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, Point,
     UniformListScrollHandle, Window, point,
 };
 

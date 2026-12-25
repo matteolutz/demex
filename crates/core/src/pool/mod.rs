@@ -18,9 +18,9 @@ pub(crate) trait PoolHelper {
 }
 
 pub trait Pool {
-    fn get(&self, pool_type: PoolType, id: u32) -> Result<PoolItem, PoolError>;
+    fn get(&self, item: PoolItemDescriptor) -> Result<PoolItem, PoolError>;
     fn get_all(&self, pool_type: PoolType) -> Result<Vec<PoolItem>, PoolError>;
-    fn set_name(&mut self, pool_type: PoolType, id: u32, name: String) -> Result<(), PoolError>;
+    fn set_name(&mut self, item: PoolItemDescriptor, name: String) -> Result<(), PoolError>;
 }
 
 impl<P: Pool> PoolHelper for P {

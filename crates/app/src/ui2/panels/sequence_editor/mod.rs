@@ -1,5 +1,5 @@
 use demex_core::{
-    Object, PoolType, SequenceQuery, SequenceQueryResponse,
+    Object, PoolItemDescriptor, PoolType, SequenceQuery, SequenceQueryResponse,
     event::{DemexEvent, DemexExecutorUpdateEvent},
     sequence::SequenceProperty,
 };
@@ -21,7 +21,7 @@ use crate::{
             DemexPanel,
             sequence_editor::table::{SequenceEditorTable, SequenceEditorTableData},
         },
-        window::set_property::{SetPropertyWindow, SetPropertyWindowPropertyType},
+        window::set_property::SetPropertyWindow,
         wm::{WindowManager, edit_window::WindowManagerExtension},
     },
 };
@@ -90,7 +90,7 @@ impl SequenceEditorPanel {
                         {
                             this.request_sequence(cx);
                         }
-                        DemexEvent::PoolItemAdded(pool_type, _) | DemexEvent::PoolItemsDeleted { pool_type, ..}
+                        DemexEvent::PoolItemAdded(PoolItemDescriptor {pool_type, ..}) | DemexEvent::PoolItemsDeleted { pool_type, ..}
                               if matches!(pool_type, PoolType::SequenceCue(id) if *id == sequence_id) => {
                                   this.request_sequence(cx);
                             }
@@ -233,10 +233,9 @@ impl Render for SequenceEditorPanel {
                                 WindowManager::open_edit_window::<SetPropertyWindow>(
                                     cx,
                                     move |window, cx| {
-                                        SetPropertyWindow::new(
+                                        SetPropertyWindow::single(
                                             Object::Sequence(sequence_id),
                                             SequenceProperty::Name,
-                                            SetPropertyWindowPropertyType::String,
                                             window,
                                             cx,
                                         )

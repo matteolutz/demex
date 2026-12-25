@@ -24,6 +24,7 @@ use crate::{
     FixtureSelectionWithGroup, PresetPool, UpdateCtx,
     event::DemexEvent,
     fixture::FixturePath,
+    functions::set_function::ObjectListSetPropertyArgs,
     gdtf::Attribute,
     input::control::DemexInputDeviceControlUnassignment,
     master::MasterHandler,
@@ -140,6 +141,7 @@ pub enum Action {
     SetAttributeChannlSet(SetAttributeChannelSetArgs),
     SetFeatureValue(SetFeatureValueArgs),
     SetFixturePreset(SetFixturePresetArgs),
+    ObjectListSetProperty(ObjectListSetPropertyArgs),
     ObjectSetProperty(ObjectSetPropertyArgs),
 
     // Home
@@ -249,12 +251,13 @@ impl Action {
             Self::SetAttributeChannlSet(fun) => fun.run(args),
             Self::SetFeatureValue(fun) => fun.run(args),
             Self::SetFixturePreset(fun) => fun.run(args),
+            Self::ObjectListSetProperty(fun) => fun.run(args),
             Self::ObjectSetProperty(fun) => fun.run(args),
 
             // Home
             Self::Home(homeable_object) => homeable_object.home(args),
 
-            Self::HomeAll => self.run_home_all(args.pipeline),
+            Self::HomeAll => self.run_home_all(args.ctx, args.pipeline),
 
             // Record
             Self::RecordPreset(fun) => fun.run(args),
@@ -426,10 +429,16 @@ impl Action {
         }
     }
 
-    fn run_home_all(&self, pipeline: &mut Pipeline) -> Result<ActionRunResult, ActionRunError> {
+    fn run_home_all(
+        &self,
+        ctx: &mut UpdateCtx,
+        pipeline: &mut Pipeline,
+    ) -> Result<ActionRunResult, ActionRunError> {
         pipeline
             .home_all(true)
             .map_err(ActionRunError::FixtureError)?;
+
+        ctx.home_all();
 
         Ok(ActionRunResult::new())
     }
